@@ -362,7 +362,7 @@ export const MEMBERS = {
     "shortName": "KAITOCHIBU",
     "initials": "KA",
     "handle": "@kaitochibu",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/kaitochibu.png?v=11",
     "accentColor": "#384fd6",
     "archetype": "THE MAIN CHARACTER",
     "archetypeSub": "SERVER LEGEND",
@@ -444,7 +444,7 @@ export const MEMBERS = {
       "accuracy": 96.9,
       "rank": 3,
       "ruinedCount": 0,
-      "milestoneLabel": "310 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "310 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 62,
       "progressTarget": "500 CLUB"
     },
@@ -484,7 +484,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1017499458021380236": {
     "id": "1017499458021380236",
@@ -492,7 +493,7 @@ export const MEMBERS = {
     "shortName": "LORIS8122",
     "initials": "LO",
     "handle": "@loris8122",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/loris8122.png?v=11",
     "accentColor": "#ee6a6d",
     "archetype": "GIF DEALER",
     "archetypeSub": "ALWAYS POSTING",
@@ -574,7 +575,7 @@ export const MEMBERS = {
       "accuracy": 99.0,
       "rank": 7,
       "ruinedCount": 0,
-      "milestoneLabel": "93 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "93 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 19,
       "progressTarget": "500 CLUB"
     },
@@ -614,7 +615,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "667692667395637250": {
     "id": "667692667395637250",
@@ -622,7 +624,7 @@ export const MEMBERS = {
     "shortName": "ITSMIT",
     "initials": "IT",
     "handle": "@itsmit",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/itsmit.png?v=11",
     "accentColor": "#e6b422",
     "archetype": "CERTIFIED YAPPER",
     "archetypeSub": "IN THE FLOW",
@@ -704,7 +706,7 @@ export const MEMBERS = {
       "accuracy": 98.4,
       "rank": 11,
       "ruinedCount": 0,
-      "milestoneLabel": "19 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "19 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -744,7 +746,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1040538605208223754": {
     "id": "1040538605208223754",
@@ -752,7 +755,7 @@ export const MEMBERS = {
     "shortName": "DUMPSTERMIST",
     "initials": "DU",
     "handle": "@dumpstermister",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/dumpstermister.png?v=11",
     "accentColor": "#2e8b6e",
     "archetype": "COUNTING KING",
     "archetypeSub": "TIMER LEGEND",
@@ -874,7 +877,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "664210806543613973": {
     "id": "664210806543613973",
@@ -882,7 +886,7 @@ export const MEMBERS = {
     "shortName": "AZU2404",
     "initials": "AZ",
     "handle": "@azu2404",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/azu2404.png?v=11",
     "accentColor": "#d96b27",
     "archetype": "CERTIFIED YAPPER",
     "archetypeSub": "IN THE FLOW",
@@ -964,7 +968,7 @@ export const MEMBERS = {
       "accuracy": 97.1,
       "rank": 2,
       "ruinedCount": 0,
-      "milestoneLabel": "482 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "482 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 96,
       "progressTarget": "500 CLUB"
     },
@@ -1004,7 +1008,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1197578748095115404": {
     "id": "1197578748095115404",
@@ -1012,7 +1017,7 @@ export const MEMBERS = {
     "shortName": "SOLAIRE",
     "initials": "SO",
     "handle": "@solaire.sun",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/solaire.sun.png?v=11",
     "accentColor": "#6b5ce7",
     "archetype": "CERTIFIED YAPPER",
     "archetypeSub": "IN THE FLOW",
@@ -1094,7 +1099,7 @@ export const MEMBERS = {
       "accuracy": 97.6,
       "rank": 13,
       "ruinedCount": 0,
-      "milestoneLabel": "11 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "11 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -1134,7 +1139,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1284890519583064187": {
     "id": "1284890519583064187",
@@ -1224,7 +1230,7 @@ export const MEMBERS = {
       "accuracy": 97.6,
       "rank": 6,
       "ruinedCount": 0,
-      "milestoneLabel": "113 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "113 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 23,
       "progressTarget": "500 CLUB"
     },
@@ -1264,7 +1270,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "576448081386799104": {
     "id": "576448081386799104",
@@ -1272,7 +1279,7 @@ export const MEMBERS = {
     "shortName": "DOBRHEBOBR",
     "initials": "DO",
     "handle": "@dobrhebobr",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/dobrhebobr.png?v=11",
     "accentColor": "#c84b6b",
     "archetype": "CERTIFIED YAPPER",
     "archetypeSub": "IN THE FLOW",
@@ -1354,7 +1361,7 @@ export const MEMBERS = {
       "accuracy": 98.1,
       "rank": 12,
       "ruinedCount": 0,
-      "milestoneLabel": "16 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "16 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -1394,7 +1401,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "823582047791611974": {
     "id": "823582047791611974",
@@ -1402,7 +1410,7 @@ export const MEMBERS = {
     "shortName": "IGROKKK_",
     "initials": "IG",
     "handle": "@igrokkk_",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/igrokkk_.png?v=11",
     "accentColor": "#4f8a4b",
     "archetype": "CERTIFIED YAPPER",
     "archetypeSub": "IN THE FLOW",
@@ -1484,7 +1492,7 @@ export const MEMBERS = {
       "accuracy": 97.5,
       "rank": 14,
       "ruinedCount": 0,
-      "milestoneLabel": "10 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "10 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -1524,7 +1532,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "655602141846568977": {
     "id": "655602141846568977",
@@ -1532,7 +1541,7 @@ export const MEMBERS = {
     "shortName": "SPUKLED",
     "initials": "SP",
     "handle": "@spukled",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/spukled.png?v=11",
     "accentColor": "#8b5a2b",
     "archetype": "CERTIFIED YAPPER",
     "archetypeSub": "IN THE FLOW",
@@ -1614,7 +1623,7 @@ export const MEMBERS = {
       "accuracy": 96.8,
       "rank": 4,
       "ruinedCount": 0,
-      "milestoneLabel": "173 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "173 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 35,
       "progressTarget": "500 CLUB"
     },
@@ -1654,7 +1663,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "575359352635129864": {
     "id": "575359352635129864",
@@ -1662,7 +1672,7 @@ export const MEMBERS = {
     "shortName": "COOLOFR",
     "initials": "CO",
     "handle": "@coolofr",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/coolofr.png?v=11",
     "accentColor": "#384fd6",
     "archetype": "REGULAR LEGEND",
     "archetypeSub": "ALWAYS AROUND",
@@ -1744,7 +1754,7 @@ export const MEMBERS = {
       "accuracy": 96.9,
       "rank": 9,
       "ruinedCount": 0,
-      "milestoneLabel": "38 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "38 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 8,
       "progressTarget": "500 CLUB"
     },
@@ -1784,7 +1794,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "837318428171436052": {
     "id": "837318428171436052",
@@ -1874,7 +1885,7 @@ export const MEMBERS = {
       "accuracy": 99.6,
       "rank": 5,
       "ruinedCount": 0,
-      "milestoneLabel": "133 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "133 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 27,
       "progressTarget": "500 CLUB"
     },
@@ -1914,7 +1925,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "651130224829923329": {
     "id": "651130224829923329",
@@ -1922,7 +1934,7 @@ export const MEMBERS = {
     "shortName": "SLAV_SPACECO",
     "initials": "SL",
     "handle": "@slav_spacecore",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/slav_spacecore.png?v=11",
     "accentColor": "#e6b422",
     "archetype": "REGULAR LEGEND",
     "archetypeSub": "ALWAYS AROUND",
@@ -2004,7 +2016,7 @@ export const MEMBERS = {
       "accuracy": 97.0,
       "rank": 8,
       "ruinedCount": 0,
-      "milestoneLabel": "73 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "73 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 15,
       "progressTarget": "500 CLUB"
     },
@@ -2039,7 +2051,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1532438811731165425": {
     "id": "1532438811731165425",
@@ -2129,7 +2142,7 @@ export const MEMBERS = {
       "accuracy": 96.9,
       "rank": 16,
       "ruinedCount": 0,
-      "milestoneLabel": "4 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "4 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -2169,7 +2182,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "738016593577246760": {
     "id": "738016593577246760",
@@ -2289,7 +2303,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1013122563217567884": {
     "id": "1013122563217567884",
@@ -2297,7 +2312,7 @@ export const MEMBERS = {
     "shortName": "ORANGECARTER",
     "initials": "OR",
     "handle": "@orangecarter1231",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/orangecarter1231.png?v=11",
     "accentColor": "#6b5ce7",
     "archetype": "KEY CONTRIBUTOR",
     "archetypeSub": "GOOD VIBES",
@@ -2409,7 +2424,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1193626899625291868": {
     "id": "1193626899625291868",
@@ -2417,7 +2433,7 @@ export const MEMBERS = {
     "shortName": "MANGO_BLOB",
     "initials": "MA",
     "handle": "@.mango_blob",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/mango_blob.png?v=11",
     "accentColor": "#2b82a8",
     "archetype": "KEY CONTRIBUTOR",
     "archetypeSub": "GOOD VIBES",
@@ -2499,7 +2515,7 @@ export const MEMBERS = {
       "accuracy": 97.2,
       "rank": 15,
       "ruinedCount": 0,
-      "milestoneLabel": "7 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "7 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -2529,7 +2545,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1243642785953742950": {
     "id": "1243642785953742950",
@@ -2537,7 +2554,7 @@ export const MEMBERS = {
     "shortName": "DOKK0233",
     "initials": "DO",
     "handle": "@dokk0233",
-    "avatarUrl": "",
+    "avatarUrl": "./assets/avatars/dokk0233.png?v=11",
     "accentColor": "#c84b6b",
     "archetype": "KEY CONTRIBUTOR",
     "archetypeSub": "GOOD VIBES",
@@ -2619,7 +2636,7 @@ export const MEMBERS = {
       "accuracy": 98.5,
       "rank": 10,
       "ruinedCount": 0,
-      "milestoneLabel": "20 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "20 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -2649,7 +2666,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "709017702962036736": {
     "id": "709017702962036736",
@@ -2769,7 +2787,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1354038161294233683": {
     "id": "1354038161294233683",
@@ -2859,7 +2878,7 @@ export const MEMBERS = {
       "accuracy": 96.6,
       "rank": 17,
       "ruinedCount": 0,
-      "milestoneLabel": "1 numbers counted in #timer — keeping the streak alive.",
+      "milestoneLabel": "1 numbers counted in #timer, keeping the streak alive.",
       "progressPercent": 5,
       "progressTarget": "500 CLUB"
     },
@@ -2889,7 +2908,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1310319015771766896": {
     "id": "1310319015771766896",
@@ -3009,7 +3029,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "793383342765637633": {
     "id": "793383342765637633",
@@ -3129,7 +3150,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "1230160207536066643": {
     "id": "1230160207536066643",
@@ -3249,7 +3271,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   },
   "742800585597780030": {
     "id": "742800585597780030",
@@ -3369,7 +3392,8 @@ export const MEMBERS = {
       "signOff": "—",
       "signature": "Le Dorps Server",
       "postscript": ""
-    }
+    },
+    "nickname": ""
   }
 };
 

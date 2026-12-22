@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=10";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=11";
 
 const W = 1024;
 const H = 1380;
@@ -226,9 +226,26 @@ async function renderSpread01Left(member) {
   ctx.font = `800 84px ${SANS}`;
   ctx.fillText(member.name.toUpperCase(), 76, 680, W - 152);
 
-  ctx.fillStyle = "#5f636e";
-  ctx.font = `500 24px ${MONO}`;
-  ctx.fillText(`${member.handle} · LE DORPS SERVER`, 76, 730);
+  if (member.nickname) {
+    ctx.fillStyle = "#2b2e37";
+    ctx.font = `500 28px ${SANS}`;
+    wrapText(
+      ctx,
+      `${member.name.toUpperCase()}, or well let's just say ${member.nickname}.`,
+      76,
+      732,
+      W - 152,
+      36,
+      2
+    );
+    ctx.fillStyle = "#5f636e";
+    ctx.font = `500 22px ${MONO}`;
+    ctx.fillText(`${member.handle} · LE DORPS SERVER`, 76, 804);
+  } else {
+    ctx.fillStyle = "#5f636e";
+    ctx.font = `500 24px ${MONO}`;
+    ctx.fillText(`${member.handle} · LE DORPS SERVER`, 76, 730);
+  }
 
   ctx.fillStyle = "rgba(24,26,31,0.06)";
   roundRect(ctx, 76, H - 220, W - 152, 136, 14);
@@ -390,10 +407,14 @@ function renderSpread02Right(member) {
   drawPaperBase(ctx, "#ee6a6d", "right");
   drawPerforatedWatermark(ctx);
 
+  const isFullYear = (member.longestStreak || 0) >= 365;
+  const streakVal = isFullYear ? "365 days" : `${fmt(member.longestStreak)} days`;
+  const streakLabel = isFullYear ? "wow you didn't miss a single day" : "longest daily streak";
+
   const rows = [
     { val: fmt(member.avgPerDay), label: "messages per active day" },
     { val: fmt(member.topChannelMessages), label: `in ${member.topChannel}` },
-    { val: `${fmt(member.longestStreak)} days`, label: "longest daily streak" },
+    { val: streakVal, label: streakLabel },
   ];
 
   rows.forEach((r, idx) => {
@@ -416,24 +437,29 @@ function renderSpread02Right(member) {
     ctx.fillText(r.label, W - 96, y + 150);
   });
 
+  // Auto-sized vintage green archetype stamp so long titles never overflow
   ctx.save();
-  ctx.translate(W - 255, H - 180);
-  ctx.rotate(-0.08);
+  ctx.font = `800 30px ${SANS}`;
+  const titleWidth = ctx.measureText(member.archetype).width;
+  const boxW = Math.max(330, Math.min(W - 190, titleWidth + 72));
+  const boxH = 148;
+  ctx.translate(W - 110 - boxW / 2, H - 180);
+  ctx.rotate(-0.07);
   ctx.fillStyle = "#f5f1e7";
-  roundRect(ctx, -165, -72, 330, 144, 16);
+  roundRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 16);
   ctx.fill();
   ctx.strokeStyle = "#2b7a54";
   ctx.lineWidth = 6;
-  roundRect(ctx, -165, -72, 330, 144, 16);
+  roundRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 16);
   ctx.stroke();
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#2b7a54";
   ctx.font = `600 16px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER", 0, -32);
+  ctx.fillText("LE DORPS SERVER", 0, -34);
   ctx.fillStyle = "#1c5a3c";
-  ctx.font = `800 32px ${SANS}`;
-  ctx.fillText(member.archetype, 0, 12);
+  ctx.font = `800 30px ${SANS}`;
+  ctx.fillText(member.archetype, 0, 10, boxW - 38);
   ctx.fillStyle = "#2b7a54";
   ctx.font = `600 15px ${MONO}`;
   ctx.fillText(member.archetypeSub, 0, 44);
@@ -451,58 +477,30 @@ function renderSpread03Left(member) {
   drawPaperBase(ctx, "#f5f1e7", "left");
   drawPageTag(ctx, "№ 03", "TIMER CHANNEL");
 
+  const tCount = member.timerChannel.numbersCounted || 0;
+  const tRank = member.timerChannel.rank || 99;
+
   ctx.textAlign = "left";
   ctx.fillStyle = "#384fd6";
-  ctx.font = `800 148px ${SANS}`;
-  ctx.fillText(fmt(member.timerChannel.numbersCounted), 76, 330);
+  ctx.font = `800 176px ${SANS}`;
+  ctx.fillText(fmt(tCount), 76, 400);
 
   ctx.fillStyle = "#181a1f";
-  ctx.font = `500 42px ${SANS}`;
-  ctx.fillText("numbers counted in #timer.", 78, 396);
+  ctx.font = `500 44px ${SANS}`;
+  ctx.fillText("numbers counted in #timer.", 78, 474);
 
-  ctx.fillStyle = "#384fd6";
-  ctx.font = `800 96px ${SANS}`;
-  ctx.fillText(`${member.timerChannel.accuracy}%`, 76, 580);
-
+  // Clean fun caption instead of accuracy % / Road to 500 bar
   ctx.fillStyle = "#383b44";
-  ctx.font = `400 32px ${SANS}`;
-  ctx.fillText("counting accuracy", 390, 545);
-  ctx.fillText(
-    `(${member.timerChannel.ruinedCount} ruined streak${member.timerChannel.ruinedCount === 1 ? "" : "s"})`,
-    390,
-    588
-  );
-
-  const bx = 76;
-  const by = H - 250;
-  const bw = W - 152;
-  const bh = 82;
-  ctx.fillStyle = "rgba(115, 206, 176, 0.18)";
-  roundRect(ctx, bx, by, bw, bh, 41);
-  ctx.fill();
-
-  ctx.fillStyle = "#73ceb0";
-  roundRect(ctx, bx, by, bw * (member.timerChannel.progressPercent / 100), bh, 41);
-  ctx.fill();
-
-  ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = "rgba(24,26,31,0.35)";
-  ctx.lineWidth = 3;
-  roundRect(ctx, bx, by, bw, bh, 41);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = "#0e2d21";
-  ctx.font = `600 28px ${SANS}`;
-  ctx.fillText(`Road to ${member.timerChannel.progressTarget}`, bx + 34, by + 51);
-
-  ctx.fillStyle = "#62656e";
-  ctx.font = `600 18px ${MONO}`;
-  ctx.fillText("0", bx, by + 116);
-  ctx.textAlign = "center";
-  ctx.fillText("2.5K", bx + bw / 2, by + 116);
-  ctx.textAlign = "right";
-  ctx.fillText(`${member.timerChannel.progressTarget}`, bx + bw, by + 116);
+  ctx.font = `500 42px ${SANS}`;
+  if (tCount === 0) {
+    wrapText(ctx, "Watched the counting chaos from the sidelines this year.", 78, 620, W - 160, 56, 3);
+  } else if (tRank <= 3) {
+    wrapText(ctx, "You sure love counting..", 78, 620, W - 160, 56, 2);
+  } else if (tCount >= 50) {
+    wrapText(ctx, "Putting in serious work keeping the streak alive.", 78, 620, W - 160, 56, 3);
+  } else {
+    wrapText(ctx, "Every number counts in Le Dorps.", 78, 620, W - 160, 56, 2);
+  }
 
   return canvas;
 }
@@ -512,52 +510,108 @@ function renderSpread03Right(member) {
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
 
+  // Compact tilted Marathon Race Bib at top
   ctx.save();
-  ctx.translate(W / 2 - 10, 470);
-  ctx.rotate(-0.04);
+  ctx.translate(W / 2 - 10, 260);
+  ctx.rotate(-0.03);
   ctx.shadowColor = "rgba(0,0,0,0.12)";
-  ctx.shadowBlur = 32;
-  ctx.shadowOffsetY = 14;
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 12;
   ctx.fillStyle = "#ffffff";
-  roundRect(ctx, -370, -230, 740, 460, 24);
+  roundRect(ctx, -350, -155, 700, 310, 22);
   ctx.fill();
   ctx.shadowColor = "transparent";
 
   ctx.fillStyle = "#73ceb0";
-  roundRect(ctx, -370, -230, 740, 74, [24, 24, 0, 0]);
+  roundRect(ctx, -350, -155, 700, 62, [22, 22, 0, 0]);
   ctx.fill();
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#0e3426";
-  ctx.font = `700 22px ${MONO}`;
-  ctx.fillText("DORPS COUNTING MARATHON · 2026", 0, -184);
+  ctx.font = `700 20px ${MONO}`;
+  ctx.fillText("DORPS COUNTING MARATHON · 2026", 0, -116);
 
   ctx.fillStyle = "#181a1f";
-  ctx.font = `800 132px ${SANS}`;
-  ctx.fillText(`#${fmt(member.timerChannel.highestNumber)}`, 0, 22);
+  ctx.font = `800 108px ${SANS}`;
+  ctx.fillText(`#${fmt(member.timerChannel.highestNumber)}`, 0, 32);
 
   ctx.fillStyle = "#62656e";
-  ctx.font = `600 21px ${MONO}`;
+  ctx.font = `600 19px ${MONO}`;
   ctx.fillText("HIGHEST NUMBER REACHED", 0, 76);
 
-  ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = "rgba(24,26,31,0.18)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(-340, 128);
-  ctx.lineTo(340, 128);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
   ctx.fillStyle = "#384fd6";
-  ctx.font = `700 24px ${MONO}`;
-  ctx.fillText(`SERVER RANK #${member.timerChannel.rank} IN #TIMER`, 0, 186);
+  ctx.font = `700 21px ${MONO}`;
+  ctx.fillText(`SERVER RANK #${member.timerChannel.rank} IN #TIMER`, 0, 124);
   ctx.restore();
 
+  // #timer Top 5 Leaderboard underneath the race bib
   ctx.textAlign = "left";
-  ctx.fillStyle = "#2c2f38";
-  ctx.font = `500 36px ${SANS}`;
-  wrapText(ctx, member.timerChannel.milestoneLabel, 90, H - 250, W - 190, 50);
+  ctx.fillStyle = "#181a1f";
+  ctx.font = `800 32px ${SANS}`;
+  ctx.fillText("#timer Leaderboard", 84, 515);
+
+  const timerTop = [...SERVER_STATS.leaderboard]
+    .filter((r) => (r.timerCount || 0) > 0)
+    .sort((a, b) => b.timerCount - a.timerCount)
+    .slice(0, 5);
+  const maxT = Math.max(...timerTop.map((r) => r.timerCount), 1);
+
+  timerTop.forEach((entry, idx) => {
+    const y = 550 + idx * 124;
+    const isMe = entry.id === member.id;
+
+    ctx.fillStyle = isMe ? "#e8f8f2" : "rgba(24,26,31,0.045)";
+    roundRect(ctx, 84, y, W - 180, 102, 16);
+    ctx.fill();
+    if (isMe) {
+      ctx.strokeStyle = "#73ceb0";
+      ctx.lineWidth = 4;
+      roundRect(ctx, 84, y, W - 180, 102, 16);
+      ctx.stroke();
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = isMe ? "#1d7a5c" : "#62656e";
+    ctx.font = `800 34px ${SANS}`;
+    ctx.fillText(`#${idx + 1}`, 112, y + 60);
+
+    ctx.fillStyle = "#181a1f";
+    ctx.font = `700 30px ${SANS}`;
+    ctx.fillText(entry.name, 192, y + 50);
+
+    if (isMe) {
+      const nameW = ctx.measureText(entry.name).width;
+      ctx.fillStyle = "#1d7a5c";
+      roundRect(ctx, 208 + nameW, y + 24, 66, 30, 15);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 15px ${MONO}`;
+      ctx.textAlign = "center";
+      ctx.fillText("YOU", 241 + nameW, y + 45);
+    }
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#181a1f";
+    ctx.font = `700 26px ${MONO}`;
+    ctx.fillText(fmt(entry.timerCount), W - 124, y + 50);
+
+    const bx = 192;
+    const by = y + 72;
+    const bw = W - 316;
+    ctx.fillStyle = "rgba(24,26,31,0.1)";
+    roundRect(ctx, bx, by, bw, 10, 5);
+    ctx.fill();
+    ctx.fillStyle = isMe ? "#384fd6" : "#73ceb0";
+    roundRect(ctx, bx, by, Math.max(28, bw * (entry.timerCount / maxT)), 10, 5);
+    ctx.fill();
+  });
+
+  // Clean bottom line without any em dash
+  const cleanLabel = String(member.timerChannel.milestoneLabel || "").replaceAll(" — ", ", ").replaceAll("—", ",");
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#3e414a";
+  ctx.font = `500 28px ${SANS}`;
+  wrapText(ctx, cleanLabel, 84, H - 115, W - 180, 38, 2);
 
   return canvas;
 }
@@ -886,9 +940,8 @@ function renderSpread06Right(member) {
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#cf4347";
-  ctx.font = `800 104px ${SANS}`;
-  ctx.fillText("READY FOR", 84, 210);
-  ctx.fillText("2027?", 84, 314);
+  ctx.font = `800 84px ${SANS}`;
+  wrapText(ctx, "are ya ready for 2027 mate?", 84, 185, W - 180, 92, 3);
 
   ctx.strokeStyle = "rgba(24,26,31,0.18)";
   ctx.lineWidth = 2.5;
