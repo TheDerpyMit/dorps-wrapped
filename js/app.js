@@ -6,9 +6,9 @@
  *   everyone's Wrapped (even before Dec 31 for previewing).
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=17";
-import { createCountdown } from "./countdown.js?v=17";
-import { buildPageCanvases } from "./pageCanvases.js?v=17";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=18";
+import { createCountdown } from "./countdown.js?v=18";
+import { buildPageCanvases } from "./pageCanvases.js?v=18";
 import {
   isDiscordConfigured,
   isAdminUser,
@@ -16,7 +16,7 @@ import {
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=17";
+} from "./auth.js?v=18";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),

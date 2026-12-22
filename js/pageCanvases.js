@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=17";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=18";
 
 const W = 1024;
 const H = 1380;
@@ -274,16 +274,15 @@ function renderSpread01Right(member) {
   ctx.font = `800 66px ${SANS}`;
   ctx.fillText("YOUR YEAR, STAMPED", 84, 160);
 
+  const cappedDays = Math.min(365, member.activeDays || 0);
+  const yearSub =
+    cappedDays >= 365
+      ? `You talked all 365 days this year. ${member.busiestMonth} was your loudest month.`
+      : `You showed up on ${fmt(cappedDays)} days in ${CONFIG.year}. ${member.busiestMonth} was your loudest month.`;
+
   ctx.fillStyle = "#3e414a";
   ctx.font = `400 32px ${SANS}`;
-  wrapText(
-    ctx,
-    `You showed up on ${fmt(member.activeDays)} days in ${CONFIG.year}. ${member.busiestMonth} was your loudest month.`,
-    84,
-    220,
-    W - 180,
-    44
-  );
+  wrapText(ctx, yearSub, 84, 220, W - 180, 44);
 
   const peakCount = Math.max(...member.monthlyActivity.map((m) => m.count), 1);
   const startX = 175;
@@ -394,6 +393,12 @@ function renderSpread02Left(member) {
 
   ctx.font = `500 68px ${SANS}`;
   ctx.fillText("messages sent.", 78, 575);
+
+  if (member.messagesPara) {
+    ctx.fillStyle = "rgba(24,26,31,0.84)";
+    ctx.font = `500 33px ${SANS}`;
+    wrapText(ctx, member.messagesPara, 78, 700, W - 160, 48, 8);
+  }
 
   ctx.fillStyle = "rgba(24,26,31,0.75)";
   ctx.font = `600 22px ${MONO}`;

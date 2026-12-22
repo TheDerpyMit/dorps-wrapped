@@ -274,14 +274,14 @@ export const MEMBERS = {
     "archetype": "THE MAIN CHARACTER",
     "archetypeSub": "158K MESSAGES",
     "joinedMonth": "November",
-    "activeDays": 396,
+    "activeDays": 365,
     "busiestMonth": "August",
     "messagesTotal": 158381,
     "wordsTotal": 746461,
     "topChannel": "#general-chat",
     "topChannelMessages": 158068,
     "avgPerDay": 400,
-    "longestStreak": 396,
+    "longestStreak": 365,
     "streakRange": "NOV 22 – DEC 22",
     "peakDay": "Saturday",
     "peakDayTime": "evenings",
@@ -394,7 +394,8 @@ export const MEMBERS = {
     },
     "nickname": "Niko",
     "timerLine": "Third on the board while somehow also living in #general-chat.",
-    "mediaCaption": "8,579 files and GIFs dropped. That is basically a small hard drive."
+    "mediaCaption": "8,579 files and GIFs dropped. That is basically a small hard drive.",
+    "messagesPara": "158,381 messages. That is more than Loris, Mit, Stud, and Azu combined. You literally did not miss a single day all year, averaging 400 messages every day and hitting your peak in August with 19.5k alone."
   },
   "1017499458021380236": {
     "id": "1017499458021380236",
@@ -407,7 +408,7 @@ export const MEMBERS = {
     "archetype": "GIF DEALER",
     "archetypeSub": "TOP 2 YAPPER",
     "joinedMonth": "November",
-    "activeDays": 394,
+    "activeDays": 365,
     "busiestMonth": "August",
     "messagesTotal": 50073,
     "wordsTotal": 177694,
@@ -527,7 +528,8 @@ export const MEMBERS = {
     },
     "nickname": "Loris",
     "timerLine": "Nearly cracked 100 counts while juggling 1,429 GIFs on the side.",
-    "mediaCaption": "1,429 GIFs sent this year. Words were clearly optional for you."
+    "mediaCaption": "1,429 GIFs sent this year. Words were clearly optional for you.",
+    "messagesPara": "50,073 messages and comfortably holding #2 in the server. Even when you were not typing walls of text, you were keeping the chat moving on Tuesday evenings all the way to your massive August peak."
   },
   "667692667395637250": {
     "id": "667692667395637250",
@@ -540,7 +542,7 @@ export const MEMBERS = {
     "archetype": "HEARTBREAK CAPTAIN",
     "archetypeSub": "DEC PEAK",
     "joinedMonth": "November",
-    "activeDays": 369,
+    "activeDays": 365,
     "busiestMonth": "December",
     "messagesTotal": 38518,
     "wordsTotal": 188072,
@@ -660,7 +662,8 @@ export const MEMBERS = {
     },
     "nickname": "Mit",
     "timerLine": "Showed up for 19 counts, then went straight back to dropping 💔.",
-    "mediaCaption": "985 files and 182 GIFs, plus 134 💔 reactions to keep the drama alive."
+    "mediaCaption": "985 files and 182 GIFs, plus 134 💔 reactions to keep the drama alive.",
+    "messagesPara": "38,518 messages across the whole year, locking down #3 overall. Somehow you saved your loudest month for December, turning the final stretch of 2026 into your own personal main stage."
   },
   "1040538605208223754": {
     "id": "1040538605208223754",
@@ -673,7 +676,7 @@ export const MEMBERS = {
     "archetype": "COUNTING KING",
     "archetypeSub": "497 IN #TIMER",
     "joinedMonth": "November",
-    "activeDays": 377,
+    "activeDays": 365,
     "busiestMonth": "January",
     "messagesTotal": 22727,
     "wordsTotal": 90117,
@@ -793,7 +796,8 @@ export const MEMBERS = {
     },
     "nickname": "Stud",
     "timerLine": "497 counts?! You sure love counting..",
-    "mediaCaption": "1,706 media files sent. Quietly running the Le Dorps archive."
+    "mediaCaption": "1,706 media files sent. Quietly running the Le Dorps archive.",
+    "messagesPara": "22,727 messages in total and a rock-solid #4 spot. You peaked early in January and never really logged off, balancing daily #general-chat hangs with running the #timer leaderboard like a full-time job."
   },
   "664210806543613973": {
     "id": "664210806543613973",
@@ -806,7 +810,7 @@ export const MEMBERS = {
     "archetype": "SILVER COUNTER",
     "archetypeSub": "CROWD FAVORITE",
     "joinedMonth": "November",
-    "activeDays": 384,
+    "activeDays": 365,
     "busiestMonth": "September",
     "messagesTotal": 22477,
     "wordsTotal": 97195,
@@ -926,7 +930,8 @@ export const MEMBERS = {
     },
     "nickname": "Azu",
     "timerLine": "Just 15 counts shy of #1. That is genuinely painful.",
-    "mediaCaption": "732 files and GIFs dropped, pulling in 292 reactions (#2 in the server)."
+    "mediaCaption": "732 files and GIFs dropped, pulling in 292 reactions (#2 in the server).",
+    "messagesPara": "22,477 messages, finishing just 250 behind Stud in the tightest race on the board. You kept showing up all year, hit your stride in September, and pulled in the second-most reactions in Le Dorps."
   },
   "1197578748095115404": {
     "id": "1197578748095115404",
@@ -939,7 +944,7 @@ export const MEMBERS = {
     "archetype": "SELECTIVE COUNTER",
     "archetypeSub": "QUALITY > QUANTITY",
     "joinedMonth": "November",
-    "activeDays": 368,
+    "activeDays": 365,
     "busiestMonth": "August",
     "messagesTotal": 22140,
     "wordsTotal": 74064,
@@ -1059,7 +1064,8 @@ export const MEMBERS = {
     },
     "nickname": "Fah",
     "timerLine": "Eleven counts total, and somehow still sniped #2,015.",
-    "mediaCaption": "568 files and 170 GIFs dropped, usually right around Saturday evenings."
+    "mediaCaption": "568 files and 170 GIFs dropped, usually right around Saturday evenings.",
+    "messagesPara": "22,140 messages across all 365 days of the year. Right in the thick of the mid-table battle with Stud and Azu, usually appearing right on cue during Saturday evening chaos."
   },
   "576448081386799104": {
     "id": "576448081386799104",
@@ -1072,7 +1078,7 @@ export const MEMBERS = {
     "archetype": "MEME LIBRARIAN",
     "archetypeSub": "GIF > TEXT",
     "joinedMonth": "November",
-    "activeDays": 366,
+    "activeDays": 365,
     "busiestMonth": "March",
     "messagesTotal": 19211,
     "wordsTotal": 64384,
@@ -1192,7 +1198,8 @@ export const MEMBERS = {
     },
     "nickname": "Dobr",
     "timerLine": "Sixteen quick counts before vanishing back into the GIF vault.",
-    "mediaCaption": "631 GIFs vs 626 files. A razor-thin tie for your favorite format."
+    "mediaCaption": "631 GIFs vs 626 files. A razor-thin tie for your favorite format.",
+    "messagesPara": "19,211 messages and active all year long. You beat Pedro by just 31 messages for #7, peaked back in March, and kept the conversation rolling every single week without missing a beat."
   },
   "823582047791611974": {
     "id": "823582047791611974",
@@ -1325,7 +1332,8 @@ export const MEMBERS = {
     },
     "nickname": "Pedro",
     "timerLine": "Only 10 counts in #timer, too busy typing :mlolsob: 935 times.",
-    "mediaCaption": "1,101 files uploaded and only 96 GIFs. Pure raw image energy."
+    "mediaCaption": "1,101 files uploaded and only 96 GIFs. Pure raw image energy.",
+    "messagesPara": "19,180 messages, literally 31 messages shy of Dobr for #7. Between late Thursday evening chats and dropping nearly a thousand :mlolsob:s, your energy was unmistakable all year."
   },
   "655602141846568977": {
     "id": "655602141846568977",
@@ -1458,7 +1466,8 @@ export const MEMBERS = {
     },
     "nickname": "Echo",
     "timerLine": "173 counts in half a year. Imagine if you had started in January.",
-    "mediaCaption": "1,595 files and GIFs in 158 days. Over 10 drops every single active day."
+    "mediaCaption": "1,595 files and GIFs in 158 days. Over 10 drops every single active day.",
+    "messagesPara": "18,976 messages in just 158 active days. That averages out to 120 messages every single day you were online, surging hard in November to nearly crack the server's top 7."
   },
   "575359352635129864": {
     "id": "575359352635129864",
@@ -1591,7 +1600,8 @@ export const MEMBERS = {
     },
     "nickname": "Coolo",
     "timerLine": "38 counts, and you casually walked off with exact #2,000.",
-    "mediaCaption": "643 files and 90 GIFs dropped, mostly on chill Wednesday nights."
+    "mediaCaption": "643 files and 90 GIFs dropped, mostly on chill Wednesday nights.",
+    "messagesPara": "10,666 messages and a clean top 10 finish. You hit your stride in January, kept steady on Wednesday nights, and quietly became one of the most reliable voices in Le Dorps."
   },
   "651130224829923329": {
     "id": "651130224829923329",
@@ -1719,7 +1729,8 @@ export const MEMBERS = {
     },
     "nickname": "Andrey",
     "timerLine": "73 solid counts, comfortably locking down #6 on the board.",
-    "mediaCaption": "1,075 files sent and only 99 GIFs. Bringing the cold 🥶 energy."
+    "mediaCaption": "1,075 files sent and only 99 GIFs. Bringing the cold 🥶 energy.",
+    "messagesPara": "7,527 messages over 281 active days, with a big surge back in March. Never spamming for numbers, just consistently dropping in on Friday afternoons with solid energy."
   },
   "1013122563217567884": {
     "id": "1013122563217567884",
@@ -1842,7 +1853,8 @@ export const MEMBERS = {
     },
     "nickname": "Sky",
     "timerLine": "Zero counts. Not even one. Literally said :ok: and walked away.",
-    "mediaCaption": "68 files and GIFs total, plus 181 :ok:s to keep every reply effortless."
+    "mediaCaption": "68 files and GIFs total, plus 181 :ok:s to keep every reply effortless.",
+    "messagesPara": "3,309 messages packed into 85 active days, including a wild 69-day streak during your August peak. Short stay on the calendar, loud impact on the chat."
   },
   "1193626899625291868": {
     "id": "1193626899625291868",
@@ -1965,7 +1977,8 @@ export const MEMBERS = {
     },
     "nickname": "Mango",
     "timerLine": "Seven cameo counts. Short, chaotic, and then gone again.",
-    "mediaCaption": "149 GIFs vs 73 files. Twice as many GIFs as actual images."
+    "mediaCaption": "149 GIFs vs 73 files. Twice as many GIFs as actual images.",
+    "messagesPara": "2,815 messages across 100 active days. You started the year swinging in January and popped back in whenever the chat needed a random burst of Thursday evening chaos."
   },
   "1243642785953742950": {
     "id": "1243642785953742950",
@@ -2088,7 +2101,8 @@ export const MEMBERS = {
     },
     "nickname": "Dokk",
     "timerLine": "20 counts. You somehow out-counted Mit with 1/15th the messages.",
-    "mediaCaption": "30 files and GIFs total. Minimalist posting at its absolute finest."
+    "mediaCaption": "30 files and GIFs total. Minimalist posting at its absolute finest.",
+    "messagesPara": "2,558 messages across 105 active days, with July standing out as your busiest month. Proof that you do not need 50,000 messages to be a real part of the server."
   }
 };
 
