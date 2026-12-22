@@ -23,6 +23,7 @@ const els = {
   cdMins: document.getElementById("cd-mins"),
   cdSecs: document.getElementById("cd-secs"),
   gateActionBtn: document.getElementById("gate-action-btn"),
+  gateDemoBtn: document.getElementById("gate-demo-btn"),
   gateStatus: document.getElementById("gate-status"),
 
   noteModal: document.getElementById("note-modal"),
@@ -126,6 +127,11 @@ async function init() {
     isUnlocked = true;
   }
   updateGateButton();
+
+  if (els.gateDemoBtn) {
+    els.gateDemoBtn.hidden = !CONFIG.allowPreviewBypass;
+    els.gateDemoBtn.addEventListener("click", showBookScene);
+  }
 
   els.gateActionBtn.addEventListener("click", () => {
     if (isUnlocked) {
