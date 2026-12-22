@@ -871,31 +871,12 @@ function renderSpread06Right(member) {
   ctx.fillText("READY FOR", 84, 210);
   ctx.fillText("2027?", 84, 314);
 
-  ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = "rgba(24,26,31,0.22)";
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(24,26,31,0.18)";
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(84, 480);
-  ctx.lineTo(W - 96, 480);
-  ctx.moveTo(84, 710);
-  ctx.lineTo(W - 96, 710);
+  ctx.moveTo(84, 420);
+  ctx.lineTo(W - 96, 420);
   ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = "#2b2e37";
-  ctx.font = `500 38px ${SANS}`;
-  wrapText(
-    ctx,
-    `There’s a personal handwritten note for ${member.shortName} tucked into the edge of this journal. Click the paper sticking out on the right to pull it open.`,
-    84,
-    552,
-    W - 230,
-    52
-  );
-
-  ctx.fillStyle = "#cf4347";
-  ctx.font = `700 68px ${SANS}`;
-  ctx.fillText("→", W - 146, 616);
 
   ctx.save();
   ctx.translate(250, H - 220);

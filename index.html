@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=8" />
+  <link rel="stylesheet" href="./css/styles.css?v=9" />
   <script type="importmap">
     {
       "imports": {
@@ -96,19 +96,19 @@
 
   <!-- LeafThrough 3D Magazine Stage -->
   <section class="magazine-stage" id="magazine-stage" hidden>
-    <div id="magazine-container" class="magazine-container"></div>
-
-    <!-- Tucked-in handwritten note paper slip peeking out from the right edge -->
-    <button
-      class="tucked-note-slip"
-      id="tucked-note-slip"
-      type="button"
-      aria-label="Pull out personal handwritten note"
-    >
-      <span class="slip-fold-corner" aria-hidden="true"></span>
-      <span class="slip-wax-dot" aria-hidden="true"></span>
-      <span class="slip-hand-label" id="slip-hand-label">for you</span>
-    </button>
+    <div id="magazine-container" class="magazine-container">
+      <!-- Small burnt-edge handwritten note hidden underneath the right half of the book;
+           only revealed when you turn over the last page onto the back cover -->
+      <button
+        class="hidden-burnt-note"
+        id="hidden-burnt-note"
+        type="button"
+        aria-label="Read hidden personal note"
+        hidden
+      >
+        <span class="burnt-mini-text" id="burnt-mini-text"></span>
+      </button>
+    </div>
   </section>
 
   <!-- Minimal bottom-right domain watermark only -->
@@ -116,25 +116,13 @@
     <span>wrapped.itsmit.site</span>
   </footer>
 
-  <!-- Unfolded Personal Handwritten Note Sheet -->
-  <div class="note-modal-backdrop" id="note-modal" hidden role="dialog" aria-modal="true" aria-labelledby="note-salutation">
-    <div class="note-paper" id="note-paper">
-      <div class="note-tape" aria-hidden="true"></div>
-      <button class="note-close" id="note-close" type="button" aria-label="Close note">×</button>
-      <div class="note-meta">
-        <span>LE DORPS SERVER · PERSONAL NOTE</span>
-        <span>DEC 31, 2026</span>
-      </div>
-      <h2 class="note-salutation" id="note-salutation"></h2>
-      <div class="note-body" id="note-body"></div>
-      <div class="note-signoff-block">
-        <div class="note-signoff" id="note-signoff"></div>
-        <div class="note-signature" id="note-signature"></div>
-      </div>
-      <p class="note-ps" id="note-ps"></p>
+  <!-- Expanded Burnt-Paper Handwritten Note (pure handwritten ink only, no extra colors/chrome) -->
+  <div class="note-modal-backdrop" id="note-modal" hidden role="dialog" aria-modal="true" aria-label="Personal note">
+    <div class="burnt-note-sheet" id="note-paper">
+      <div class="burnt-note-content" id="note-content"></div>
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=7"></script>
+  <script type="module" src="./js/app.js?v=9"></script>
 </body>
 </html>

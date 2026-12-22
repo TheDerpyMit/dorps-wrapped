@@ -2,15 +2,15 @@
  * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=8";
-import { createCountdown } from "./countdown.js?v=8";
-import { buildPageCanvases } from "./pageCanvases.js?v=8";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=9";
+import { createCountdown } from "./countdown.js?v=9";
+import { buildPageCanvases } from "./pageCanvases.js?v=9";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=8";
+} from "./auth.js?v=9";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -21,8 +21,8 @@ const els = {
   gateScreen: document.getElementById("gate-screen"),
   magazineStage: document.getElementById("magazine-stage"),
   magazineContainer: document.getElementById("magazine-container"),
-  noteSlip: document.getElementById("tucked-note-slip"),
-  slipLabel: document.getElementById("slip-hand-label"),
+  hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
+  burntMiniText: document.getElementById("burnt-mini-text"),
 
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
@@ -33,12 +33,7 @@ const els = {
   gateStatus: document.getElementById("gate-status"),
 
   noteModal: document.getElementById("note-modal"),
-  noteClose: document.getElementById("note-close"),
-  noteSalutation: document.getElementById("note-salutation"),
-  noteBody: document.getElementById("note-body"),
-  noteSignoff: document.getElementById("note-signoff"),
-  noteSignature: document.getElementById("note-signature"),
-  notePs: document.getElementById("note-ps"),
+  noteContent: document.getElementById("note-content"),
 };
 
 function populateCuttingMatRulers() {
@@ -50,19 +45,25 @@ function populateCuttingMatRulers() {
   if (els.rulerRight) els.rulerRight.innerHTML = vert;
 }
 
+function formatPlainNote(note) {
+  if (!note) return "";
+  const parts = [
+    note.salutation,
+    "",
+    ...(note.paragraphs || []).flatMap((p) => [p, ""]),
+    note.signOff,
+    note.signature,
+  ];
+  if (note.postscript) {
+    parts.push("", note.postscript);
+  }
+  return parts.filter((v) => v !== undefined && v !== null).join("\n").trim();
+}
+
 function openPersonalNote(member) {
-  const note = member.personalNote;
-  if (!note) return;
-
-  els.noteSalutation.textContent = note.salutation;
-  els.noteBody.innerHTML = note.paragraphs
-    .map((p) => `<p>${p.replaceAll("<", "&lt;")}</p>`)
-    .join("");
-  els.noteSignoff.textContent = note.signOff;
-  els.noteSignature.textContent = note.signature;
-  els.notePs.textContent = note.postscript || "";
-  els.notePs.hidden = !note.postscript;
-
+  const text = formatPlainNote(member.personalNote);
+  if (!text) return;
+  els.noteContent.textContent = text;
   els.noteModal.hidden = false;
 }
 
@@ -78,8 +79,7 @@ async function init() {
   let activeMember =
     (requestedMember && MEMBERS[requestedMember]) || MEMBERS[DEFAULT_MEMBER_ID];
 
-  // Note modal close handlers
-  els.noteClose.addEventListener("click", closePersonalNote);
+  // Note modal close handlers (click outside or Escape)
   els.noteModal.addEventListener("click", (e) => {
     if (e.target === els.noteModal) closePersonalNote();
   });
@@ -87,9 +87,9 @@ async function init() {
     if (e.key === "Escape" && !els.noteModal.hidden) closePersonalNote();
   });
 
-  // Tucked-in personal note paper slip
-  if (els.noteSlip) {
-    els.noteSlip.addEventListener("click", (e) => {
+  // Clicking the small hidden burnt note revealed behind the last page
+  if (els.hiddenNoteBtn) {
+    els.hiddenNoteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       openPersonalNote(activeMember);
     });
@@ -107,11 +107,10 @@ async function init() {
     if (magazineMounted) return;
     magazineMounted = true;
 
-    if (els.slipLabel) {
-      els.slipLabel.textContent = `for ${activeMember.shortName.toLowerCase()}`;
+    if (els.burntMiniText) {
+      els.burntMiniText.textContent = formatPlainNote(activeMember.personalNote);
     }
 
-    // Ensure fonts are loaded before rendering crisp page canvases
     if (document.fonts && document.fonts.ready) {
       try {
         await Promise.race([
@@ -128,7 +127,8 @@ async function init() {
       buildPageCanvases(activeMember),
     ]);
 
-    new LeafThrough(els.magazineContainer, {
+    const lastPageIndex = pages.length - 1;
+    const magazine = new LeafThrough(els.magazineContainer, {
       pages,
       layout: "auto",
       pageAspect: 1380 / 1024,
@@ -155,6 +155,23 @@ async function init() {
         dragDistance: 0.75,
         commitThreshold: 0.2,
       },
+      onPageChange: (detail) => {
+        // Only reveal the small burnt-paper note when the last page is turned over (back cover visible)
+        const visible = detail?.visiblePages || [];
+        const onBackCover = visible.includes(lastPageIndex);
+        if (els.hiddenNoteBtn) {
+          els.hiddenNoteBtn.hidden = !onBackCover;
+        }
+      },
+    });
+
+    // Also listen via DOM event in case LeafThrough emits pagechange there
+    magazine.addEventListener("pagechange", (e) => {
+      const visible = e?.detail?.visiblePages || [];
+      const onBackCover = visible.includes(lastPageIndex);
+      if (els.hiddenNoteBtn) {
+        els.hiddenNoteBtn.hidden = !onBackCover;
+      }
     });
   }
 
@@ -181,7 +198,6 @@ async function init() {
     }
   }
 
-  // 1. Start countdown immediately
   const countdown = createCountdown({
     targetISO: CONFIG.unlockDateISO,
     onTick: ({ days, hours, mins, secs }) => {
@@ -222,7 +238,6 @@ async function init() {
     updateGateButton();
   });
 
-  // 2. Resolve Discord OAuth callback if present
   discordUser = await handleOAuthCallbackIfPresent();
   if (discordUser) {
     isLoggedIn = true;
