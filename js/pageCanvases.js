@@ -1,15 +1,14 @@
 /**
- * High-DPI Canvas Texture Renderer for 3D WebGL Book Pages
- * --------------------------------------------------------
- * Draws each cover and spread page cleanly at 1024x1380 with Inter & JetBrains Mono
- * so the curved 3D WebGL page meshes stay razor-sharp under directional lighting.
+ * High-DPI HTMLCanvasElement Page Generator for LeafThrough 3D Book
+ * -----------------------------------------------------------------
+ * Produces 14 crisp 1024x1380 HTMLCanvasElements (Front Cover, 6 Spreads, Back Cover)
+ * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import * as THREE from "three";
-import { CONFIG, SERVER_STATS } from "../data/members.js?v=3";
+import { CONFIG, SERVER_STATS } from "../data/members.js?v=7";
 
-const TEX_W = 1024;
-const TEX_H = 1380;
+const W = 1024;
+const H = 1380;
 
 const SANS = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -21,20 +20,10 @@ function fmt(n) {
 
 function makeCanvas() {
   const canvas = document.createElement("canvas");
-  canvas.width = TEX_W;
-  canvas.height = TEX_H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   return { canvas, ctx };
-}
-
-function toTexture(canvas, maxAnisotropy = 8) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -44,33 +33,18 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawPaperBase(ctx, bgColor, side) {
   ctx.fillStyle = bgColor;
-  ctx.fillRect(0, 0, TEX_W, TEX_H);
+  ctx.fillRect(0, 0, W, H);
 
-  // Subtle organic paper grain
-  ctx.save();
-  for (let i = 0; i < 2400; i++) {
-    const x = Math.random() * TEX_W;
-    const y = Math.random() * TEX_H;
-    ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.018)" : "rgba(255,255,255,0.025)";
-    ctx.fillRect(x, y, 2, 2);
-  }
-  ctx.restore();
-
-  // Soft spine gutter shading
+  // Soft spine crease gradient
   const grad =
     side === "right"
-      ? ctx.createLinearGradient(0, 0, 110, 0)
-      : ctx.createLinearGradient(TEX_W, 0, TEX_W - 110, 0);
-  grad.addColorStop(0, "rgba(20, 14, 8, 0.24)");
-  grad.addColorStop(0.28, "rgba(20, 14, 8, 0.08)");
+      ? ctx.createLinearGradient(0, 0, 96, 0)
+      : ctx.createLinearGradient(W, 0, W - 96, 0);
+  grad.addColorStop(0, "rgba(20, 14, 8, 0.22)");
+  grad.addColorStop(0.3, "rgba(20, 14, 8, 0.06)");
   grad.addColorStop(1, "rgba(20, 14, 8, 0)");
   ctx.fillStyle = grad;
-  ctx.fillRect(side === "right" ? 0 : TEX_W - 110, 0, 110, TEX_H);
-
-  // Subtle outer margin vignette
-  ctx.strokeStyle = "rgba(0,0,0,0.05)";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, TEX_W - 4, TEX_H - 4);
+  ctx.fillRect(side === "right" ? 0 : W - 96, 0, 96, H);
 }
 
 function drawPageTag(ctx, numStr, kicker, darkTheme = false) {
@@ -85,7 +59,7 @@ function drawPageTag(ctx, numStr, kicker, darkTheme = false) {
   ctx.textBaseline = "middle";
   ctx.fillText(numStr, 122, 87);
 
-  ctx.fillStyle = darkTheme ? "rgba(255,255,255,0.78)" : "rgba(24,26,31,0.65)";
+  ctx.fillStyle = darkTheme ? "rgba(255,255,255,0.8)" : "rgba(24,26,31,0.65)";
   ctx.font = `600 18px ${MONO}`;
   ctx.textAlign = "left";
   ctx.fillText(kicker, 188, 87);
@@ -97,9 +71,8 @@ function drawPerforatedWatermark(ctx, dark = false) {
   ctx.fillStyle = dark ? "rgba(255,255,255,0.22)" : "rgba(24,26,31,0.18)";
   ctx.font = `600 18px ${MONO}`;
   ctx.textAlign = "center";
-  const letters = "LEDORPS".split("");
-  letters.forEach((ch, idx) => {
-    ctx.fillText(ch, TEX_W - 34, 340 + idx * 46);
+  "LEDORPS".split("").forEach((ch, idx) => {
+    ctx.fillText(ch, W - 34, 340 + idx * 46);
   });
   ctx.restore();
 }
@@ -145,33 +118,31 @@ function loadImage(src) {
 }
 
 // ============================================================================
-// Cover Textures
+// Page 0: Front Cover
 // ============================================================================
 
-async function renderFrontCoverTexture(member, maxAniso) {
+async function renderFrontCover(member) {
   const { canvas, ctx } = makeCanvas();
-  const coverImg = await loadImage("./assets/book-cover.jpg");
+  const coverImg = await loadImage("./assets/book-cover.jpg?v=7");
 
   if (coverImg) {
-    ctx.drawImage(coverImg, 0, 0, TEX_W, TEX_H);
+    ctx.drawImage(coverImg, 0, 0, W, H);
   } else {
     ctx.fillStyle = "#192744";
-    ctx.fillRect(0, 0, TEX_W, TEX_H);
+    ctx.fillRect(0, 0, W, H);
   }
 
-  // Subtle spine shadow & gold border highlight
   const spineGrad = ctx.createLinearGradient(0, 0, 72, 0);
   spineGrad.addColorStop(0, "rgba(0,0,0,0.45)");
   spineGrad.addColorStop(0.55, "rgba(0,0,0,0.06)");
   spineGrad.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = spineGrad;
-  ctx.fillRect(0, 0, 72, TEX_H);
+  ctx.fillRect(0, 0, 72, H);
 
-  // Clean gold-foil title in top clear area
   ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(235, 206, 134, 0.88)";
+  ctx.fillStyle = "rgba(235, 206, 134, 0.9)";
   ctx.font = `600 22px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER", TEX_W / 2, 165);
+  ctx.fillText("LE DORPS SERVER", W / 2, 165);
 
   const goldGrad = ctx.createLinearGradient(0, 195, 0, 265);
   goldGrad.addColorStop(0, "#fff2cc");
@@ -179,71 +150,28 @@ async function renderFrontCoverTexture(member, maxAniso) {
   goldGrad.addColorStop(1, "#b88e3a");
   ctx.fillStyle = goldGrad;
   ctx.font = `800 62px ${SANS}`;
-  ctx.fillText("DORPS WRAPPED 26", TEX_W / 2, 245);
+  ctx.fillText("DORPS WRAPPED 26", W / 2, 245);
 
-  // Member name in bottom clear area
   ctx.fillStyle = "#f4dc9e";
   ctx.font = `600 28px ${MONO}`;
-  ctx.fillText(member.name.toUpperCase(), TEX_W / 2, TEX_H - 178);
+  ctx.fillText(member.name.toUpperCase(), W / 2, H - 178);
 
   ctx.fillStyle = "rgba(235, 206, 134, 0.65)";
   ctx.font = `500 18px ${MONO}`;
-  ctx.fillText(`EDITION ${CONFIG.year}`, TEX_W / 2, TEX_H - 134);
+  ctx.fillText(`EDITION ${CONFIG.year}`, W / 2, H - 134);
 
-  return toTexture(canvas, maxAniso);
-}
-
-function renderBackCoverTexture(maxAniso) {
-  const { canvas, ctx } = makeCanvas();
-  const bg = ctx.createRadialGradient(TEX_W * 0.5, TEX_H * 0.48, 80, TEX_W * 0.5, TEX_H * 0.5, 860);
-  bg.addColorStop(0, "#213358");
-  bg.addColorStop(1, "#131e36");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, TEX_W, TEX_H);
-
-  // Fine woven linen texture
-  ctx.fillStyle = "rgba(255,255,255,0.025)";
-  for (let y = 0; y < TEX_H; y += 6) ctx.fillRect(0, y, TEX_W, 1.5);
-  for (let x = 0; x < TEX_W; x += 6) ctx.fillRect(x, 0, 1.5, TEX_H);
-
-  // Gold double border
-  ctx.strokeStyle = "rgba(230, 198, 120, 0.45)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(72, 72, TEX_W - 144, TEX_H - 144);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(86, 86, TEX_W - 172, TEX_H - 172);
-
-  // Center medallion
-  ctx.beginPath();
-  ctx.arc(TEX_W / 2, TEX_H / 2 - 20, 110, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(230, 198, 120, 0.5)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#e6c678";
-  ctx.font = `800 66px ${SANS}`;
-  ctx.fillText("26", TEX_W / 2, TEX_H / 2 - 2);
-  ctx.font = `600 18px ${MONO}`;
-  ctx.fillText("LE DORPS", TEX_W / 2, TEX_H / 2 + 38);
-
-  ctx.fillStyle = "rgba(230, 198, 120, 0.72)";
-  ctx.font = `500 20px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER · DORPS WRAPPED 26", TEX_W / 2, TEX_H - 140);
-
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Spread 01 — Identity (Left) & Monthly Stamps (Right)
+// Page 1 & 2: Identity + Monthly Stamps
 // ============================================================================
 
-async function renderSpread01Left(member, maxAniso) {
+async function renderSpread01Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "left");
   drawPageTag(ctx, "№ 01", "YOUR YEAR · IDENTITY");
 
-  // Avatar box with coral offset shadow
   const ax = 76;
   const ay = 148;
   const as = 390;
@@ -270,7 +198,6 @@ async function renderSpread01Left(member, maxAniso) {
     ctx.fillText(member.initials, ax + as / 2, ay + as / 2 + 4);
   }
 
-  // Quick stats on right of avatar
   const sx = 520;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
@@ -285,7 +212,7 @@ async function renderSpread01Left(member, maxAniso) {
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(sx, 304);
-  ctx.lineTo(TEX_W - 84, 304);
+  ctx.lineTo(W - 84, 304);
   ctx.stroke();
 
   ctx.fillStyle = "#62656e";
@@ -295,18 +222,16 @@ async function renderSpread01Left(member, maxAniso) {
   ctx.font = `800 62px ${SANS}`;
   ctx.fillText(fmt(member.messagesTotal), sx, 426);
 
-  // Member name
   ctx.fillStyle = "#384fd6";
   ctx.font = `800 84px ${SANS}`;
-  ctx.fillText(member.name.toUpperCase(), 76, 680, TEX_W - 152);
+  ctx.fillText(member.name.toUpperCase(), 76, 680, W - 152);
 
   ctx.fillStyle = "#5f636e";
   ctx.font = `500 24px ${MONO}`;
   ctx.fillText(`${member.handle} · LE DORPS SERVER`, 76, 730);
 
-  // Authentic Passport MRZ box
   ctx.fillStyle = "rgba(24,26,31,0.06)";
-  roundRect(ctx, 76, TEX_H - 220, TEX_W - 152, 136, 14);
+  roundRect(ctx, 76, H - 220, W - 152, 136, 14);
   ctx.fill();
 
   const cleanName = member.shortName.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -316,20 +241,20 @@ async function renderSpread01Left(member, maxAniso) {
 
   ctx.fillStyle = "#484b54";
   ctx.font = `500 21px ${MONO}`;
-  ctx.fillText(line1, 102, TEX_H - 162);
-  ctx.fillText(line2, 102, TEX_H - 120);
+  ctx.fillText(line1, 102, H - 162);
+  ctx.fillText(line2, 102, H - 120);
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
-function renderSpread01Right(member, maxAniso) {
+function renderSpread01Right(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#181a1f";
-  ctx.font = `800 68px ${SANS}`;
+  ctx.font = `800 66px ${SANS}`;
   ctx.fillText("YOUR YEAR, STAMPED", 84, 160);
 
   ctx.fillStyle = "#3e414a";
@@ -339,11 +264,10 @@ function renderSpread01Right(member, maxAniso) {
     `You showed up on ${fmt(member.activeDays)} days in ${CONFIG.year}. ${member.busiestMonth} was your loudest month.`,
     84,
     220,
-    TEX_W - 180,
+    W - 180,
     44
   );
 
-  // 12 Monthly Circular Stamps (4x3 grid)
   const peakCount = Math.max(...member.monthlyActivity.map((m) => m.count), 1);
   const startX = 175;
   const startY = 430;
@@ -396,7 +320,7 @@ function renderSpread01Right(member, maxAniso) {
 
   // Tilted "HELLO my name is" badge
   ctx.save();
-  ctx.translate(TEX_W - 220, TEX_H - 185);
+  ctx.translate(W - 220, H - 185);
   ctx.rotate(-0.14);
   ctx.shadowColor = "rgba(0,0,0,0.16)";
   ctx.shadowBlur = 18;
@@ -434,14 +358,14 @@ function renderSpread01Right(member, maxAniso) {
   ctx.fillText("LE DORPS · CLASS OF 2026", 0, 83);
   ctx.restore();
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Spread 02 — Coral Messages Sent
+// Page 3 & 4: Coral Messages Sent
 // ============================================================================
 
-function renderSpread02Left(member, maxAniso) {
+function renderSpread02Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#ee6a6d", "left");
   drawPageTag(ctx, "№ 02", "MESSAGES SENT");
@@ -449,19 +373,19 @@ function renderSpread02Left(member, maxAniso) {
   ctx.textAlign = "left";
   ctx.fillStyle = "#181a1f";
   ctx.font = `800 186px ${SANS}`;
-  ctx.fillText(fmt(member.messagesTotal), 74, 480, TEX_W - 140);
+  ctx.fillText(fmt(member.messagesTotal), 74, 480, W - 140);
 
   ctx.font = `500 68px ${SANS}`;
   ctx.fillText("messages sent.", 78, 575);
 
   ctx.fillStyle = "rgba(24,26,31,0.75)";
   ctx.font = `600 22px ${MONO}`;
-  ctx.fillText(`ENOUGH TEXT TO FILL ${member.bookEquivalent.toUpperCase()}`, 78, TEX_H - 96);
+  ctx.fillText(`ENOUGH TEXT TO FILL ${member.bookEquivalent.toUpperCase()}`, 78, H - 96);
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
-function renderSpread02Right(member, maxAniso) {
+function renderSpread02Right(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#ee6a6d", "right");
   drawPerforatedWatermark(ctx);
@@ -478,7 +402,7 @@ function renderSpread02Right(member, maxAniso) {
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(86, y);
-    ctx.lineTo(TEX_W - 96, y);
+    ctx.lineTo(W - 96, y);
     ctx.stroke();
 
     ctx.textAlign = "left";
@@ -489,12 +413,11 @@ function renderSpread02Right(member, maxAniso) {
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(24,26,31,0.85)";
     ctx.font = `500 28px ${SANS}`;
-    ctx.fillText(r.label, TEX_W - 96, y + 150);
+    ctx.fillText(r.label, W - 96, y + 150);
   });
 
-  // Vintage green archetype stamp
   ctx.save();
-  ctx.translate(TEX_W - 255, TEX_H - 180);
+  ctx.translate(W - 255, H - 180);
   ctx.rotate(-0.08);
   ctx.fillStyle = "#f5f1e7";
   roundRect(ctx, -165, -72, 330, 144, 16);
@@ -516,14 +439,14 @@ function renderSpread02Right(member, maxAniso) {
   ctx.fillText(member.archetypeSub, 0, 44);
   ctx.restore();
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Spread 03 — Timer Channel
+// Page 5 & 6: Timer Channel
 // ============================================================================
 
-function renderSpread03Left(member, maxAniso) {
+function renderSpread03Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "left");
   drawPageTag(ctx, "№ 03", "TIMER CHANNEL");
@@ -550,10 +473,9 @@ function renderSpread03Left(member, maxAniso) {
     588
   );
 
-  // Milestone Progress Bar
   const bx = 76;
-  const by = TEX_H - 250;
-  const bw = TEX_W - 152;
+  const by = H - 250;
+  const bw = W - 152;
   const bh = 82;
   ctx.fillStyle = "rgba(115, 206, 176, 0.18)";
   roundRect(ctx, bx, by, bw, bh, 41);
@@ -582,17 +504,16 @@ function renderSpread03Left(member, maxAniso) {
   ctx.textAlign = "right";
   ctx.fillText(`${member.timerChannel.progressTarget}`, bx + bw, by + 116);
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
-function renderSpread03Right(member, maxAniso) {
+function renderSpread03Right(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
 
-  // Tilted Marathon Race Bib
   ctx.save();
-  ctx.translate(TEX_W / 2 - 10, 470);
+  ctx.translate(W / 2 - 10, 470);
   ctx.rotate(-0.04);
   ctx.shadowColor = "rgba(0,0,0,0.12)";
   ctx.shadowBlur = 32;
@@ -636,16 +557,16 @@ function renderSpread03Right(member, maxAniso) {
   ctx.textAlign = "left";
   ctx.fillStyle = "#2c2f38";
   ctx.font = `500 36px ${SANS}`;
-  wrapText(ctx, member.timerChannel.milestoneLabel, 90, TEX_H - 250, TEX_W - 190, 50);
+  wrapText(ctx, member.timerChannel.milestoneLabel, 90, H - 250, W - 190, 50);
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Spread 04 — Mustard VC/Reactions + Activity Leaderboard
+// Page 7 & 8: Mustard VC/Reactions + Activity Leaderboard
 // ============================================================================
 
-function renderSpread04Left(member, maxAniso) {
+function renderSpread04Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#ecc44b", "left");
   drawPageTag(ctx, "№ 04", "VOICE & REACTIONS");
@@ -661,7 +582,7 @@ function renderSpread04Left(member, maxAniso) {
     `spent in voice chat across ${fmt(member.vcSessions)} sessions (longest marathon: ${member.longestVcHours} hrs).`,
     78,
     438,
-    TEX_W - 156,
+    W - 156,
     50
   );
 
@@ -669,7 +590,7 @@ function renderSpread04Left(member, maxAniso) {
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(78, 635);
-  ctx.lineTo(TEX_W - 78, 635);
+  ctx.lineTo(W - 78, 635);
   ctx.stroke();
 
   ctx.font = `800 108px ${SANS}`;
@@ -677,18 +598,17 @@ function renderSpread04Left(member, maxAniso) {
   ctx.font = `500 34px ${SANS}`;
   ctx.fillText("reactions dropped on friends' messages.", 78, 845);
 
-  // Signature emoji pill
   ctx.fillStyle = "rgba(24,26,31,0.12)";
-  roundRect(ctx, 78, TEX_H - 165, 360, 74, 37);
+  roundRect(ctx, 78, H - 165, 360, 74, 37);
   ctx.fill();
   ctx.fillStyle = "#181a1f";
   ctx.font = `700 22px ${MONO}`;
-  ctx.fillText(`TOP REACTION   ${member.topEmoji}`, 114, TEX_H - 120);
+  ctx.fillText(`TOP REACTION   ${member.topEmoji}`, 114, H - 120);
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
-function renderSpread04Right(member, maxAniso) {
+function renderSpread04Right(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
@@ -706,7 +626,7 @@ function renderSpread04Right(member, maxAniso) {
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(84, 224);
-  ctx.lineTo(TEX_W - 96, 224);
+  ctx.lineTo(W - 96, 224);
   ctx.stroke();
 
   const maxMsgs = Math.max(...SERVER_STATS.leaderboard.map((r) => r.messages), 1);
@@ -715,12 +635,12 @@ function renderSpread04Right(member, maxAniso) {
     const isMe = entry.id === member.id;
 
     ctx.fillStyle = isMe ? "#fff6d6" : "rgba(24,26,31,0.045)";
-    roundRect(ctx, 84, y, TEX_W - 180, 146, 18);
+    roundRect(ctx, 84, y, W - 180, 146, 18);
     ctx.fill();
     if (isMe) {
       ctx.strokeStyle = "#ecc44b";
       ctx.lineWidth = 4;
-      roundRect(ctx, 84, y, TEX_W - 180, 146, 18);
+      roundRect(ctx, 84, y, W - 180, 146, 18);
       ctx.stroke();
     }
 
@@ -747,12 +667,11 @@ function renderSpread04Right(member, maxAniso) {
     ctx.textAlign = "right";
     ctx.fillStyle = "#181a1f";
     ctx.font = `700 28px ${MONO}`;
-    ctx.fillText(fmt(entry.messages), TEX_W - 126, y + 66);
+    ctx.fillText(fmt(entry.messages), W - 126, y + 66);
 
-    // Progress bar
     const barX = 198;
     const barY = y + 98;
-    const barW = TEX_W - 324;
+    const barW = W - 324;
     ctx.fillStyle = "rgba(24,26,31,0.1)";
     roundRect(ctx, barX, barY, barW, 14, 7);
     ctx.fill();
@@ -761,14 +680,14 @@ function renderSpread04Right(member, maxAniso) {
     ctx.fill();
   });
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Spread 05 — Cobalt Rhythm + Quotes About You
+// Page 9 & 10: Cobalt Rhythm + Quotes About You
 // ============================================================================
 
-function renderSpread05Left(member, maxAniso) {
+function renderSpread05Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#364cd1", "left");
   drawPageTag(ctx, "№ 05", "YOUR RHYTHM", true);
@@ -784,8 +703,7 @@ function renderSpread05Left(member, maxAniso) {
   ctx.fillStyle = "#f0c74d";
   ctx.fillText(`${member.peakDayTime}.`, 76, 434);
 
-  // Peak dial
-  const cx = TEX_W / 2;
+  const cx = W / 2;
   const cy = 720;
   ctx.save();
   ctx.beginPath();
@@ -811,12 +729,11 @@ function renderSpread05Left(member, maxAniso) {
   ctx.fillText(member.peakWindow, cx, cy + 40);
   ctx.restore();
 
-  // Mon-Sun bar chart
   const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const maxD = Math.max(...member.weeklyActivity, 1);
-  const baseBottom = TEX_H - 125;
+  const baseBottom = H - 125;
   const barMaxH = 180;
-  const colW = (TEX_W - 156) / 7;
+  const colW = (W - 156) / 7;
 
   member.weeklyActivity.forEach((v, i) => {
     const h = Math.max(22, (v / maxD) * barMaxH);
@@ -832,10 +749,10 @@ function renderSpread05Left(member, maxAniso) {
     ctx.fillText(days[i], x + w / 2, baseBottom + 34);
   });
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
-function renderSpread05Right(member, maxAniso) {
+function renderSpread05Right(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
@@ -846,9 +763,8 @@ function renderSpread05Right(member, maxAniso) {
   ctx.fillText("What Le Dorps", 84, 152);
   ctx.fillText("says about you.", 84, 214);
 
-  // Tilted mini postcard top-right
   ctx.save();
-  ctx.translate(TEX_W - 185, 168);
+  ctx.translate(W - 185, 168);
   ctx.rotate(0.08);
   const pcGrad = ctx.createLinearGradient(-85, -75, 85, 75);
   pcGrad.addColorStop(0, "#162942");
@@ -871,11 +787,10 @@ function renderSpread05Right(member, maxAniso) {
   ctx.fillText("LE DORPS", -74, 52);
   ctx.restore();
 
-  // 3 Quote cards
   member.quotes.slice(0, 3).forEach((q, idx) => {
     const y = 304 + idx * 316;
     ctx.fillStyle = "#ffffff";
-    roundRect(ctx, 84, y, TEX_W - 180, 274, 18);
+    roundRect(ctx, 84, y, W - 180, 274, 18);
     ctx.fill();
 
     ctx.fillStyle = "#384fd6";
@@ -885,23 +800,23 @@ function renderSpread05Right(member, maxAniso) {
     ctx.textAlign = "left";
     ctx.fillStyle = "#181a1f";
     ctx.font = `500 32px ${SANS}`;
-    wrapText(ctx, `“${q.text}”`, 122, y + 66, TEX_W - 252, 44, 4);
+    wrapText(ctx, `“${q.text}”`, 122, y + 66, W - 252, 44, 4);
 
     ctx.fillStyle = "#62656e";
     ctx.font = `600 20px ${MONO}`;
     ctx.fillText(`— ${q.author}`, 122, y + 234);
     ctx.textAlign = "right";
-    ctx.fillText(q.date, TEX_W - 124, y + 234);
+    ctx.fillText(q.date, W - 124, y + 234);
   });
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Spread 06 — Exit 2026 Summary & Cue to 3D Tucked-In Note Slip
+// Page 11 & 12: Exit 2026 Summary + Tucked Note Cue
 // ============================================================================
 
-function renderSpread06Left(member, maxAniso) {
+function renderSpread06Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "left");
   drawPageTag(ctx, "№ 06", "EXIT 2026");
@@ -925,7 +840,7 @@ function renderSpread06Left(member, maxAniso) {
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(76, y);
-    ctx.lineTo(TEX_W - 76, y);
+    ctx.lineTo(W - 76, y);
     ctx.stroke();
 
     ctx.textAlign = "left";
@@ -934,18 +849,18 @@ function renderSpread06Left(member, maxAniso) {
     ctx.fillText(row.val, 76, y + 124);
 
     ctx.fillStyle = row.bg;
-    roundRect(ctx, TEX_W - 310, y + 66, 234, 58, 29);
+    roundRect(ctx, W - 310, y + 66, 234, 58, 29);
     ctx.fill();
     ctx.textAlign = "center";
     ctx.fillStyle = row.fg;
     ctx.font = `600 24px ${SANS}`;
-    ctx.fillText(row.pill, TEX_W - 193, y + 104);
+    ctx.fillText(row.pill, W - 193, y + 104);
   });
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
-function renderSpread06Right(member, maxAniso) {
+function renderSpread06Right(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
@@ -956,15 +871,14 @@ function renderSpread06Right(member, maxAniso) {
   ctx.fillText("READY FOR", 84, 210);
   ctx.fillText("2027?", 84, 314);
 
-  // Clean cue pointing to the physical 3D tucked-in note slip sticking out the right edge
   ctx.setLineDash([8, 8]);
   ctx.strokeStyle = "rgba(24,26,31,0.22)";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(84, 480);
-  ctx.lineTo(TEX_W - 96, 480);
+  ctx.lineTo(W - 96, 480);
   ctx.moveTo(84, 710);
-  ctx.lineTo(TEX_W - 96, 710);
+  ctx.lineTo(W - 96, 710);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -972,20 +886,19 @@ function renderSpread06Right(member, maxAniso) {
   ctx.font = `500 38px ${SANS}`;
   wrapText(
     ctx,
-    `There’s a personal handwritten note for ${member.shortName} tucked into the edge of this page. Click the paper sticking out to pull it open.`,
+    `There’s a personal handwritten note for ${member.shortName} tucked into the edge of this journal. Click the paper sticking out on the right to pull it open.`,
     84,
     552,
-    TEX_W - 230,
+    W - 230,
     52
   );
 
   ctx.fillStyle = "#cf4347";
   ctx.font = `700 68px ${SANS}`;
-  ctx.fillText("→", TEX_W - 146, 616);
+  ctx.fillText("→", W - 146, 616);
 
-  // Rubber EXIT 2026 stamp
   ctx.save();
-  ctx.translate(250, TEX_H - 220);
+  ctx.translate(250, H - 220);
   ctx.rotate(-0.1);
   ctx.strokeStyle = "#181a1f";
   ctx.lineWidth = 6;
@@ -1001,9 +914,8 @@ function renderSpread06Right(member, maxAniso) {
   ctx.fillText("CLEARED", 0, 50);
   ctx.restore();
 
-  // Gold foil RENEWED 2027 seal
   ctx.save();
-  ctx.translate(TEX_W - 210, TEX_H - 220);
+  ctx.translate(W - 210, H - 220);
   const sealGrad = ctx.createRadialGradient(-25, -30, 10, 0, 0, 100);
   sealGrad.addColorStop(0, "#ffe9a3");
   sealGrad.addColorStop(0.55, "#d6a32a");
@@ -1028,26 +940,67 @@ function renderSpread06Right(member, maxAniso) {
   ctx.fillText("2027", 0, 32);
   ctx.restore();
 
-  return toTexture(canvas, maxAniso);
+  return canvas;
 }
 
 // ============================================================================
-// Public Builder: Returns 7 double-sided { front, back } Three.js Textures
+// Page 13: Back Cover
 // ============================================================================
 
-export async function buildBookTextures(member, maxAniso = 8) {
+function renderBackCover() {
+  const { canvas, ctx } = makeCanvas();
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, 80, W * 0.5, H * 0.5, 860);
+  bg.addColorStop(0, "#213358");
+  bg.addColorStop(1, "#131e36");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(230, 198, 120, 0.45)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(72, 72, W - 144, H - 144);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(86, 86, W - 172, H - 172);
+
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2 - 20, 110, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(230, 198, 120, 0.5)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e6c678";
+  ctx.font = `800 66px ${SANS}`;
+  ctx.fillText("26", W / 2, H / 2 - 2);
+  ctx.font = `600 18px ${MONO}`;
+  ctx.fillText("LE DORPS", W / 2, H / 2 + 38);
+
+  ctx.fillStyle = "rgba(230, 198, 120, 0.72)";
+  ctx.font = `500 20px ${MONO}`;
+  ctx.fillText("LE DORPS SERVER · DORPS WRAPPED 26", W / 2, H - 140);
+
+  return canvas;
+}
+
+export async function buildPageCanvases(member) {
   const [frontCover, spread01Left] = await Promise.all([
-    renderFrontCoverTexture(member, maxAniso),
-    renderSpread01Left(member, maxAniso),
+    renderFrontCover(member),
+    renderSpread01Left(member),
   ]);
 
   return [
-    { front: frontCover, back: spread01Left, isCover: true },
-    { front: renderSpread01Right(member, maxAniso), back: renderSpread02Left(member, maxAniso) },
-    { front: renderSpread02Right(member, maxAniso), back: renderSpread03Left(member, maxAniso) },
-    { front: renderSpread03Right(member, maxAniso), back: renderSpread04Left(member, maxAniso) },
-    { front: renderSpread04Right(member, maxAniso), back: renderSpread05Left(member, maxAniso) },
-    { front: renderSpread05Right(member, maxAniso), back: renderSpread06Left(member, maxAniso) },
-    { front: renderSpread06Right(member, maxAniso), back: renderBackCoverTexture(maxAniso), isCover: true },
+    { src: frontCover, alt: `Dorps Wrapped 26 front cover for ${member.name}` },
+    { src: spread01Left, alt: `Identity page for ${member.name}` },
+    { src: renderSpread01Right(member), alt: `Monthly stamps for ${member.name}` },
+    { src: renderSpread02Left(member), alt: `Total messages sent: ${member.messagesTotal}` },
+    { src: renderSpread02Right(member), alt: `Message breakdown and archetype` },
+    { src: renderSpread03Left(member), alt: `Timer channel counting stats` },
+    { src: renderSpread03Right(member), alt: `Counting marathon race bib` },
+    { src: renderSpread04Left(member), alt: `Voice chat hours and reactions sent` },
+    { src: renderSpread04Right(member), alt: `Le Dorps Server activity leaderboard` },
+    { src: renderSpread05Left(member), alt: `Weekly rhythm and peak activity hours` },
+    { src: renderSpread05Right(member), alt: `Quotes from Le Dorps friends` },
+    { src: renderSpread06Left(member), alt: `Year by the numbers recap` },
+    { src: renderSpread06Right(member), alt: `Ready for 2027 and tucked-in note cue` },
+    { src: renderBackCover(), alt: `Dorps Wrapped 26 back cover` },
   ];
 }

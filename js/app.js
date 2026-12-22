@@ -1,23 +1,29 @@
 /**
- * Dorps Wrapped 26 — Main Application Controller
- * ----------------------------------------------
- * - Starts countdown & single action button immediately (never blocked by WebGL/fonts)
- * - Boots unified Three.js WebGL 3D wooden desk + curved bending-page book
- * - Opens personal handwritten note sheet when clicking the 3D tucked-in paper slip
+ * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=3";
-import { createCountdown } from "./countdown.js?v=3";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=7";
+import { createCountdown } from "./countdown.js?v=7";
+import { buildPageCanvases } from "./pageCanvases.js?v=7";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=3";
+} from "./auth.js?v=7";
 
 const els = {
-  scene3d: document.getElementById("scene-3d"),
+  rulerTop: document.getElementById("ruler-top"),
+  rulerBottom: document.getElementById("ruler-bottom"),
+  rulerLeft: document.getElementById("ruler-left"),
+  rulerRight: document.getElementById("ruler-right"),
+
   gateScreen: document.getElementById("gate-screen"),
+  magazineStage: document.getElementById("magazine-stage"),
+  magazineContainer: document.getElementById("magazine-container"),
+  noteSlip: document.getElementById("tucked-note-slip"),
+  slipLabel: document.getElementById("slip-hand-label"),
+
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
   cdMins: document.getElementById("cd-mins"),
@@ -34,6 +40,15 @@ const els = {
   noteSignature: document.getElementById("note-signature"),
   notePs: document.getElementById("note-ps"),
 };
+
+function populateCuttingMatRulers() {
+  const horiz = Array.from({ length: 21 }, (_, i) => `<span>${i + 1}</span>`).join("");
+  const vert = Array.from({ length: 11 }, (_, i) => `<span>${i + 1}</span>`).join("");
+  if (els.rulerTop) els.rulerTop.innerHTML = horiz;
+  if (els.rulerBottom) els.rulerBottom.innerHTML = horiz;
+  if (els.rulerLeft) els.rulerLeft.innerHTML = vert;
+  if (els.rulerRight) els.rulerRight.innerHTML = vert;
+}
 
 function openPersonalNote(member) {
   const note = member.personalNote;
@@ -56,6 +71,8 @@ function closePersonalNote() {
 }
 
 async function init() {
+  populateCuttingMatRulers();
+
   const urlParams = new URLSearchParams(window.location.search);
   const requestedMember = urlParams.get("member");
   let activeMember =
@@ -70,18 +87,74 @@ async function init() {
     if (e.key === "Escape" && !els.noteModal.hidden) closePersonalNote();
   });
 
+  // Tucked-in personal note paper slip
+  if (els.noteSlip) {
+    els.noteSlip.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPersonalNote(activeMember);
+    });
+  }
+
   let isUnlocked = false;
   let isLoggedIn = false;
   let discordUser = null;
-  let book3d = null;
-  let wantShowBook = false;
+  let magazineMounted = false;
 
-  function showBookScene() {
-    wantShowBook = true;
+  async function showBookScene() {
     els.gateScreen.hidden = true;
-    if (book3d) {
-      book3d.setBookVisible(true);
+    els.magazineStage.hidden = false;
+
+    if (magazineMounted) return;
+    magazineMounted = true;
+
+    if (els.slipLabel) {
+      els.slipLabel.textContent = `for ${activeMember.shortName.toLowerCase()}`;
     }
+
+    // Ensure fonts are loaded before rendering crisp page canvases
+    if (document.fonts && document.fonts.ready) {
+      try {
+        await Promise.race([
+          document.fonts.ready,
+          new Promise((r) => window.setTimeout(r, 1500)),
+        ]);
+      } catch {
+        // Fallback safely
+      }
+    }
+
+    const [{ LeafThrough }, pages] = await Promise.all([
+      import("leafthrough"),
+      buildPageCanvases(activeMember),
+    ]);
+
+    new LeafThrough(els.magazineContainer, {
+      pages,
+      layout: "spread",
+      pageAspect: 1024 / 1380,
+      startPage: 0,
+      label: `Dorps Wrapped 26 — ${activeMember.name}`,
+      paper: {
+        grain: true,
+        grainStrength: 0.14,
+        inkGloss: 0.28,
+        showThrough: 0.03,
+        bulge: 1.0,
+        wrinkles: 0.7,
+        backColor: "#f5f1e7",
+      },
+      lighting: {
+        shadows: true,
+        shadowMapSize: 2048,
+        floorShadow: 0.24,
+      },
+      motion: {
+        speed: 1.0,
+        curl: 1.05,
+        dragDistance: 0.75,
+        commitThreshold: 0.2,
+      },
+    });
   }
 
   function updateGateButton() {
@@ -107,7 +180,7 @@ async function init() {
     }
   }
 
-  // 1. Start countdown immediately (zero delay)
+  // 1. Start countdown immediately
   const countdown = createCountdown({
     targetISO: CONFIG.unlockDateISO,
     onTick: ({ days, hours, mins, secs }) => {
@@ -140,13 +213,10 @@ async function init() {
     }
 
     if (isDiscordConfigured()) {
-      if (!isLoggedIn) {
-        startDiscordLogin();
-      }
+      if (!isLoggedIn) startDiscordLogin();
       return;
     }
 
-    // Demo mode before Discord Client ID is configured
     isUnlocked = true;
     updateGateButton();
   });
@@ -158,32 +228,6 @@ async function init() {
     const matched = resolveMemberFromDiscordUser(discordUser);
     if (matched) activeMember = matched;
     updateGateButton();
-  }
-
-  // 3. Load fonts & boot unified Three.js 3D desk + curved-page book
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await Promise.race([
-        document.fonts.ready,
-        new Promise((r) => window.setTimeout(r, 1500)),
-      ]);
-    } catch {
-      // Continue with fallback fonts
-    }
-  }
-
-  try {
-    const { DorpsBook3D } = await import("./book3d.js?v=3");
-    book3d = new DorpsBook3D({
-      containerEl: els.scene3d,
-      onOpenNote: () => openPersonalNote(activeMember),
-    });
-    await book3d.loadMember(activeMember);
-    if (wantShowBook) {
-      book3d.setBookVisible(true);
-    }
-  } catch (err) {
-    console.error("Failed to initialize 3D scene:", err);
   }
 }
 

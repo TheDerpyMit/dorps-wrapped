@@ -9,20 +9,52 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=4" />
+  <link rel="stylesheet" href="./css/styles.css?v=7" />
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "leafthrough": "https://cdn.jsdelivr.net/npm/leafthrough@latest/dist/index.js"
       }
     }
   </script>
 </head>
 <body>
-  <!-- Unified Real-Time Three.js WebGL 3D Desk + Curved Bending-Page Book -->
-  <div id="scene-3d" class="scene-3d"></div>
+  <!-- AI Studio–style Forest-Green Cutting Mat Grid Backdrop -->
+  <div class="cutting-mat" aria-hidden="true">
+    <div class="mat-grid"></div>
+    <div class="mat-frame">
+      <div class="mat-ruler mat-ruler-top" id="ruler-top"></div>
+      <div class="mat-ruler mat-ruler-bottom" id="ruler-bottom"></div>
+      <div class="mat-ruler mat-ruler-left" id="ruler-left"></div>
+      <div class="mat-ruler mat-ruler-right" id="ruler-right"></div>
+    </div>
+  </div>
 
-  <!-- Minimal Countdown / Discord Login Gate (Normal Inter Typography, 1 Button) -->
+  <!-- Soft swaying dappled foliage shadows across the cutting mat & 3D book -->
+  <div class="foliage-shadows" aria-hidden="true">
+    <svg class="foliage-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <filter id="leaf-blur" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="26" />
+        </filter>
+      </defs>
+      <g class="leaf-cluster leaf-cluster-1" filter="url(#leaf-blur)" fill="#071b10" opacity="0.32">
+        <ellipse cx="140" cy="120" rx="150" ry="70" transform="rotate(-24 140 120)" />
+        <ellipse cx="320" cy="70" rx="130" ry="60" transform="rotate(14 320 70)" />
+        <ellipse cx="220" cy="240" rx="140" ry="65" transform="rotate(-40 220 240)" />
+        <ellipse cx="90" cy="360" rx="120" ry="58" transform="rotate(20 90 360)" />
+      </g>
+      <g class="leaf-cluster leaf-cluster-2" filter="url(#leaf-blur)" fill="#071b10" opacity="0.28">
+        <ellipse cx="1180" cy="140" rx="170" ry="82" transform="rotate(28 1180 140)" />
+        <ellipse cx="1350" cy="290" rx="160" ry="74" transform="rotate(-18 1350 290)" />
+        <ellipse cx="1290" cy="640" rx="190" ry="85" transform="rotate(-32 1290 640)" />
+        <ellipse cx="1140" cy="790" rx="150" ry="70" transform="rotate(18 1140 790)" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Clean Normal Countdown / Discord Login Gate (Inter Font Only) -->
   <main class="gate-overlay" id="gate-screen">
     <div class="gate-box">
       <p class="gate-kicker">Le Dorps Server</p>
@@ -50,7 +82,6 @@
         </div>
       </div>
 
-      <!-- Single primary action button -->
       <button id="gate-action-btn" class="action-btn is-discord" type="button">
         Login with Discord
       </button>
@@ -63,12 +94,29 @@
     </div>
   </main>
 
+  <!-- LeafThrough 3D Magazine Stage -->
+  <section class="magazine-stage" id="magazine-stage" hidden>
+    <div id="magazine-container" class="magazine-container"></div>
+
+    <!-- Tucked-in handwritten note paper slip peeking out from the right edge -->
+    <button
+      class="tucked-note-slip"
+      id="tucked-note-slip"
+      type="button"
+      aria-label="Pull out personal handwritten note"
+    >
+      <span class="slip-fold-corner" aria-hidden="true"></span>
+      <span class="slip-wax-dot" aria-hidden="true"></span>
+      <span class="slip-hand-label" id="slip-hand-label">for you</span>
+    </button>
+  </section>
+
   <!-- Minimal bottom-right domain watermark only -->
   <footer class="corner-footer">
     <span>wrapped.itsmit.site</span>
   </footer>
 
-  <!-- Personal Handwritten Note Sheet (opens when clicking the 3D paper sticking out of the book) -->
+  <!-- Unfolded Personal Handwritten Note Sheet -->
   <div class="note-modal-backdrop" id="note-modal" hidden role="dialog" aria-modal="true" aria-labelledby="note-salutation">
     <div class="note-paper" id="note-paper">
       <div class="note-tape" aria-hidden="true"></div>
@@ -87,6 +135,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=4"></script>
+  <script type="module" src="./js/app.js?v=7"></script>
 </body>
 </html>
