@@ -2,15 +2,15 @@
  * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=11";
-import { createCountdown } from "./countdown.js?v=11";
-import { buildPageCanvases } from "./pageCanvases.js?v=11";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=12";
+import { createCountdown } from "./countdown.js?v=12";
+import { buildPageCanvases } from "./pageCanvases.js?v=12";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=11";
+} from "./auth.js?v=12";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
