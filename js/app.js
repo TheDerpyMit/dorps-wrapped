@@ -1,9 +1,13 @@
 /**
- * Dorps Wrapped 26 — Main Application Controller (Clean Desk Edition)
+ * Dorps Wrapped 26 — Main Application Controller
+ * ----------------------------------------------
+ * - Normal countdown + 1 button ("Login with Discord" -> "View your Dorps Wrapped")
+ * - Boots unified Three.js WebGL 3D wooden desk + curved bending-page book
+ * - Opens personal handwritten note sheet when clicking the 3D tucked-in paper slip
  */
 
 import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js";
-import { PassportBook } from "./book.js";
+import { DorpsBook3D } from "./book3d.js";
 import { createCountdown } from "./countdown.js";
 import {
   isDiscordConfigured,
@@ -13,22 +17,14 @@ import {
 } from "./auth.js";
 
 const els = {
+  scene3d: document.getElementById("scene-3d"),
   gateScreen: document.getElementById("gate-screen"),
-  passportStage: document.getElementById("passport-stage"),
-
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
   cdMins: document.getElementById("cd-mins"),
   cdSecs: document.getElementById("cd-secs"),
-
-  gateDiscordBtn: document.getElementById("gate-discord-btn"),
-  gatePreviewBtn: document.getElementById("gate-preview-btn"),
-
-  bookEl: document.getElementById("book"),
-  anchorEl: document.getElementById("book-table-anchor"),
-  shadowEl: document.getElementById("book-contact-shadow"),
-  stackLeftEl: document.getElementById("stack-left"),
-  stackRightEl: document.getElementById("stack-right"),
+  gateActionBtn: document.getElementById("gate-action-btn"),
+  gateStatus: document.getElementById("gate-status"),
 
   noteModal: document.getElementById("note-modal"),
   noteClose: document.getElementById("note-close"),
@@ -60,14 +56,32 @@ function closePersonalNote() {
 }
 
 async function init() {
-  const book = new PassportBook({
-    bookEl: els.bookEl,
-    anchorEl: els.anchorEl,
-    shadowEl: els.shadowEl,
-    stackLeftEl: els.stackLeftEl,
-    stackRightEl: els.stackRightEl,
-    onOpenNote: openPersonalNote,
+  // Wait for Inter & JetBrains Mono web fonts before drawing crisp CanvasTextures
+  if (document.fonts && document.fonts.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Proceed with fallback sans-serif if font loading fails
+    }
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const requestedMember = urlParams.get("member");
+  let activeMember =
+    (requestedMember && MEMBERS[requestedMember]) || MEMBERS[DEFAULT_MEMBER_ID];
+
+  const discordUser = await handleOAuthCallbackIfPresent();
+  if (discordUser) {
+    const matched = resolveMemberFromDiscordUser(discordUser);
+    if (matched) activeMember = matched;
+  }
+
+  // Boot unified Three.js 3D desk + curved-page book
+  const book3d = new DorpsBook3D({
+    containerEl: els.scene3d,
+    onOpenNote: () => openPersonalNote(activeMember),
   });
+  await book3d.loadMember(activeMember);
 
   // Note modal close handlers
   els.noteClose.addEventListener("click", closePersonalNote);
@@ -78,26 +92,37 @@ async function init() {
     if (e.key === "Escape" && !els.noteModal.hidden) closePersonalNote();
   });
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const requestedMember = urlParams.get("member");
-  let activeMember =
-    (requestedMember && MEMBERS[requestedMember]) || MEMBERS[DEFAULT_MEMBER_ID];
+  let isUnlocked = false;
+  let isLoggedIn = Boolean(discordUser);
 
-  // Check Discord OAuth callback / saved session
-  const discordUser = await handleOAuthCallbackIfPresent();
-  if (discordUser) {
-    const matched = resolveMemberFromDiscordUser(discordUser);
-    if (matched) activeMember = matched;
-  }
-
-  book.render(activeMember);
-
-  function showPassportView() {
+  function showBookScene() {
     els.gateScreen.hidden = true;
-    els.passportStage.hidden = false;
+    book3d.setBookVisible(true);
   }
 
-  // Countdown Gate
+  function updateGateButton() {
+    if (isUnlocked) {
+      els.gateActionBtn.textContent = "View your Dorps Wrapped";
+      els.gateActionBtn.classList.remove("is-discord");
+      els.gateActionBtn.classList.add("is-ready");
+      els.gateStatus.hidden = true;
+      return;
+    }
+
+    if (isLoggedIn && isDiscordConfigured()) {
+      els.gateActionBtn.textContent = `Logged in as ${discordUser?.globalName || activeMember.shortName}`;
+      els.gateActionBtn.classList.remove("is-ready");
+      els.gateActionBtn.classList.add("is-discord");
+      els.gateStatus.textContent = "Unlocks automatically when the countdown reaches zero.";
+      els.gateStatus.hidden = false;
+    } else {
+      els.gateActionBtn.textContent = "Login with Discord";
+      els.gateActionBtn.classList.remove("is-ready");
+      els.gateActionBtn.classList.add("is-discord");
+      els.gateStatus.hidden = true;
+    }
+  }
+
   const countdown = createCountdown({
     targetISO: CONFIG.unlockDateISO,
     onTick: ({ days, hours, mins, secs }) => {
@@ -107,26 +132,35 @@ async function init() {
       els.cdSecs.textContent = secs;
     },
     onUnlock: () => {
-      showPassportView();
+      isUnlocked = true;
+      updateGateButton();
     },
   });
   countdown.start();
 
-  if (!CONFIG.allowPreviewBypass) {
-    els.gatePreviewBtn.hidden = true;
-  }
+  // Support ?preview=true to test the unlocked state immediately
   if (countdown.isUnlocked() || (CONFIG.allowPreviewBypass && urlParams.get("preview") === "true")) {
-    showPassportView();
+    isUnlocked = true;
   }
+  updateGateButton();
 
-  els.gatePreviewBtn.addEventListener("click", showPassportView);
-
-  els.gateDiscordBtn.addEventListener("click", () => {
-    if (isDiscordConfigured()) {
-      startDiscordLogin();
-    } else {
-      showPassportView();
+  els.gateActionBtn.addEventListener("click", () => {
+    if (isUnlocked) {
+      showBookScene();
+      return;
     }
+
+    if (isDiscordConfigured()) {
+      if (!isLoggedIn) {
+        startDiscordLogin();
+      }
+      return;
+    }
+
+    // Demo mode (before Discord Client ID is pasted): clicking Login transitions
+    // directly into the unlocked "View your Dorps Wrapped" button so you can test it!
+    isUnlocked = true;
+    updateGateButton();
   });
 }
 

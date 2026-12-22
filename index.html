@@ -4,128 +4,75 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dorps Wrapped 26 — Le Dorps Server</title>
-  <meta name="description" content="Your personalized 3D Le Dorps Server journal for Dorps Wrapped 26. Unlocking December 31, 2026." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2b4a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23e5c576' font-family='sans-serif' font-weight='800' font-size='28'%3E26%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Dorps Wrapped 26 — Le Dorps Server yearly journal. Unlocks December 31, 2026." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23192744'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23e5c576' font-family='sans-serif' font-weight='800' font-size='26'%3E26%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;600;700&family=Cinzel:wght@600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- Sunlit wooden desk surface with coffee mug, pen, and natural window light -->
-  <div class="desk-surface" aria-hidden="true"></div>
+  <!-- Unified Real-Time Three.js WebGL 3D Desk + Curved Bending-Page Book -->
+  <div id="scene-3d" class="scene-3d"></div>
 
-  <!-- Subtle living sunlight & leaf shadow overlay cast across BOTH table and book -->
-  <div class="sunlight-overlay" aria-hidden="true">
-    <div class="sunbeam-wash"></div>
-    <svg class="foliage-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <filter id="leaf-blur" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="26" />
-        </filter>
-      </defs>
-      <g class="leaf-cluster leaf-cluster-1" filter="url(#leaf-blur)" fill="#1c1106" opacity="0.16">
-        <ellipse cx="260" cy="140" rx="190" ry="72" transform="rotate(34 260 140)" />
-        <ellipse cx="420" cy="240" rx="150" ry="62" transform="rotate(28 420 240)" />
-        <ellipse cx="180" cy="360" rx="160" ry="64" transform="rotate(38 180 360)" />
-      </g>
-      <g class="leaf-cluster leaf-cluster-2" filter="url(#leaf-blur)" fill="#1c1106" opacity="0.14">
-        <ellipse cx="1160" cy="640" rx="210" ry="78" transform="rotate(32 1160 640)" />
-        <ellipse cx="980" cy="760" rx="170" ry="68" transform="rotate(26 980 760)" />
-      </g>
-    </svg>
-  </div>
+  <!-- Minimal Countdown / Discord Login Gate (Normal Inter Typography, 1 Button) -->
+  <main class="gate-overlay" id="gate-screen">
+    <div class="gate-box">
+      <p class="gate-kicker">Le Dorps Server</p>
+      <h1 class="gate-title">Dorps Wrapped 26</h1>
 
-  <!-- Main Desk Stage -->
-  <main class="stage">
-    <!-- Countdown / Auth Gate Overlay -->
-    <section class="gate-screen" id="gate-screen" aria-label="Unlock countdown">
-      <div class="gate-card">
-        <div class="gate-stamp">LE DORPS SERVER · EDITION 2026</div>
-        <h1 class="gate-title">DORPS WRAPPED 26</h1>
-        <p class="gate-subtitle">
-          Your personalized Le Dorps journal is waiting on the desk.
-          Sign in with Discord to claim your copy when the clock strikes midnight on December 31.
-        </p>
-
-        <div class="countdown-grid" id="countdown-grid" aria-live="polite">
-          <div class="cd-unit">
-            <span class="cd-num" id="cd-days">00</span>
-            <span class="cd-label">DAYS</span>
-          </div>
-          <div class="cd-sep">:</div>
-          <div class="cd-unit">
-            <span class="cd-num" id="cd-hours">00</span>
-            <span class="cd-label">HOURS</span>
-          </div>
-          <div class="cd-sep">:</div>
-          <div class="cd-unit">
-            <span class="cd-num" id="cd-mins">00</span>
-            <span class="cd-label">MINS</span>
-          </div>
-          <div class="cd-sep">:</div>
-          <div class="cd-unit">
-            <span class="cd-num" id="cd-secs">00</span>
-            <span class="cd-label">SECS</span>
-          </div>
+      <div class="countdown-row" id="countdown-grid" aria-live="polite">
+        <div class="cd-cell">
+          <span class="cd-val" id="cd-days">00</span>
+          <span class="cd-unit">Days</span>
         </div>
-
-        <div class="gate-actions">
-          <button id="gate-discord-btn" class="cta-btn cta-discord" type="button">
-            Authorize with Discord
-          </button>
-          <button id="gate-preview-btn" class="cta-btn cta-ghost" type="button">
-            Open Journal (Preview Mode)
-          </button>
+        <span class="cd-colon">:</span>
+        <div class="cd-cell">
+          <span class="cd-val" id="cd-hours">00</span>
+          <span class="cd-unit">Hours</span>
         </div>
-
-        <p class="gate-footnote">
-          Unlocks December 31, 2026 · wrapped.itsmit.site
-        </p>
-      </div>
-    </section>
-
-    <!-- Grounded 3D Interactive Book Resting on Table -->
-    <section class="passport-stage" id="passport-stage" hidden>
-      <div class="book-scene" id="book-scene">
-        <div class="book-table-anchor" id="book-table-anchor">
-          <!-- Grounded ambient occlusion & directional sunlight shadow cast onto the wood -->
-          <div class="book-contact-shadow" id="book-contact-shadow"></div>
-
-          <!-- Realistic stacked paper page edges visible on left/right sides -->
-          <div class="page-stack-edge stack-left" id="stack-left" aria-hidden="true"></div>
-          <div class="page-stack-edge stack-right" id="stack-right" aria-hidden="true"></div>
-
-          <!-- The 3D Book Assembly (leaves injected by js/book.js) -->
-          <div class="book" id="book"></div>
+        <span class="cd-colon">:</span>
+        <div class="cd-cell">
+          <span class="cd-val" id="cd-mins">00</span>
+          <span class="cd-unit">Minutes</span>
+        </div>
+        <span class="cd-colon">:</span>
+        <div class="cd-cell">
+          <span class="cd-val" id="cd-secs">00</span>
+          <span class="cd-unit">Seconds</span>
         </div>
       </div>
-    </section>
+
+      <!-- Single clean action button -->
+      <button id="gate-action-btn" class="action-btn is-discord" type="button">
+        Login with Discord
+      </button>
+
+      <p class="gate-status" id="gate-status" hidden></p>
+    </div>
   </main>
 
   <!-- Minimal bottom-right domain watermark only -->
   <footer class="corner-footer">
-    <div class="corner-url">wrapped.itsmit.site</div>
+    <span>wrapped.itsmit.site</span>
   </footer>
 
-  <!-- Personal Handwritten Note Modal -->
+  <!-- Personal Handwritten Note Sheet (opens when clicking the 3D paper sticking out of the book) -->
   <div class="note-modal-backdrop" id="note-modal" hidden role="dialog" aria-modal="true" aria-labelledby="note-salutation">
-    <div class="note-envelope-stage">
-      <div class="note-paper" id="note-paper">
-        <div class="note-tape" aria-hidden="true"></div>
-        <button class="note-close" id="note-close" type="button" aria-label="Close personal note">×</button>
-        <div class="note-header-meta">
-          <span>PERSONAL NOTE · LE DORPS SERVER</span>
-          <span>DEC 31, 2026</span>
-        </div>
-        <h2 class="note-salutation" id="note-salutation"></h2>
-        <div class="note-body" id="note-body"></div>
-        <div class="note-signoff-block">
-          <div class="note-signoff" id="note-signoff"></div>
-          <div class="note-signature" id="note-signature"></div>
-        </div>
-        <p class="note-ps" id="note-ps"></p>
+    <div class="note-paper" id="note-paper">
+      <div class="note-tape" aria-hidden="true"></div>
+      <button class="note-close" id="note-close" type="button" aria-label="Close note">×</button>
+      <div class="note-meta">
+        <span>LE DORPS SERVER · PERSONAL NOTE</span>
+        <span>DEC 31, 2026</span>
       </div>
+      <h2 class="note-salutation" id="note-salutation"></h2>
+      <div class="note-body" id="note-body"></div>
+      <div class="note-signoff-block">
+        <div class="note-signoff" id="note-signoff"></div>
+        <div class="note-signature" id="note-signature"></div>
+      </div>
+      <p class="note-ps" id="note-ps"></p>
     </div>
   </div>
 
