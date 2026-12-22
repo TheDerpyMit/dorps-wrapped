@@ -15,7 +15,7 @@ export const CONFIG = {
   nextYear: 2027,
   unlockDateISO: "2026-12-31T00:00:00+05:30",
   // Paste your Discord Developer Portal Application Client ID here for live OAuth2
-  discordClientId: "",
+  discordClientId: "1123276510443348099",
   discordRedirectUri: typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
   // Admin Discord ID (itsmit / Mit) — only this account sees the member switcher
   adminDiscordId: "667692667395637250",
