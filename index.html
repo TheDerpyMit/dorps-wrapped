@@ -86,13 +86,16 @@
         Login with Discord
       </button>
 
-      <button id="gate-demo-btn" class="demo-link-btn" type="button">
-        Demo Preview
-      </button>
-
       <p class="gate-status" id="gate-status" hidden></p>
     </div>
   </main>
+
+  <!-- Admin-only member switcher (strictly hidden unless signed in as itsmit) -->
+  <div class="admin-switcher" id="admin-switcher" hidden>
+    <label for="admin-member-select" class="sr-only">Switch member wrapped</label>
+    <select id="admin-member-select" class="admin-select" title="Switch member Wrapped"></select>
+    <button id="admin-logout-btn" class="admin-logout-btn" type="button" title="Log out">Log out</button>
+  </div>
 
   <!-- LeafThrough 3D Magazine Stage -->
   <section class="magazine-stage" id="magazine-stage" hidden>
@@ -122,6 +125,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=13"></script>
+  <script type="module" src="./js/app.js?v=14"></script>
 </body>
 </html>

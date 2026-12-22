@@ -239,24 +239,58 @@ body {
   background: #eceef2;
 }
 
-.demo-link-btn {
-  margin-top: 10px;
-  width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  padding: 11px 16px;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.8);
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.demo-link-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+.admin-switcher {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-select,
+.admin-logout-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(14, 24, 18, 0.72);
+  backdrop-filter: blur(8px);
   color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.admin-select {
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, #fff 50%),
+    linear-gradient(135deg, #fff 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.admin-select option {
+  background: #14221a;
+  color: #ffffff;
+}
+
+.admin-select:hover,
+.admin-logout-btn:hover {
+  background: rgba(20, 38, 28, 0.9);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .gate-status {

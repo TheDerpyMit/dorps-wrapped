@@ -8,12 +8,20 @@
  * When discordClientId is empty, the site runs seamlessly in Demo / Member-Picker mode.
  */
 
-import { CONFIG, MEMBERS } from "../data/members.js";
+import { CONFIG, MEMBERS } from "../data/members.js?v=14";
 
 const STORAGE_KEY = "dorps_wrapped_26_user";
 
 export function isDiscordConfigured() {
   return Boolean(CONFIG.discordClientId && CONFIG.discordClientId.trim().length > 0);
+}
+
+export function isAdminUser(discordUser) {
+  return Boolean(
+    discordUser &&
+    CONFIG.adminDiscordId &&
+    String(discordUser.id) === String(CONFIG.adminDiscordId)
+  );
 }
 
 export function startDiscordLogin() {
@@ -89,10 +97,10 @@ export function resolveMemberFromDiscordUser(discordUser) {
   const record = MEMBERS[discordUser.id];
   if (!record) return null;
 
-  // Enrich placeholder record with live Discord PFP & display name
+  // Prefer bundled local avatar PNGs (no CORS/expiry issues), fall back to Discord CDN
   return {
     ...record,
-    avatarUrl: discordUser.avatarUrl || record.avatarUrl,
+    avatarUrl: record.avatarUrl || discordUser.avatarUrl,
     handle: discordUser.username ? `@${discordUser.username}` : record.handle,
   };
 }

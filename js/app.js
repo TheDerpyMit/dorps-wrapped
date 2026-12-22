@@ -1,16 +1,22 @@
 /**
  * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
+ * ---------------------------------------------------------------------------------
+ * - Demo mode removed: everyone logs in with Discord and sees only their own Wrapped.
+ * - Admin exception: itsmit (667692667395637250) gets a top-right switcher to view
+ *   everyone's Wrapped (even before Dec 31 for previewing).
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=13";
-import { createCountdown } from "./countdown.js?v=13";
-import { buildPageCanvases } from "./pageCanvases.js?v=13";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=14";
+import { createCountdown } from "./countdown.js?v=14";
+import { buildPageCanvases } from "./pageCanvases.js?v=14";
 import {
   isDiscordConfigured,
+  isAdminUser,
   startDiscordLogin,
+  clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=13";
+} from "./auth.js?v=14";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -24,12 +30,15 @@ const els = {
   hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
   burntMiniText: document.getElementById("burnt-mini-text"),
 
+  adminSwitcher: document.getElementById("admin-switcher"),
+  adminSelect: document.getElementById("admin-member-select"),
+  adminLogoutBtn: document.getElementById("admin-logout-btn"),
+
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
   cdMins: document.getElementById("cd-mins"),
   cdSecs: document.getElementById("cd-secs"),
   gateActionBtn: document.getElementById("gate-action-btn"),
-  gateDemoBtn: document.getElementById("gate-demo-btn"),
   gateStatus: document.getElementById("gate-status"),
 
   noteModal: document.getElementById("note-modal"),
@@ -74,10 +83,14 @@ function closePersonalNote() {
 async function init() {
   populateCuttingMatRulers();
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const requestedMember = urlParams.get("member");
-  let activeMember =
-    (requestedMember && MEMBERS[requestedMember]) || MEMBERS[DEFAULT_MEMBER_ID];
+  let activeMember = null;
+  let discordUser = null;
+  let isLoggedIn = false;
+  let isAdmin = false;
+  let isTimerDone = false;
+  let currentMagazine = null;
+  let stageClickBound = false;
+  let renderSeq = 0;
 
   // Note modal close handlers (click outside or Escape)
   els.noteModal.addEventListener("click", (e) => {
@@ -87,28 +100,45 @@ async function init() {
     if (e.key === "Escape" && !els.noteModal.hidden) closePersonalNote();
   });
 
-  // Clicking the small hidden burnt note revealed behind the last page
   if (els.hiddenNoteBtn) {
     els.hiddenNoteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      openPersonalNote(activeMember);
+      if (activeMember) openPersonalNote(activeMember);
     });
   }
 
-  let isUnlocked = false;
-  let isLoggedIn = false;
-  let discordUser = null;
-  let magazineMounted = false;
+  function populateAdminSwitcher(selectedId) {
+    if (!els.adminSelect) return;
+    const sorted = Object.values(MEMBERS).sort((a, b) => b.messagesTotal - a.messagesTotal);
+    els.adminSelect.innerHTML = sorted
+      .map(
+        (m) =>
+          `<option value="${m.id}" ${m.id === selectedId ? "selected" : ""}>${m.nickname || m.name} (@${m.name})</option>`
+      )
+      .join("");
+  }
 
-  async function showBookScene() {
-    els.gateScreen.hidden = true;
-    els.magazineStage.hidden = false;
+  async function mountMemberBook(member) {
+    const seq = ++renderSeq;
+    activeMember = member;
 
-    if (magazineMounted) return;
-    magazineMounted = true;
+    // Tear down any previous LeafThrough instance cleanly
+    if (currentMagazine && typeof currentMagazine.destroy === "function") {
+      try {
+        currentMagazine.destroy();
+      } catch {
+        // Ignore teardown issues
+      }
+    }
+    currentMagazine = null;
+    els.magazineContainer.innerHTML = "";
 
+    if (els.hiddenNoteBtn) {
+      els.hiddenNoteBtn.hidden = true;
+      els.hiddenNoteBtn.classList.remove("is-interactive");
+    }
     if (els.burntMiniText) {
-      els.burntMiniText.textContent = formatPlainNote(activeMember.personalNote);
+      els.burntMiniText.textContent = formatPlainNote(member.personalNote);
     }
 
     if (document.fonts && document.fonts.ready) {
@@ -124,29 +154,29 @@ async function init() {
 
     const [{ LeafThrough }, pages] = await Promise.all([
       import("leafthrough"),
-      buildPageCanvases(activeMember),
+      buildPageCanvases(member),
     ]);
 
+    if (seq !== renderSeq) return; // Superseded by another switch
+
+    const lastPageIndex = pages.length - 1;
     function syncNoteLayer(visiblePages) {
       if (!els.hiddenNoteBtn) return;
       const visible = visiblePages || [];
       const onLastSpread = visible.some((p) => p >= lastPageIndex - 2);
       const onBackCover = visible.includes(lastPageIndex);
 
-      // Keep note physically in place BEHIND the right page as soon as you reach Spread 06
-      // so dragging the last page over smoothly uncovers it (never pops in late!)
       els.hiddenNoteBtn.hidden = !onLastSpread;
       els.hiddenNoteBtn.classList.toggle("is-interactive", onBackCover);
     }
 
-    const lastPageIndex = pages.length - 1;
     const magazine = new LeafThrough(els.magazineContainer, {
       pages,
       layout: "auto",
       pageAspect: 1380 / 1024,
       bleed: true,
       startPage: 0,
-      label: `Dorps Wrapped 26 — ${activeMember.name}`,
+      label: `Dorps Wrapped 26 — ${member.nickname || member.name}`,
       paper: {
         grain: true,
         grainStrength: 0.14,
@@ -176,42 +206,98 @@ async function init() {
       syncNoteLayer(e?.detail?.visiblePages);
     });
 
-    // Clicking on the revealed note area when on the back cover opens the note cleanly
-    els.magazineStage.addEventListener("click", (e) => {
-      if (!els.hiddenNoteBtn || els.hiddenNoteBtn.hidden) return;
-      if (!els.hiddenNoteBtn.classList.contains("is-interactive")) return;
-      const rect = els.hiddenNoteBtn.getBoundingClientRect();
-      if (
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom
-      ) {
-        openPersonalNote(activeMember);
+    currentMagazine = magazine;
+
+    if (!stageClickBound) {
+      stageClickBound = true;
+      els.magazineStage.addEventListener("click", (e) => {
+        if (!els.hiddenNoteBtn || els.hiddenNoteBtn.hidden) return;
+        if (!els.hiddenNoteBtn.classList.contains("is-interactive")) return;
+        const rect = els.hiddenNoteBtn.getBoundingClientRect();
+        if (
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom
+        ) {
+          if (activeMember) openPersonalNote(activeMember);
+        }
+      });
+    }
+  }
+
+  async function showBookScene(member) {
+    els.gateScreen.hidden = true;
+    els.magazineStage.hidden = false;
+
+    if (isAdmin && els.adminSwitcher) {
+      populateAdminSwitcher(member.id);
+      els.adminSwitcher.hidden = false;
+    }
+
+    await mountMemberBook(member);
+  }
+
+  if (els.adminSelect) {
+    els.adminSelect.addEventListener("change", (e) => {
+      if (!isAdmin) return;
+      const next = MEMBERS[e.target.value];
+      if (next) {
+        closePersonalNote();
+        mountMemberBook(next);
       }
     });
   }
 
-  function updateGateButton() {
-    if (isUnlocked) {
-      els.gateActionBtn.textContent = "View your Dorps Wrapped";
-      els.gateActionBtn.classList.remove("is-discord");
-      els.gateActionBtn.classList.add("is-ready");
-      els.gateStatus.hidden = true;
+  if (els.adminLogoutBtn) {
+    els.adminLogoutBtn.addEventListener("click", () => {
+      clearDiscordUser();
+      window.location.href = window.location.pathname;
+    });
+  }
+
+  function updateGateUI() {
+    if (!isDiscordConfigured()) {
+      els.gateActionBtn.textContent = "Login with Discord";
+      els.gateActionBtn.classList.remove("is-ready");
+      els.gateActionBtn.classList.add("is-discord");
+      els.gateStatus.textContent = "Discord login is not configured yet.";
+      els.gateStatus.hidden = false;
       return;
     }
 
-    if (isLoggedIn && isDiscordConfigured()) {
-      els.gateActionBtn.textContent = `Logged in as ${discordUser?.globalName || activeMember.shortName}`;
-      els.gateActionBtn.classList.remove("is-ready");
-      els.gateActionBtn.classList.add("is-discord");
-      els.gateStatus.textContent = "Unlocks automatically when the countdown reaches zero.";
-      els.gateStatus.hidden = false;
-    } else {
+    if (!isLoggedIn) {
       els.gateActionBtn.textContent = "Login with Discord";
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
       els.gateStatus.hidden = true;
+      return;
+    }
+
+    if (!activeMember) {
+      els.gateActionBtn.textContent = "Switch Discord Account";
+      els.gateActionBtn.classList.remove("is-ready");
+      els.gateActionBtn.classList.add("is-discord");
+      els.gateStatus.textContent = `Logged in as @${discordUser.username}, but this account isn't in Le Dorps Wrapped 26.`;
+      els.gateStatus.hidden = false;
+      return;
+    }
+
+    // Logged in as a valid member — Mit (admin) can open anytime; others wait for countdown
+    if (isTimerDone || isAdmin) {
+      els.gateActionBtn.textContent = "View your Dorps Wrapped";
+      els.gateActionBtn.classList.remove("is-discord");
+      els.gateActionBtn.classList.add("is-ready");
+      els.gateStatus.textContent = isAdmin && !isTimerDone
+        ? `Logged in as ${activeMember.nickname || activeMember.name} (Admin preview unlocked).`
+        : "";
+      els.gateStatus.hidden = !els.gateStatus.textContent;
+    } else {
+      els.gateActionBtn.textContent = `Logged in as ${activeMember.nickname || activeMember.name}`;
+      els.gateActionBtn.classList.remove("is-ready");
+      els.gateActionBtn.classList.add("is-discord");
+      els.gateStatus.textContent = "Unlocks automatically when the countdown reaches zero.";
+      els.gateStatus.hidden = false;
     }
   }
 
@@ -224,44 +310,48 @@ async function init() {
       els.cdSecs.textContent = secs;
     },
     onUnlock: () => {
-      isUnlocked = true;
-      updateGateButton();
+      isTimerDone = true;
+      updateGateUI();
     },
   });
   countdown.start();
-
-  if (countdown.isUnlocked() || (CONFIG.allowPreviewBypass && urlParams.get("preview") === "true")) {
-    isUnlocked = true;
-  }
-  updateGateButton();
-
-  if (els.gateDemoBtn) {
-    els.gateDemoBtn.hidden = !CONFIG.allowPreviewBypass;
-    els.gateDemoBtn.addEventListener("click", showBookScene);
+  if (countdown.isUnlocked()) {
+    isTimerDone = true;
   }
 
   els.gateActionBtn.addEventListener("click", () => {
-    if (isUnlocked) {
-      showBookScene();
+    if (!isDiscordConfigured()) {
+      els.gateStatus.textContent = "Add your Discord App Client ID in data/members.js to enable login.";
+      els.gateStatus.hidden = false;
       return;
     }
 
-    if (isDiscordConfigured()) {
-      if (!isLoggedIn) startDiscordLogin();
+    if (!isLoggedIn) {
+      startDiscordLogin();
       return;
     }
 
-    isUnlocked = true;
-    updateGateButton();
+    if (!activeMember) {
+      clearDiscordUser();
+      startDiscordLogin();
+      return;
+    }
+
+    if (isTimerDone || isAdmin) {
+      showBookScene(activeMember);
+    }
   });
 
+  // Resolve Discord OAuth callback / saved session
   discordUser = await handleOAuthCallbackIfPresent();
   if (discordUser) {
     isLoggedIn = true;
-    const matched = resolveMemberFromDiscordUser(discordUser);
-    if (matched) activeMember = matched;
-    updateGateButton();
+    isAdmin = isAdminUser(discordUser);
+    activeMember = resolveMemberFromDiscordUser(discordUser);
+  } else {
+    activeMember = null;
   }
+  updateGateUI();
 }
 
 init();

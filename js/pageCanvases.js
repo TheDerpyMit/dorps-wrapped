@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=13";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=14";
 
 const W = 1024;
 const H = 1380;
@@ -780,7 +780,7 @@ function renderSpread05Left(member) {
   const cy = 720;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, 165, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 186, 0, Math.PI * 2);
   ctx.setLineDash([10, 10]);
   ctx.strokeStyle = "rgba(255,255,255,0.4)";
   ctx.lineWidth = 4;
@@ -788,18 +788,27 @@ function renderSpread05Left(member) {
   ctx.setLineDash([]);
 
   ctx.beginPath();
-  ctx.arc(cx, cy, 190, -Math.PI * 0.72, -Math.PI * 0.22);
+  ctx.arc(cx, cy, 212, -Math.PI * 0.72, -Math.PI * 0.22);
   ctx.strokeStyle = "#f0c74d";
   ctx.lineWidth = 22;
   ctx.stroke();
 
+  const rawWin = String(member.peakWindow || "").trim();
+  const hasUtc = /\bUTC$/i.test(rawWin);
+  const timeMain = hasUtc ? rawWin.replace(/\s*UTC$/i, "").trim() : rawWin;
+
   ctx.textAlign = "center";
   ctx.fillStyle = "rgba(255,255,255,0.78)";
-  ctx.font = `600 20px ${MONO}`;
-  ctx.fillText("YOUR PEAK", cx, cy - 16);
+  ctx.font = `600 18px ${MONO}`;
+  ctx.fillText("YOUR PEAK", cx, cy - 36);
   ctx.fillStyle = "#f0c74d";
-  ctx.font = `800 46px ${SANS}`;
-  ctx.fillText(member.peakWindow, cx, cy + 40);
+  ctx.font = `800 44px ${SANS}`;
+  ctx.fillText(timeMain, cx, cy + 16, 300);
+  if (hasUtc) {
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.font = `600 18px ${MONO}`;
+    ctx.fillText("UTC", cx, cy + 52);
+  }
   ctx.restore();
 
   const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];

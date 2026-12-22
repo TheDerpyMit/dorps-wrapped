@@ -17,7 +17,9 @@ export const CONFIG = {
   // Paste your Discord Developer Portal Application Client ID here for live OAuth2
   discordClientId: "",
   discordRedirectUri: typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
-  allowPreviewBypass: true,
+  // Admin Discord ID (itsmit / Mit) — only this account sees the member switcher
+  adminDiscordId: "667692667395637250",
+  allowPreviewBypass: false,
 };
 
 // Optional: map custom server emoji names (without colons) -> image URL / ./assets/emojis/xxx.png
