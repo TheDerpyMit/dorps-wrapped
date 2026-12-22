@@ -1,5 +1,5 @@
 /**
- * Page Spread Renderers for Dorps Wrapped 26 — Le Dorps Server Passport
+ * Page Spread Renderers for Dorps Wrapped 26 — Le Dorps Server Journal
  */
 
 import { CONFIG, SERVER_STATS } from "../data/members.js";
@@ -16,32 +16,12 @@ function escapeHtml(str) {
     .replaceAll('"', "&quot;");
 }
 
-function buildDotMatrixEmblem() {
-  // Stylized dotted "26" / passport wave emblem matching the reference cover
-  const dots = [];
-  const cols = 13;
-  const rows = 13;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const topBand = r >= 1 && r <= 5 && c >= 2 && c <= 10 && r + c >= 4 && r + c <= 13;
-      const botBand = r >= 7 && r <= 11 && c >= 2 && c <= 10 && r + c >= 10 && r + c <= 19;
-      if (topBand || botBand) {
-        const opacity = (0.45 + ((c / cols) * 0.55)).toFixed(2);
-        dots.push(
-          `<circle cx="${10 + c * 11}" cy="${10 + r * 11}" r="3.6" fill="#d8e1f5" opacity="${opacity}" />`
-        );
-      }
-    }
-  }
-  return `<svg class="dot-emblem" viewBox="0 0 156 156" aria-hidden="true">${dots.join("")}</svg>`;
-}
-
 function buildMrz(member) {
   const cleanName = member.shortName.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const peak = member.busiestMonth.slice(0, 3).toUpperCase();
   const line1 = `P<DORP<<${cleanName}<<LE<DORPS<SERVER<2026`.padEnd(42, "<").slice(0, 42);
   const line2 = `DW26<<${member.activeDays}D<<${member.messagesTotal}MSG<<PEAK<${peak}`.padEnd(42, "<").slice(0, 42);
-  return `${line1}<br>${line2}`;
+  return `${escapeHtml(line1)}<br>${escapeHtml(line2)}`;
 }
 
 export function buildPassportLeaves(member) {
@@ -119,28 +99,19 @@ export function buildPassportLeaves(member) {
     )
     .join("");
 
-  // 7 double-sided leaves -> 8 visual states (Closed Front, 6 Spreads, Closed Back)
+  // 7 double-sided leaves -> Front Cover, 6 Spreads, Back Cover
   return [
-    // LEAF 0: Front Cover | Spread 01 Left (Identity)
+    // LEAF 0: Custom Hardcover Art Front | Spread 01 Left (Identity)
     {
       front: `
-        <div class="peek-postcard">Greetings from</div>
-        <div class="peek-nametag"></div>
-        <div class="cover-leather">
-          <div class="cover-spine-groove"></div>
-          <div class="cover-top-row">
-            <span>LE DORPS</span>
-            <div class="cover-title-stack">
-              <div class="cover-main-title">DORPS<br>WRAPPED 26</div>
-            </div>
-            <span>${CONFIG.year}</span>
+        <div class="cover-art-front">
+          <div class="cover-top-banner">
+            <div class="cover-server-kicker">LE DORPS SERVER</div>
+            <div class="cover-gold-title">DORPS WRAPPED 26</div>
           </div>
-          <div class="cover-emblem-wrap">
-            ${buildDotMatrixEmblem()}
-          </div>
-          <div>
-            <div class="cover-owner">${escapeHtml(member.name)}</div>
-            <div class="cover-tap-hint">CLICK TO OPEN PASSPORT →</div>
+          <div class="cover-bottom-banner">
+            <div class="cover-owner-gold">${escapeHtml(member.name)}</div>
+            <div class="cover-edition-sub">EDITION ${CONFIG.year}</div>
           </div>
         </div>
       `,
@@ -411,7 +382,7 @@ export function buildPassportLeaves(member) {
       `,
     },
 
-    // LEAF 6: Spread 06 Right (Personal Handwritten Note + Stamps) | Back Cover
+    // LEAF 6: Spread 06 Right (Personal Handwritten Note + Stamps) | Matching Navy Linen Back Cover
     {
       front: `
         <div class="page-shell">
@@ -446,16 +417,16 @@ export function buildPassportLeaves(member) {
         </div>
       `,
       back: `
-        <div class="cover-leather">
-          <div class="cover-spine-groove"></div>
-          <div class="cover-top-row">
-            <span></span>
-            <span></span>
+        <div class="cover-art-back">
+          <div class="cover-back-border"></div>
+          <div></div>
+          <div class="cover-back-seal">
+            <strong>26</strong>
+            <span>LE DORPS</span>
           </div>
-          <div class="cover-emblem-wrap">
-            ${buildDotMatrixEmblem()}
+          <div class="cover-owner-gold" style="font-size:9.5px;opacity:0.78;">
+            LE DORPS SERVER · DORPS WRAPPED 26
           </div>
-          <div class="cover-owner">LE DORPS SERVER · DORPS WRAPPED 26</div>
         </div>
       `,
     },

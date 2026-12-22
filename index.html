@@ -3,83 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dorps Wrapped 26 — Le Dorps Server Passport</title>
-  <meta name="description" content="Your personalized 3D Le Dorps Server Passport for Dorps Wrapped 26. Unlocking December 31, 2026." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23304596'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23e2e8f8' font-family='sans-serif' font-weight='800' font-size='28'%3E26%3C/text%3E%3C/svg%3E" />
+  <title>Dorps Wrapped 26 — Le Dorps Server</title>
+  <meta name="description" content="Your personalized 3D Le Dorps Server journal for Dorps Wrapped 26. Unlocking December 31, 2026." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2b4a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23e5c576' font-family='sans-serif' font-weight='800' font-size='28'%3E26%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;600;700&family=Cinzel:wght@600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- Lush green cutting mat backdrop -->
-  <div class="cutting-mat" aria-hidden="true">
-    <div class="mat-grid"></div>
-    <div class="mat-frame">
-      <div class="mat-ruler mat-ruler-top" id="ruler-top"></div>
-      <div class="mat-ruler mat-ruler-bottom" id="ruler-bottom"></div>
-      <div class="mat-ruler mat-ruler-left" id="ruler-left"></div>
-      <div class="mat-ruler mat-ruler-right" id="ruler-right"></div>
-    </div>
-  </div>
+  <!-- Sunlit wooden desk surface with coffee mug, pen, and natural window light -->
+  <div class="desk-surface" aria-hidden="true"></div>
 
-  <!-- Animated dappled sunlight / leaf shadow overlay -->
-  <div class="foliage-shadows" aria-hidden="true">
+  <!-- Subtle living sunlight & leaf shadow overlay cast across BOTH table and book -->
+  <div class="sunlight-overlay" aria-hidden="true">
+    <div class="sunbeam-wash"></div>
     <svg class="foliage-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <defs>
         <filter id="leaf-blur" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="24" />
+          <feGaussianBlur stdDeviation="26" />
         </filter>
       </defs>
-      <g class="leaf-cluster leaf-cluster-1" filter="url(#leaf-blur)" fill="#071b10" opacity="0.34">
-        <ellipse cx="140" cy="120" rx="150" ry="70" transform="rotate(-24 140 120)" />
-        <ellipse cx="320" cy="70" rx="130" ry="60" transform="rotate(14 320 70)" />
-        <ellipse cx="220" cy="240" rx="140" ry="65" transform="rotate(-40 220 240)" />
-        <ellipse cx="90" cy="360" rx="120" ry="58" transform="rotate(20 90 360)" />
-        <ellipse cx="480" cy="180" rx="110" ry="50" transform="rotate(-15 480 180)" />
+      <g class="leaf-cluster leaf-cluster-1" filter="url(#leaf-blur)" fill="#1c1106" opacity="0.16">
+        <ellipse cx="260" cy="140" rx="190" ry="72" transform="rotate(34 260 140)" />
+        <ellipse cx="420" cy="240" rx="150" ry="62" transform="rotate(28 420 240)" />
+        <ellipse cx="180" cy="360" rx="160" ry="64" transform="rotate(38 180 360)" />
       </g>
-      <g class="leaf-cluster leaf-cluster-2" filter="url(#leaf-blur)" fill="#071b10" opacity="0.30">
-        <ellipse cx="1180" cy="140" rx="170" ry="82" transform="rotate(28 1180 140)" />
-        <ellipse cx="1350" cy="290" rx="160" ry="74" transform="rotate(-18 1350 290)" />
-        <ellipse cx="1060" cy="280" rx="125" ry="58" transform="rotate(42 1060 280)" />
-        <ellipse cx="1290" cy="640" rx="190" ry="85" transform="rotate(-32 1290 640)" />
-        <ellipse cx="1140" cy="790" rx="150" ry="70" transform="rotate(18 1140 790)" />
-      </g>
-      <g class="leaf-cluster leaf-cluster-3" filter="url(#leaf-blur)" fill="#071b10" opacity="0.22">
-        <ellipse cx="620" cy="620" rx="170" ry="76" transform="rotate(-28 620 620)" />
-        <ellipse cx="490" cy="740" rx="145" ry="64" transform="rotate(24 490 740)" />
-        <ellipse cx="830" cy="430" rx="130" ry="56" transform="rotate(-35 830 430)" />
+      <g class="leaf-cluster leaf-cluster-2" filter="url(#leaf-blur)" fill="#1c1106" opacity="0.14">
+        <ellipse cx="1160" cy="640" rx="210" ry="78" transform="rotate(32 1160 640)" />
+        <ellipse cx="980" cy="760" rx="170" ry="68" transform="rotate(26 980 760)" />
       </g>
     </svg>
   </div>
 
-  <!-- Top utility bar -->
-  <header class="top-bar">
-    <div class="brand-chip">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-label">LE DORPS SERVER</span>
-      <span class="brand-sep">/</span>
-      <span class="brand-sub">DORPS WRAPPED 26</span>
-    </div>
-
-    <div class="top-controls" id="top-controls">
-      <div class="member-switcher" id="member-switcher-wrap" hidden>
-        <label for="member-select" class="sr-only">Preview member passport</label>
-        <select id="member-select" class="pill-select" title="Switch placeholder member"></select>
-      </div>
-      <button id="btn-toggle-lock" class="pill-btn" type="button" hidden>
-        Lock Screen
-      </button>
-      <button id="btn-discord-auth" class="pill-btn pill-btn-discord" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
-        </svg>
-        <span id="discord-btn-text">Sign in with Discord</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Stage -->
+  <!-- Main Desk Stage -->
   <main class="stage">
     <!-- Countdown / Auth Gate Overlay -->
     <section class="gate-screen" id="gate-screen" aria-label="Unlock countdown">
@@ -87,7 +44,7 @@
         <div class="gate-stamp">LE DORPS SERVER · EDITION 2026</div>
         <h1 class="gate-title">DORPS WRAPPED 26</h1>
         <p class="gate-subtitle">
-          Your personalized 3D server passport is sealed and waiting on the desk.
+          Your personalized Le Dorps journal is waiting on the desk.
           Sign in with Discord to claim your copy when the clock strikes midnight on December 31.
         </p>
 
@@ -118,52 +75,36 @@
             Authorize with Discord
           </button>
           <button id="gate-preview-btn" class="cta-btn cta-ghost" type="button">
-            Preview Passport (Demo Mode)
+            Open Journal (Preview Mode)
           </button>
         </div>
 
-        <p class="gate-footnote" id="gate-footnote">
-          Unlocks December 31, 2026 · Static GitHub Pages Ready
+        <p class="gate-footnote">
+          Unlocks December 31, 2026 · wrapped.itsmit.site
         </p>
       </div>
     </section>
 
-    <!-- 3D Interactive Passport Viewport -->
+    <!-- Grounded 3D Interactive Book Resting on Table -->
     <section class="passport-stage" id="passport-stage" hidden>
       <div class="book-scene" id="book-scene">
-        <div class="book-tilt-rig" id="book-tilt-rig">
-          <!-- Ground contact shadow -->
-          <div class="book-shadow" id="book-shadow"></div>
+        <div class="book-table-anchor" id="book-table-anchor">
+          <!-- Grounded ambient occlusion & directional sunlight shadow cast onto the wood -->
+          <div class="book-contact-shadow" id="book-contact-shadow"></div>
 
-          <!-- The 3D Book Assembly -->
-          <div class="book" id="book" data-state="closed-front">
-            <!-- Dynamic leaves are injected by js/book.js -->
-          </div>
+          <!-- Realistic stacked paper page edges visible on left/right sides -->
+          <div class="page-stack-edge stack-left" id="stack-left" aria-hidden="true"></div>
+          <div class="page-stack-edge stack-right" id="stack-right" aria-hidden="true"></div>
+
+          <!-- The 3D Book Assembly (leaves injected by js/book.js) -->
+          <div class="book" id="book"></div>
         </div>
-      </div>
-
-      <!-- Bottom Navigation Controls -->
-      <nav class="book-nav" aria-label="Passport page navigation">
-        <button id="btn-prev" class="nav-arrow" type="button" aria-label="Previous page">
-          ← Prev
-        </button>
-        <div class="spread-dots" id="spread-dots" role="tablist" aria-label="Passport spreads"></div>
-        <button id="btn-next" class="nav-arrow" type="button" aria-label="Next page">
-          Next →
-        </button>
-      </nav>
-
-      <div class="stage-hint" id="stage-hint">
-        Move mouse to tilt in 3D · Click book or use ← → keys to flip pages
       </div>
     </section>
   </main>
 
-  <!-- Corner Watermarks matching reference -->
+  <!-- Minimal bottom-right domain watermark only -->
   <footer class="corner-footer">
-    <div class="corner-logo" aria-label="Dorps Wrapped 26">
-      <span class="logo-badge">DW26</span>
-    </div>
     <div class="corner-url">wrapped.itsmit.site</div>
   </footer>
 
@@ -187,9 +128,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Toast Notification -->
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="./js/app.js"></script>
 </body>
