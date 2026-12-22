@@ -276,12 +276,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
 }
 
 .magazine-container {
-  width: min(92vw, 1140px);
-  height: min(88vh, 760px);
+  width: min(86vw, 960px);
+  height: min(76vh, 640px);
   position: relative;
+  overflow: visible;
 }
 
 /* Tucked-in handwritten note paper slip peeking out on the right side */

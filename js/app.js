@@ -2,15 +2,15 @@
  * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=7";
-import { createCountdown } from "./countdown.js?v=7";
-import { buildPageCanvases } from "./pageCanvases.js?v=7";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=8";
+import { createCountdown } from "./countdown.js?v=8";
+import { buildPageCanvases } from "./pageCanvases.js?v=8";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=7";
+} from "./auth.js?v=8";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -130,8 +130,9 @@ async function init() {
 
     new LeafThrough(els.magazineContainer, {
       pages,
-      layout: "spread",
-      pageAspect: 1024 / 1380,
+      layout: "auto",
+      pageAspect: 1380 / 1024,
+      bleed: true,
       startPage: 0,
       label: `Dorps Wrapped 26 — ${activeMember.name}`,
       paper: {
