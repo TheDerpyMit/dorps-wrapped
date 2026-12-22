@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=16";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=17";
 
 const W = 1024;
 const H = 1380;
@@ -489,18 +489,17 @@ function renderSpread03Left(member) {
   ctx.font = `500 44px ${SANS}`;
   ctx.fillText("numbers counted in #timer.", 78, 474);
 
-  // Clean fun caption instead of accuracy % / Road to 500 bar
+  // Unique stat-aware line per member
   ctx.fillStyle = "#383b44";
-  ctx.font = `500 42px ${SANS}`;
-  if (tCount === 0) {
-    wrapText(ctx, "Watched the counting chaos from the sidelines this year.", 78, 620, W - 160, 56, 3);
-  } else if (tRank <= 3) {
-    wrapText(ctx, "You sure love counting..", 78, 620, W - 160, 56, 2);
-  } else if (tCount >= 50) {
-    wrapText(ctx, "Putting in serious work keeping the streak alive.", 78, 620, W - 160, 56, 3);
-  } else {
-    wrapText(ctx, "Every number counts in Le Dorps.", 78, 620, W - 160, 56, 2);
-  }
+  ctx.font = `500 40px ${SANS}`;
+  const tLine =
+    member.timerLine ||
+    (tCount === 0
+      ? "Watched the counting chaos from the sidelines this year."
+      : tRank <= 3
+        ? "You sure love counting.."
+        : "Every number counts in Le Dorps.");
+  wrapText(ctx, tLine, 78, 610, W - 160, 54, 4);
 
   return canvas;
 }
@@ -632,14 +631,10 @@ async function renderSpread04Left(member) {
   ctx.fillText(fmt(totalMedia), 76, 360);
 
   ctx.font = `500 36px ${SANS}`;
-  wrapText(
-    ctx,
-    `images, clips & GIFs dropped (${fmt(member.mediaSent)} files · ${fmt(member.gifsSent)} GIFs).`,
-    78,
-    438,
-    W - 156,
-    50
-  );
+  const mCaption =
+    member.mediaCaption ||
+    `images, clips & GIFs dropped (${fmt(member.mediaSent)} files · ${fmt(member.gifsSent)} GIFs).`;
+  wrapText(ctx, mCaption, 78, 438, W - 156, 50, 3);
 
   ctx.strokeStyle = "#181a1f";
   ctx.lineWidth = 4;
