@@ -6,9 +6,9 @@
  *   everyone's Wrapped (even before Dec 31 for previewing).
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=15";
-import { createCountdown } from "./countdown.js?v=15";
-import { buildPageCanvases } from "./pageCanvases.js?v=15";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=16";
+import { createCountdown } from "./countdown.js?v=16";
+import { buildPageCanvases } from "./pageCanvases.js?v=16";
 import {
   isDiscordConfigured,
   isAdminUser,
@@ -16,7 +16,7 @@ import {
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=15";
+} from "./auth.js?v=16";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -258,6 +258,7 @@ async function init() {
 
   function updateGateUI() {
     if (!isDiscordConfigured()) {
+      els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "Login with Discord";
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
@@ -267,6 +268,7 @@ async function init() {
     }
 
     if (!isLoggedIn) {
+      els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "Login with Discord";
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
@@ -275,6 +277,7 @@ async function init() {
     }
 
     if (!activeMember) {
+      els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "Switch Discord Account";
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
@@ -283,20 +286,22 @@ async function init() {
       return;
     }
 
-    // Logged in as a valid member — Mit (admin) can open anytime; others wait for countdown
+    // Logged in as a valid member — Mit (admin) can open anytime; everyone else waits for Dec 25 timer
     if (isTimerDone || isAdmin) {
+      els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "View your Dorps Wrapped";
       els.gateActionBtn.classList.remove("is-discord");
       els.gateActionBtn.classList.add("is-ready");
       els.gateStatus.textContent = isAdmin && !isTimerDone
-        ? `Logged in as ${activeMember.nickname || activeMember.name} (Admin preview unlocked).`
+        ? `Logged in as ${activeMember.nickname || activeMember.name} (Admin access).`
         : "";
       els.gateStatus.hidden = !els.gateStatus.textContent;
     } else {
+      els.gateActionBtn.disabled = true;
       els.gateActionBtn.textContent = `Logged in as ${activeMember.nickname || activeMember.name}`;
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
-      els.gateStatus.textContent = "Unlocks automatically when the countdown reaches zero.";
+      els.gateStatus.textContent = "Unlocks December 25, 2026 when the timer hits 0.";
       els.gateStatus.hidden = false;
     }
   }
