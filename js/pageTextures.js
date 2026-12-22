@@ -5,8 +5,8 @@
  * so the curved 3D WebGL page meshes stay razor-sharp under directional lighting.
  */
 
-import * as THREE from "https://esm.sh/three@0.170.0";
-import { CONFIG, SERVER_STATS } from "../data/members.js";
+import * as THREE from "three";
+import { CONFIG, SERVER_STATS } from "../data/members.js?v=3";
 
 const TEX_W = 1024;
 const TEX_H = 1380;

@@ -6,8 +6,8 @@
  * pages, and the tucked-in handwritten note slip — lives in one real-time 3D scene.
  */
 
-import * as THREE from "https://esm.sh/three@0.170.0";
-import { buildBookTextures } from "./pageTextures.js";
+import * as THREE from "three";
+import { buildBookTextures } from "./pageTextures.js?v=3";
 
 const PAGE_W = 3.25;
 const PAGE_H = 4.38;

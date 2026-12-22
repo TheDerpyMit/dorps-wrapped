@@ -1,20 +1,19 @@
 /**
  * Dorps Wrapped 26 — Main Application Controller
  * ----------------------------------------------
- * - Normal countdown + 1 button ("Login with Discord" -> "View your Dorps Wrapped")
+ * - Starts countdown & single action button immediately (never blocked by WebGL/fonts)
  * - Boots unified Three.js WebGL 3D wooden desk + curved bending-page book
  * - Opens personal handwritten note sheet when clicking the 3D tucked-in paper slip
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js";
-import { DorpsBook3D } from "./book3d.js";
-import { createCountdown } from "./countdown.js";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=3";
+import { createCountdown } from "./countdown.js?v=3";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js";
+} from "./auth.js?v=3";
 
 const els = {
   scene3d: document.getElementById("scene-3d"),
@@ -56,32 +55,10 @@ function closePersonalNote() {
 }
 
 async function init() {
-  // Wait for Inter & JetBrains Mono web fonts before drawing crisp CanvasTextures
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Proceed with fallback sans-serif if font loading fails
-    }
-  }
-
   const urlParams = new URLSearchParams(window.location.search);
   const requestedMember = urlParams.get("member");
   let activeMember =
     (requestedMember && MEMBERS[requestedMember]) || MEMBERS[DEFAULT_MEMBER_ID];
-
-  const discordUser = await handleOAuthCallbackIfPresent();
-  if (discordUser) {
-    const matched = resolveMemberFromDiscordUser(discordUser);
-    if (matched) activeMember = matched;
-  }
-
-  // Boot unified Three.js 3D desk + curved-page book
-  const book3d = new DorpsBook3D({
-    containerEl: els.scene3d,
-    onOpenNote: () => openPersonalNote(activeMember),
-  });
-  await book3d.loadMember(activeMember);
 
   // Note modal close handlers
   els.noteClose.addEventListener("click", closePersonalNote);
@@ -93,11 +70,17 @@ async function init() {
   });
 
   let isUnlocked = false;
-  let isLoggedIn = Boolean(discordUser);
+  let isLoggedIn = false;
+  let discordUser = null;
+  let book3d = null;
+  let wantShowBook = false;
 
   function showBookScene() {
+    wantShowBook = true;
     els.gateScreen.hidden = true;
-    book3d.setBookVisible(true);
+    if (book3d) {
+      book3d.setBookVisible(true);
+    }
   }
 
   function updateGateButton() {
@@ -123,6 +106,7 @@ async function init() {
     }
   }
 
+  // 1. Start countdown immediately (zero delay)
   const countdown = createCountdown({
     targetISO: CONFIG.unlockDateISO,
     onTick: ({ days, hours, mins, secs }) => {
@@ -138,7 +122,6 @@ async function init() {
   });
   countdown.start();
 
-  // Support ?preview=true to test the unlocked state immediately
   if (countdown.isUnlocked() || (CONFIG.allowPreviewBypass && urlParams.get("preview") === "true")) {
     isUnlocked = true;
   }
@@ -157,11 +140,45 @@ async function init() {
       return;
     }
 
-    // Demo mode (before Discord Client ID is pasted): clicking Login transitions
-    // directly into the unlocked "View your Dorps Wrapped" button so you can test it!
+    // Demo mode before Discord Client ID is configured
     isUnlocked = true;
     updateGateButton();
   });
+
+  // 2. Resolve Discord OAuth callback if present
+  discordUser = await handleOAuthCallbackIfPresent();
+  if (discordUser) {
+    isLoggedIn = true;
+    const matched = resolveMemberFromDiscordUser(discordUser);
+    if (matched) activeMember = matched;
+    updateGateButton();
+  }
+
+  // 3. Load fonts & boot unified Three.js 3D desk + curved-page book
+  if (document.fonts && document.fonts.ready) {
+    try {
+      await Promise.race([
+        document.fonts.ready,
+        new Promise((r) => window.setTimeout(r, 1500)),
+      ]);
+    } catch {
+      // Continue with fallback fonts
+    }
+  }
+
+  try {
+    const { DorpsBook3D } = await import("./book3d.js?v=3");
+    book3d = new DorpsBook3D({
+      containerEl: els.scene3d,
+      onOpenNote: () => openPersonalNote(activeMember),
+    });
+    await book3d.loadMember(activeMember);
+    if (wantShowBook) {
+      book3d.setBookVisible(true);
+    }
+  } catch (err) {
+    console.error("Failed to initialize 3D scene:", err);
+  }
 }
 
 init();
