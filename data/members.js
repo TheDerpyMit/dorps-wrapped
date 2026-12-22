@@ -21,7 +21,12 @@ export const CONFIG = {
 };
 
 // Optional: map custom server emoji names (without colons) -> image URL / ./assets/emojis/xxx.png
-export const CUSTOM_EMOJI_URLS = {};
+export const CUSTOM_EMOJI_URLS = {
+  mlolsob: "./assets/emojis/mlolsob.webp?v=13",
+  msoblol: "./assets/emojis/mlolsob.webp?v=13",
+  fuh: "./assets/emojis/fuh.webp?v=13",
+  ok: "./assets/emojis/ok.webp?v=13",
+};
 
 export const SERVER_STATS = {
   "totalServerMessages": 398558,
