@@ -2,15 +2,15 @@
  * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=9";
-import { createCountdown } from "./countdown.js?v=9";
-import { buildPageCanvases } from "./pageCanvases.js?v=9";
+import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=10";
+import { createCountdown } from "./countdown.js?v=10";
+import { buildPageCanvases } from "./pageCanvases.js?v=10";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=9";
+} from "./auth.js?v=10";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -127,6 +127,18 @@ async function init() {
       buildPageCanvases(activeMember),
     ]);
 
+    function syncNoteLayer(visiblePages) {
+      if (!els.hiddenNoteBtn) return;
+      const visible = visiblePages || [];
+      const onLastSpread = visible.some((p) => p >= lastPageIndex - 2);
+      const onBackCover = visible.includes(lastPageIndex);
+
+      // Keep note physically in place BEHIND the right page as soon as you reach Spread 06
+      // so dragging the last page over smoothly uncovers it (never pops in late!)
+      els.hiddenNoteBtn.hidden = !onLastSpread;
+      els.hiddenNoteBtn.classList.toggle("is-interactive", onBackCover);
+    }
+
     const lastPageIndex = pages.length - 1;
     const magazine = new LeafThrough(els.magazineContainer, {
       pages,
@@ -156,21 +168,26 @@ async function init() {
         commitThreshold: 0.2,
       },
       onPageChange: (detail) => {
-        // Only reveal the small burnt-paper note when the last page is turned over (back cover visible)
-        const visible = detail?.visiblePages || [];
-        const onBackCover = visible.includes(lastPageIndex);
-        if (els.hiddenNoteBtn) {
-          els.hiddenNoteBtn.hidden = !onBackCover;
-        }
+        syncNoteLayer(detail?.visiblePages);
       },
     });
 
-    // Also listen via DOM event in case LeafThrough emits pagechange there
     magazine.addEventListener("pagechange", (e) => {
-      const visible = e?.detail?.visiblePages || [];
-      const onBackCover = visible.includes(lastPageIndex);
-      if (els.hiddenNoteBtn) {
-        els.hiddenNoteBtn.hidden = !onBackCover;
+      syncNoteLayer(e?.detail?.visiblePages);
+    });
+
+    // Clicking on the revealed note area when on the back cover opens the note cleanly
+    els.magazineStage.addEventListener("click", (e) => {
+      if (!els.hiddenNoteBtn || els.hiddenNoteBtn.hidden) return;
+      if (!els.hiddenNoteBtn.classList.contains("is-interactive")) return;
+      const rect = els.hiddenNoteBtn.getBoundingClientRect();
+      if (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        openPersonalNote(activeMember);
       }
     });
   }

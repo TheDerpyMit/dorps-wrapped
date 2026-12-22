@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=9" />
+  <link rel="stylesheet" href="./css/styles.css?v=10" />
   <script type="importmap">
     {
       "imports": {
@@ -96,19 +96,18 @@
 
   <!-- LeafThrough 3D Magazine Stage -->
   <section class="magazine-stage" id="magazine-stage" hidden>
-    <div id="magazine-container" class="magazine-container">
-      <!-- Small burnt-edge handwritten note hidden underneath the right half of the book;
-           only revealed when you turn over the last page onto the back cover -->
-      <button
-        class="hidden-burnt-note"
-        id="hidden-burnt-note"
-        type="button"
-        aria-label="Read hidden personal note"
-        hidden
-      >
-        <span class="burnt-mini-text" id="burnt-mini-text"></span>
-      </button>
-    </div>
+    <!-- Small burnt-edge handwritten note physically behind the right half of the 3D book;
+         preloaded on Spread 06 so turning the back cover uncovers it smoothly underneath -->
+    <button
+      class="hidden-burnt-note"
+      id="hidden-burnt-note"
+      type="button"
+      aria-label="Read hidden personal note"
+      hidden
+    >
+      <span class="burnt-mini-text" id="burnt-mini-text"></span>
+    </button>
+    <div id="magazine-container" class="magazine-container"></div>
   </section>
 
   <!-- Minimal bottom-right domain watermark only -->
@@ -123,6 +122,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=9"></script>
+  <script type="module" src="./js/app.js?v=10"></script>
 </body>
 </html>

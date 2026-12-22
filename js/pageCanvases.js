@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS } from "../data/members.js?v=7";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=10";
 
 const W = 1024;
 const H = 1380;
@@ -566,20 +566,21 @@ function renderSpread03Right(member) {
 // Page 7 & 8: Mustard VC/Reactions + Activity Leaderboard
 // ============================================================================
 
-function renderSpread04Left(member) {
+async function renderSpread04Left(member) {
   const { canvas, ctx } = makeCanvas();
   drawPaperBase(ctx, "#ecc44b", "left");
-  drawPageTag(ctx, "№ 04", "VOICE & REACTIONS");
+  drawPageTag(ctx, "№ 04", "MEDIA & EMOJIS");
 
+  const totalMedia = (member.mediaSent || 0) + (member.gifsSent || 0);
   ctx.textAlign = "left";
   ctx.fillStyle = "#181a1f";
-  ctx.font = `800 176px ${SANS}`;
-  ctx.fillText(`${fmt(member.vcHours)}h`, 76, 360);
+  ctx.font = `800 168px ${SANS}`;
+  ctx.fillText(fmt(totalMedia), 76, 360);
 
   ctx.font = `500 36px ${SANS}`;
   wrapText(
     ctx,
-    `spent in voice chat across ${fmt(member.vcSessions)} sessions (longest marathon: ${member.longestVcHours} hrs).`,
+    `images, clips & GIFs dropped (${fmt(member.mediaSent)} files · ${fmt(member.gifsSent)} GIFs).`,
     78,
     438,
     W - 156,
@@ -594,16 +595,34 @@ function renderSpread04Left(member) {
   ctx.stroke();
 
   ctx.font = `800 108px ${SANS}`;
-  ctx.fillText(fmt(member.reactionsSent), 76, 785);
+  ctx.fillText(fmt(member.reactionsReceived), 76, 785);
   ctx.font = `500 34px ${SANS}`;
-  ctx.fillText("reactions dropped on friends' messages.", 78, 845);
+  ctx.fillText("reactions received on your messages.", 78, 845);
+
+  // Most used emoji pill (supports custom Discord emoji image URLs via CUSTOM_EMOJI_URLS)
+  const rawKey = member.topEmojiRaw || "";
+  const customUrl = CUSTOM_EMOJI_URLS && CUSTOM_EMOJI_URLS[rawKey];
+  const emojiImg = customUrl ? await loadImage(customUrl) : null;
+  const displayTok = member.topEmoji || "🔥";
 
   ctx.fillStyle = "rgba(24,26,31,0.12)";
-  roundRect(ctx, 78, H - 165, 360, 74, 37);
+  roundRect(ctx, 78, H - 175, W - 156, 86, 43);
   ctx.fill();
   ctx.fillStyle = "#181a1f";
   ctx.font = `700 22px ${MONO}`;
-  ctx.fillText(`TOP REACTION   ${member.topEmoji}`, 114, H - 120);
+  ctx.fillText("MOST USED EMOJI", 114, H - 124);
+
+  if (emojiImg) {
+    ctx.drawImage(emojiImg, W - 260, H - 160, 56, 56);
+    ctx.textAlign = "right";
+    ctx.fillText(`×${fmt(member.topEmojiCount)}`, W - 114, H - 124);
+  } else {
+    ctx.textAlign = "right";
+    ctx.font = `700 34px ${SANS}`;
+    ctx.fillText(`${displayTok}`, W - 190, H - 120);
+    ctx.font = `700 22px ${MONO}`;
+    ctx.fillText(`×${fmt(member.topEmojiCount)}`, W - 114, H - 124);
+  }
 
   return canvas;
 }
@@ -829,8 +848,8 @@ function renderSpread06Left(member) {
 
   const summary = [
     { val: fmt(member.messagesTotal), pill: "messages sent", bg: "#ee6a6d", fg: "#2b0b0c" },
-    { val: `${fmt(member.vcHours)} hrs`, pill: "hours in VC", bg: "#ecc44b", fg: "#2b2104" },
-    { val: fmt(member.reactionsSent), pill: "reactions sent", bg: "#73ceb0", fg: "#0a2c20" },
+    { val: fmt((member.mediaSent || 0) + (member.gifsSent || 0)), pill: "media & GIFs", bg: "#ecc44b", fg: "#2b2104" },
+    { val: fmt(member.reactionsReceived), pill: "reactions", bg: "#73ceb0", fg: "#0a2c20" },
     { val: fmt(member.timerChannel.numbersCounted), pill: "#timer counts", bg: "#ee6a6d", fg: "#2b0b0c" },
   ];
 
@@ -963,9 +982,10 @@ function renderBackCover() {
 }
 
 export async function buildPageCanvases(member) {
-  const [frontCover, spread01Left] = await Promise.all([
+  const [frontCover, spread01Left, spread04Left] = await Promise.all([
     renderFrontCover(member),
     renderSpread01Left(member),
+    renderSpread04Left(member),
   ]);
 
   return [
@@ -976,7 +996,7 @@ export async function buildPageCanvases(member) {
     { src: renderSpread02Right(member), alt: `Message breakdown and archetype` },
     { src: renderSpread03Left(member), alt: `Timer channel counting stats` },
     { src: renderSpread03Right(member), alt: `Counting marathon race bib` },
-    { src: renderSpread04Left(member), alt: `Voice chat hours and reactions sent` },
+    { src: spread04Left, alt: `Media, GIFs, and most used emoji` },
     { src: renderSpread04Right(member), alt: `Le Dorps Server activity leaderboard` },
     { src: renderSpread05Left(member), alt: `Weekly rhythm and peak activity hours` },
     { src: renderSpread05Right(member), alt: `Quotes from Le Dorps friends` },
