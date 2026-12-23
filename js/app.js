@@ -6,19 +6,19 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=41";
-import { createCountdown } from "./countdown.js?v=41";
-import { buildPageCanvases } from "./pageCanvases.js?v=41";
-import { DorpsRadioAudio } from "./radioAudio.js?v=41";
-import { createUnboxingExperience } from "./unbox.js?v=41";
-import { decryptVault } from "./cryptoVault.js?v=41";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=42";
+import { createCountdown } from "./countdown.js?v=42";
+import { buildPageCanvases } from "./pageCanvases.js?v=42";
+import { DorpsRadioAudio } from "./radioAudio.js?v=42";
+import { createUnboxingExperience } from "./unbox.js?v=42";
+import { decryptVault } from "./cryptoVault.js?v=42";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=41";
+} from "./auth.js?v=42";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -47,6 +47,16 @@ const els = {
   gatePasswordInput: document.getElementById("gate-password-input"),
   gateUnlockBtn: document.getElementById("gate-unlock-btn"),
   gateStatus: document.getElementById("gate-status"),
+
+  adminKeyBtn: document.getElementById("admin-key-btn"),
+  adminKeyModal: document.getElementById("admin-key-modal"),
+  adminKeyForm: document.getElementById("admin-key-form"),
+  adminKeyInput: document.getElementById("admin-key-input"),
+  adminKeySubmit: document.getElementById("admin-key-submit"),
+  adminKeyStatus: document.getElementById("admin-key-status"),
+  adminSwitcher: document.getElementById("admin-switcher"),
+  adminSelect: document.getElementById("admin-member-select"),
+  adminLogoutBtn: document.getElementById("admin-logout-btn"),
 
   noteModal: document.getElementById("note-modal"),
   noteContent: document.getElementById("note-content"),
@@ -306,7 +316,7 @@ async function init() {
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
       if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
-      els.gateStatus.textContent = "Unlocks December 25, 2026 at 8:00 PM IST when the timer hits 0.";
+      els.gateStatus.textContent = "Unlocks December 25, 2026 at 2:30 PM GMT when the timer hits 0.";
       els.gateStatus.hidden = false;
       return;
     }
@@ -401,6 +411,131 @@ async function init() {
           els.gateUnlockBtn.textContent = "Unlock";
         }
       }
+    });
+  }
+
+  function populateAdminSwitcher(membersMap, selectedId) {
+    if (!els.adminSelect || !membersMap) return;
+    const sorted = Object.values(membersMap).sort((a, b) => b.messagesTotal - a.messagesTotal);
+    els.adminSelect.innerHTML = sorted
+      .map(
+        (m) =>
+          `<option value="${m.id}" ${m.id === selectedId ? "selected" : ""}>${m.nickname || m.name} (@${m.name})</option>`
+      )
+      .join("");
+  }
+
+  function openAdminKeyModal() {
+    if (!els.adminKeyModal) return;
+    if (els.adminKeyStatus) {
+      els.adminKeyStatus.hidden = true;
+      els.adminKeyStatus.classList.remove("is-error");
+    }
+    els.adminKeyModal.hidden = false;
+    if (els.adminKeyInput) {
+      els.adminKeyInput.value = "";
+      els.adminKeyInput.focus();
+    }
+  }
+
+  function closeAdminKeyModal() {
+    if (els.adminKeyModal) els.adminKeyModal.hidden = true;
+  }
+
+  if (els.adminKeyBtn) {
+    els.adminKeyBtn.addEventListener("click", openAdminKeyModal);
+  }
+  if (els.adminKeyModal) {
+    els.adminKeyModal.addEventListener("click", (e) => {
+      if (e.target === els.adminKeyModal) closeAdminKeyModal();
+    });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && els.adminKeyModal && !els.adminKeyModal.hidden) {
+      closeAdminKeyModal();
+    }
+  });
+
+  if (els.adminKeyForm) {
+    els.adminKeyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = els.adminKeyInput ? els.adminKeyInput.value.trim() : "";
+      if (!key) {
+        if (els.adminKeyStatus) {
+          els.adminKeyStatus.textContent = "Please enter the unlock key.";
+          els.adminKeyStatus.classList.add("is-error");
+          els.adminKeyStatus.hidden = false;
+        }
+        return;
+      }
+
+      if (els.adminKeySubmit) {
+        els.adminKeySubmit.disabled = true;
+        els.adminKeySubmit.textContent = "Unlocking…";
+      }
+      if (els.adminKeyStatus) {
+        els.adminKeyStatus.classList.remove("is-error");
+        els.adminKeyStatus.textContent = "Decrypting…";
+        els.adminKeyStatus.hidden = false;
+      }
+
+      try {
+        const vault = await decryptVault(ENCRYPTED_DATA, key);
+        unlockedVault = vault;
+        const sorted = Object.values(vault.MEMBERS).sort(
+          (a, b) => b.messagesTotal - a.messagesTotal
+        );
+        const initialMember =
+          (discordUser && resolveMemberFromDiscordUser(discordUser, vault.MEMBERS)) ||
+          sorted[0];
+        activeMember = initialMember;
+
+        if (els.adminKeyInput) els.adminKeyInput.value = "";
+        closeAdminKeyModal();
+        if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
+        if (els.adminSwitcher) {
+          populateAdminSwitcher(vault.MEMBERS, initialMember.id);
+          els.adminSwitcher.hidden = false;
+        }
+        startUnboxingFlow(initialMember);
+      } catch {
+        if (els.adminKeyStatus) {
+          els.adminKeyStatus.textContent = "Incorrect key. Try again.";
+          els.adminKeyStatus.classList.add("is-error");
+          els.adminKeyStatus.hidden = false;
+        }
+        if (els.adminKeyInput) {
+          els.adminKeyInput.select();
+          els.adminKeyInput.focus();
+        }
+      } finally {
+        if (els.adminKeySubmit) {
+          els.adminKeySubmit.disabled = false;
+          els.adminKeySubmit.textContent = "Unlock";
+        }
+      }
+    });
+  }
+
+  if (els.adminSelect) {
+    els.adminSelect.addEventListener("change", (e) => {
+      if (!unlockedVault) return;
+      const next = unlockedVault.MEMBERS[e.target.value];
+      if (next) {
+        activeMember = next;
+        if (currentUnbox) currentUnbox.skipToBook();
+        closePersonalNote();
+        els.magazineStage.hidden = false;
+        mountMemberBook(next);
+      }
+    });
+  }
+
+  if (els.adminLogoutBtn) {
+    els.adminLogoutBtn.addEventListener("click", () => {
+      unlockedVault = null;
+      activeMember = null;
+      window.location.href = window.location.pathname;
     });
   }
 

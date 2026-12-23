@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=41";
-import { RADIO_STATIONS } from "./radioAudio.js?v=41";
-import { drawMemberFrontCover } from "./coverArt.js?v=41";
+import { CONFIG } from "../data/members.js?v=42";
+import { RADIO_STATIONS } from "./radioAudio.js?v=42";
+import { drawMemberFrontCover } from "./coverArt.js?v=42";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures

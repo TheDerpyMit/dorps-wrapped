@@ -104,6 +104,45 @@
     </div>
   </main>
 
+  <!-- Subtle top-right icon-only code button to decrypt & preview as admin -->
+  <button
+    class="admin-key-btn"
+    id="admin-key-btn"
+    type="button"
+    aria-label="Enter unlock key"
+    title="Admin unlock"
+  >
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="16 18 22 12 16 6"></polyline>
+      <polyline points="8 6 2 12 8 18"></polyline>
+    </svg>
+  </button>
+
+  <!-- Member switcher shown strictly after decrypting with the key via the code icon -->
+  <div class="admin-switcher" id="admin-switcher" hidden>
+    <label for="admin-member-select" class="sr-only">Switch member wrapped</label>
+    <select id="admin-member-select" class="admin-select" title="Switch member Wrapped"></select>
+    <button id="admin-logout-btn" class="admin-logout-btn" type="button" title="Lock">Lock</button>
+  </div>
+
+  <!-- Minimal key-unlock modal -->
+  <div class="admin-key-modal" id="admin-key-modal" hidden role="dialog" aria-modal="true" aria-label="Enter unlock key">
+    <form class="admin-key-card" id="admin-key-form" autocomplete="off">
+      <input
+        id="admin-key-input"
+        class="gate-password-input"
+        type="password"
+        placeholder="Enter unlock key"
+        aria-label="Unlock key"
+        spellcheck="false"
+      />
+      <div class="admin-key-actions">
+        <button id="admin-key-submit" class="action-btn is-ready" type="submit">Unlock</button>
+      </div>
+      <p class="gate-status" id="admin-key-status" hidden></p>
+    </form>
+  </div>
+
   <!-- Full-Viewport Physical 3D Desk Scene (Parcel Box, 3D Tape, 3D Radio, 3D Magazine) -->
   <section class="unbox-stage" id="unbox-stage" hidden></section>
 
@@ -159,6 +198,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=41"></script>
+  <script type="module" src="./js/app.js?v=42"></script>
 </body>
 </html>

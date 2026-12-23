@@ -11,7 +11,7 @@ export const CONFIG = {
   brandTitle: "DORPS WRAPPED 26",
   year: 2026,
   nextYear: 2027,
-  unlockDateISO: "2026-12-25T20:00:00+05:30",
+  unlockDateISO: "2026-12-25T14:30:00Z",
   discordClientId: "1123276510443348099",
   discordRedirectUri: typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
   allowPreviewBypass: false,

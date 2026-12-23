@@ -356,6 +356,80 @@ body.is-radio-zoomed .cutting-mat {
   color: #ff9c9c;
 }
 
+.admin-key-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 60;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 26, 20, 0.56);
+  color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.admin-key-btn:hover {
+  background: rgba(18, 36, 27, 0.86);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+
+.admin-key-btn[hidden] {
+  display: none;
+}
+
+.admin-key-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 16, 12, 0.62);
+  backdrop-filter: blur(8px);
+  padding: 20px;
+}
+
+.admin-key-modal[hidden] {
+  display: none;
+}
+
+.admin-key-card {
+  width: 100%;
+  max-width: 320px;
+  padding: 22px;
+  border-radius: 16px;
+  background: rgba(16, 30, 22, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.admin-key-actions {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.admin-key-actions .action-btn {
+  width: 100%;
+}
+
+.admin-key-card .gate-status {
+  margin-top: 2px;
+  text-align: center;
+}
+
 /* ==========================================================================
    LeafThrough 3D Magazine Stage & Tucked-In Note Slip
    ========================================================================== */
