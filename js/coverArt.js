@@ -862,16 +862,194 @@ function drawFrontRezero(ctx, member, year) {
   });
 }
 
+function drawLeopard2SG(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  const hull = "#3a4236";
+  const armorHi = "#535d4d";
+  const dark = "#1b2019";
+  const edge = "#cfd1c2";
+
+  // Ground shadow
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.beginPath();
+  ctx.ellipse(0, 74, 248, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Track belt silhouette
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.roundRect(-210, 22, 412, 52, 24);
+  ctx.fill();
+  ctx.strokeStyle = "#4b5246";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Drive sprocket, 7 road wheels, front idler
+  [-184, -138, -92, -46, 0, 46, 92, 138, 178].forEach((wx, idx) => {
+    const r = idx === 0 || idx === 8 ? 16 : 19;
+    const wy = idx === 0 || idx === 8 ? 38 : 50;
+    ctx.fillStyle = "#2b3028";
+    ctx.beginPath();
+    ctx.arc(wx, wy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = armorHi;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#6c7563";
+    ctx.beginPath();
+    ctx.arc(wx, wy, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Armored hull & heavy AMAP composite side skirts (signature Leopard 2SG profile)
+  ctx.fillStyle = hull;
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-222, 24);
+  ctx.lineTo(-222, -8);
+  ctx.lineTo(-190, -18);
+  ctx.lineTo(156, -18);
+  ctx.lineTo(222, 4);
+  ctx.lineTo(212, 34);
+  ctx.lineTo(-208, 34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Boxy AMAP composite skirt panel seams
+  ctx.strokeStyle = "rgba(20, 24, 18, 0.72)";
+  ctx.lineWidth = 3;
+  [-165, -108, -50, 8, 66, 124, 176].forEach((sx) => {
+    ctx.beginPath();
+    ctx.moveTo(sx, -12);
+    ctx.lineTo(sx, 32);
+    ctx.stroke();
+  });
+
+  // Upper glacis highlight
+  ctx.fillStyle = armorHi;
+  ctx.beginPath();
+  ctx.moveTo(138, -16);
+  ctx.lineTo(216, 4);
+  ctx.lineTo(148, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // 120mm L/44 smoothbore main gun barrel pointing right
+  ctx.fillStyle = "#485242";
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.fillRect(68, -60, 246, 12);
+  ctx.strokeRect(68, -60, 246, 12);
+
+  // Bore evacuator (fume extractor)
+  ctx.fillStyle = "#5c6654";
+  ctx.fillRect(166, -65, 58, 22);
+  ctx.strokeRect(166, -65, 58, 22);
+
+  // Thermal sleeve bands & muzzle reference sensor
+  ctx.fillStyle = dark;
+  ctx.fillRect(128, -61, 6, 14);
+  ctx.fillRect(256, -61, 6, 14);
+  ctx.fillRect(306, -68, 8, 10);
+
+  // Boxy upgraded Leopard 2SG turret with angular AMAP wedge cheek armor
+  ctx.fillStyle = hull;
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-162, -18);
+  ctx.lineTo(-174, -46); // rear bustle
+  ctx.lineTo(-144, -76);
+  ctx.lineTo(60, -76);
+  ctx.lineTo(106, -54); // composite cheek wedge
+  ctx.lineTo(94, -18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Turret cheek armor facet highlight
+  ctx.fillStyle = armorHi;
+  ctx.beginPath();
+  ctx.moveTo(28, -74);
+  ctx.lineTo(60, -74);
+  ctx.lineTo(104, -54);
+  ctx.lineTo(54, -22);
+  ctx.lineTo(24, -22);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rear bustle stowage basket + smoke grenade launchers
+  ctx.strokeStyle = "rgba(229, 173, 52, 0.7)";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(-168, -68, 42, 22);
+
+  ctx.fillStyle = "#2b3028";
+  [-8, 2, 12].forEach((gx) => {
+    ctx.save();
+    ctx.translate(gx, -76);
+    ctx.rotate(0.45);
+    ctx.fillRect(-3, -18, 6, 16);
+    ctx.restore();
+  });
+
+  // Commander panoramic sight (PERI R17) & radio antennas
+  ctx.fillStyle = "#4d5747";
+  ctx.fillRect(-62, -96, 26, 20);
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-62, -96, 26, 20);
+  ctx.fillStyle = "#e5ad34";
+  ctx.fillRect(-44, -92, 6, 10);
+
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-124, -76);
+  ctx.lineTo(-142, -142);
+  ctx.moveTo(-112, -76);
+  ctx.lineTo(-102, -126);
+  ctx.stroke();
+
+  // Subtle SAF number marking on turret side
+  ctx.fillStyle = "rgba(245, 241, 228, 0.85)";
+  ctx.font = `800 18px ${MONO}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("2SG", -60, -44);
+
+  ctx.restore();
+}
+
 function drawFrontWarThunder(ctx, member, year) {
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#3b4437");
-  bg.addColorStop(0.55, "#2b3228");
-  bg.addColorStop(1, "#1c211a");
+  bg.addColorStop(0, "#384233");
+  bg.addColorStop(0.55, "#283024");
+  bg.addColorStop(1, "#191e17");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle radar grid
-  ctx.strokeStyle = "rgba(218, 175, 76, 0.08)";
+  // Subtle Singapore-style pixelated digital camo blocks
+  const camo = [
+    [60, 120, 120, 60, "#465240"], [180, 150, 90, 50, "#1f251c"],
+    [760, 180, 150, 70, "#44503e"], [820, 260, 110, 60, "#1d231b"],
+    [80, 920, 180, 80, "#3e4939"], [240, 980, 120, 60, "#1c221a"],
+    [700, 960, 180, 75, "#465240"], [620, 1020, 120, 55, "#1f251c"],
+    [320, 340, 140, 50, "#3f4a3a"], [580, 820, 150, 55, "#3a4435"],
+  ];
+  camo.forEach(([x, y, w, h, col]) => {
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, w, h);
+  });
+  ctx.globalAlpha = 1;
+
+  // Subtle tactical grid
+  ctx.strokeStyle = "rgba(229, 173, 52, 0.08)";
   ctx.lineWidth = 1.5;
   for (let x = 0; x <= W; x += 80) {
     ctx.beginPath();
@@ -890,7 +1068,6 @@ function drawFrontWarThunder(ctx, member, year) {
   ctx.strokeStyle = "rgba(205, 200, 178, 0.35)";
   ctx.lineWidth = 6;
   ctx.strokeRect(56, 56, W - 112, H - 112);
-
   [
     [88, 88], [W - 88, 88], [88, H - 88], [W - 88, H - 88],
     [W / 2, 88], [W / 2, H - 88],
@@ -904,42 +1081,54 @@ function drawFrontWarThunder(ctx, member, year) {
     ctx.stroke();
   });
 
-  // Tactical radar reticle
+  // Subtle SG red/white flash stripe in top-right inner corner
+  ctx.fillStyle = "#d92b3a";
+  ctx.fillRect(W - 180, 92, 86, 14);
+  ctx.fillStyle = "#f5f1e4";
+  ctx.fillRect(W - 180, 106, 86, 14);
+
+  // Tank commander's gun-sight reticle + Leopard 2SG centerpiece
   ctx.save();
   ctx.translate(W / 2, H / 2 - 12);
-  [270, 210, 145].forEach((r, idx) => {
+  [272, 212].forEach((r, idx) => {
     ctx.strokeStyle = idx === 1 ? "rgba(229, 173, 52, 0.72)" : "rgba(229, 173, 52, 0.28)";
     ctx.lineWidth = idx === 1 ? 4 : 2;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
   });
-  ctx.strokeStyle = "rgba(229, 173, 52, 0.45)";
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(229, 173, 52, 0.4)";
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-300, 0);
-  ctx.lineTo(300, 0);
+  ctx.moveTo(-310, 0);
+  ctx.lineTo(-230, 0);
+  ctx.moveTo(230, 0);
+  ctx.lineTo(310, 0);
   ctx.moveTo(0, -300);
-  ctx.lineTo(0, 300);
+  ctx.lineTo(0, -195);
+  ctx.moveTo(0, 165);
+  ctx.lineTo(0, 290);
   ctx.stroke();
 
-  // Contrails + Fighter jet vector
-  ctx.strokeStyle = "rgba(242, 238, 224, 0.35)";
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(-190, 245);
-  ctx.lineTo(80, -10);
-  ctx.stroke();
-  drawJetSilhouette(ctx, 18, -6, 1.32, 0.42, "#e8e3d2");
+  // Subtle rangefinder stadia lines
+  [-120, -60, 60, 120].forEach((tx) => {
+    ctx.beginPath();
+    ctx.moveTo(tx, -155);
+    ctx.lineTo(tx, -138);
+    ctx.stroke();
+  });
 
-  // Military stencil tag
+  // Hero Leopard 2SG MBT illustration (shifted slightly left so barrel balances center)
+  drawLeopard2SG(ctx, -28, 12, 1.18);
+
+  // Stencil unit plate
   ctx.fillStyle = "#e5ad34";
-  ctx.fillRect(-150, 200, 300, 42);
+  ctx.fillRect(-176, 198, 352, 46);
   ctx.fillStyle = "#1c211a";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `800 22px ${MONO}`;
-  ctx.fillText("SQD-26 // AIR · GND", 0, 222);
+  ctx.fillText("LEOPARD 2SG // SAF", 0, 222);
   ctx.restore();
 
   drawSpineShadow(ctx, true);
@@ -1444,46 +1633,201 @@ function drawFrontSky(ctx, member, year) {
   });
 }
 
+function drawSquiggleLine(ctx, x1, y1, x2, y2, amp, waves, color, lw = 4) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const steps = 48;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const w = Math.sin(t * Math.PI * 2 * waves) * amp;
+    const px = x1 + dx * t + nx * w;
+    const py = y1 + dy * t + ny * w;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLoopDoodle(ctx, cx, cy, loops, color, lw = 4) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const t = (i / 120) * Math.PI * 2 * loops;
+    const x = (i / 120 - 0.5) * 210 + Math.cos(t) * 28;
+    const y = Math.sin(t) * 34;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHandDrawnFrame(ctx, x, y, w, h, color, lw = 4.5) {
+  drawSquiggleLine(ctx, x, y, x + w, y, 4.5, 5, color, lw);
+  drawSquiggleLine(ctx, x + w, y, x + w, y + h, 4.5, 6, color, lw);
+  drawSquiggleLine(ctx, x + w, y + h, x, y + h, 4.5, 5, color, lw);
+  drawSquiggleLine(ctx, x, y + h, x, y, 4.5, 6, color, lw);
+}
+
 function drawFrontMango(ctx, member, year) {
-  ctx.fillStyle = "#f9f1e4";
+  // Warm cream sketchbook paper
+  ctx.fillStyle = "#faf3e6";
   ctx.fillRect(0, 0, W, H);
 
-  // Artistic mango-amber & teal paint swooshes
+  // Faint graph / pencil notebook grid
+  ctx.strokeStyle = "rgba(43, 130, 168, 0.11)";
+  ctx.lineWidth = 1.5;
+  for (let x = 48; x < W; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = 48; y < H; y += 48) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Red sketchbook margin line
+  ctx.strokeStyle = "rgba(232, 95, 92, 0.25)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(116, 0);
+  ctx.lineTo(116, H);
+  ctx.stroke();
+
+  // Loose pastel marker swooshes behind doodles
+  ctx.save();
+  ctx.globalAlpha = 0.28;
   ctx.fillStyle = "#f4a24d";
   ctx.beginPath();
-  ctx.arc(W * 0.25, H * 0.56, 260, 0, Math.PI * 2);
+  ctx.ellipse(290, 690, 220, 130, -0.35, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#2b82a8";
   ctx.beginPath();
-  ctx.arc(W * 0.72, H * 0.44, 210, 0, Math.PI * 2);
+  ctx.ellipse(720, 620, 195, 115, 0.28, 0, Math.PI * 2);
   ctx.fill();
-
-  // Sketchbook frame
-  ctx.strokeStyle = "#23252c";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(64, 64, W - 128, H - 128);
-
-  // Center cream circle with "26"
-  ctx.fillStyle = "#f9f1e4";
+  ctx.fillStyle = "#e85f5c";
   ctx.beginPath();
-  ctx.arc(W / 2, H / 2 - 12, 148, 0, Math.PI * 2);
+  ctx.ellipse(530, 810, 180, 90, -0.1, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#23252c";
-  ctx.lineWidth = 5;
-  ctx.stroke();
+  ctx.restore();
 
+  // Wobbly hand-drawn outer border
+  drawHandDrawnFrame(ctx, 56, 56, W - 112, H - 112, "#24242a", 4.5);
+
+  // Expressive squiggly ink & marker loops around the page
+  drawLoopDoodle(ctx, 250, 420, 3.2, "#f29339", 6);
+  drawSquiggleLine(ctx, 130, 960, 430, 910, 12, 4.5, "#2b82a8", 6);
+  drawSquiggleLine(ctx, 610, 360, 890, 420, 10, 4, "#e85f5c", 5.5);
+  drawLoopDoodle(ctx, 760, 955, 2.8, "#24242a", 4.5);
+
+  // Scribbled ink splatters & doodle dots
+  [
+    [195, 340, 10, "#f29339"], [225, 318, 6, "#24242a"], [810, 465, 11, "#2b82a8"],
+    [840, 492, 6, "#e85f5c"], [185, 860, 9, "#e85f5c"], [845, 830, 10, "#f29339"],
+    [325, 1035, 7, "#2b82a8"], [710, 1045, 8, "#24242a"], [165, 560, 6, "#24242a"],
+  ].forEach(([dx, dy, r, col]) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(dx, dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Hand-drawn center crooked sticky-card / sketch medallion
+  ctx.save();
+  ctx.translate(W / 2, H / 2 - 20);
+  ctx.rotate(-0.04);
+
+  // Slight offset marker drop shadow
+  ctx.fillStyle = "#24242a";
+  ctx.fillRect(-208, -172, 428, 346);
+  ctx.fillStyle = "#fffdf8";
+  ctx.fillRect(-218, -182, 428, 346);
+  drawHandDrawnFrame(ctx, -218, -182, 428, 346, "#24242a", 5);
+
+  // Hand-drawn cute pencil doodle angled across corner
+  ctx.save();
+  ctx.translate(182, -156);
+  ctx.rotate(0.68);
+  ctx.fillStyle = "#f4a24d";
+  ctx.strokeStyle = "#24242a";
+  ctx.lineWidth = 4;
+  ctx.fillRect(-16, -68, 32, 116);
+  ctx.strokeRect(-16, -68, 32, 116);
+  ctx.fillStyle = "#e85f5c"; // eraser
+  ctx.fillRect(-16, -86, 32, 20);
+  ctx.strokeRect(-16, -86, 32, 20);
+  ctx.fillStyle = "#f5d7b0"; // wood tip
+  ctx.beginPath();
+  ctx.moveTo(-16, 48);
+  ctx.lineTo(16, 48);
+  ctx.lineTo(0, 82);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#24242a"; // graphite point
+  ctx.beginPath();
+  ctx.moveTo(-6, 70);
+  ctx.lineTo(6, 70);
+  ctx.lineTo(0, 82);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Big handwritten Reenie Beanie centerpiece
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#23252c";
-  ctx.font = `800 92px ${SANS}`;
-  ctx.fillText("26", W / 2, H / 2 - 14);
+  ctx.fillStyle = "#24242a";
+  ctx.font = `400 104px "Reenie Beanie", cursive`;
+  ctx.fillText("sketchbook", 0, -48);
+
+  ctx.fillStyle = "#f29339";
+  ctx.font = `400 148px "Reenie Beanie", cursive`;
+  ctx.fillText("'26", 0, 56);
+
+  // Squiggly crayon underline
+  drawSquiggleLine(ctx, -155, 112, 155, 112, 7, 4, "#2b82a8", 7);
+  ctx.restore();
+
+  // Little scribbled stars
+  drawSparkle(ctx, 205, 640, 22, "#24242a");
+  drawSparkle(ctx, 825, 690, 24, "#e85f5c");
+  drawSparkle(ctx, 300, 325, 16, "#2b82a8");
+
+  // Handwritten squiggly underline under the main header
+  drawSquiggleLine(ctx, 185, 266, W - 185, 266, 6, 7, "#f29339", 6);
+
+  // Handwritten bottom annotation
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#2b82a8";
+  ctx.font = `400 54px "Reenie Beanie", cursive`;
+  ctx.fillText("~ doodle edition ~", W / 2, H - 238);
+  ctx.restore();
 
   drawSpineShadow(ctx, false);
   drawFrontTypography(ctx, member, year, {
     kicker: "#2b82a8",
-    titleStart: "#23252c",
+    titleStart: "#24242a",
     titleEnd: "#d97724",
-    name: "#23252c",
+    name: "#24242a",
     edition: "#5c574e",
   });
 }
@@ -1612,6 +1956,18 @@ export function drawMemberBackCover(ctx, member) {
     case "warthunder": {
       ctx.fillStyle = "#262d24";
       ctx.fillRect(0, 0, W, H);
+      // Subtle digital camo blocks
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = "#465240";
+      ctx.fillRect(80, 120, 150, 70);
+      ctx.fillRect(740, 260, 180, 80);
+      ctx.fillRect(140, 960, 190, 75);
+      ctx.globalAlpha = 1;
+      // SG flash stripe
+      ctx.fillStyle = "#d92b3a";
+      ctx.fillRect(W - 180, 92, 86, 14);
+      ctx.fillStyle = "#f5f1e4";
+      ctx.fillRect(W - 180, 106, 86, 14);
       // Hazard stripe footer
       ctx.save();
       ctx.beginPath();
@@ -1628,7 +1984,7 @@ export function drawMemberBackCover(ctx, member) {
         ctx.fill();
       }
       ctx.restore();
-      drawCenterSeal(ctx, "26", "SQD-26", "#e5ad34", "#f5f1e4", "#1c211a");
+      drawCenterSeal(ctx, "2SG", "LEOPARD 2SG", "#e5ad34", "#f5f1e4", "#1c211a");
       drawBackFooter(ctx, "#e5ad34", "rgba(205,200,178,0.35)");
       drawBackSpineShadow(ctx, true);
       break;
@@ -1729,11 +2085,38 @@ export function drawMemberBackCover(ctx, member) {
       break;
     }
     case "mango": {
-      ctx.fillStyle = "#2b82a8";
+      ctx.fillStyle = "#faf3e6";
       ctx.fillRect(0, 0, W, H);
-      drawCenterSeal(ctx, "26", "LE DORPS", "#f4a24d", "#f9f1e4", "#216684");
-      drawBackFooter(ctx, "#f9f1e4", "rgba(244,162,77,0.55)");
-      drawBackSpineShadow(ctx, true);
+      ctx.strokeStyle = "rgba(43, 130, 168, 0.11)";
+      ctx.lineWidth = 1.5;
+      for (let x = 48; x < W; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 48; y < H; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      drawHandDrawnFrame(ctx, 56, 56, W - 112, H - 112, "#24242a", 4.5);
+      drawLoopDoodle(ctx, W / 2, H / 2 + 120, 3, "#f29339", 6);
+      drawSquiggleLine(ctx, 210, H / 2 - 190, W - 210, H / 2 - 190, 9, 5, "#2b82a8", 5.5);
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 20);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#24242a";
+      ctx.font = `400 180px "Reenie Beanie", cursive`;
+      ctx.fillText("'26", 0, -16);
+      ctx.fillStyle = "#e85f5c";
+      ctx.font = `400 64px "Reenie Beanie", cursive`;
+      ctx.fillText("doodle ed.", 0, 74);
+      ctx.restore();
+      drawBackFooter(ctx, "#24242a");
+      drawBackSpineShadow(ctx, false);
       break;
     }
     default: {
