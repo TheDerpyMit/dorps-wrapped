@@ -522,12 +522,13 @@ export const MEMBERS = {
       }
     ],
     "personalNote": {
-      "salutation": "Dear Loris,",
+      "salutation": "Loris,",
       "paragraphs": [
-        "[Personal handwritten note placeholder — you can fill this in manually before Dec 31!]"
+        "You have been an amazing member of Le Dorps. You’ve been loved by everyone and you’re a sweet person, so we deeply appreciate the fact that you’re around and we love you.",
+        "You’re one of our funniest members yet, and I hope you achieve all your life dreams and succeed in life."
       ],
-      "signOff": "—",
-      "signature": "Le Dorps Server",
+      "signOff": "- By Niko",
+      "signature": "",
       "postscript": ""
     },
     "nickname": "Loris",
@@ -790,12 +791,13 @@ export const MEMBERS = {
       }
     ],
     "personalNote": {
-      "salutation": "Dear Stud,",
+      "salutation": "Afan,",
       "paragraphs": [
-        "[Personal handwritten note placeholder — you can fill this in manually before Dec 31!]"
+        "You’ve been a very good member of Le Dorps. You’ve made Le Dorps a more lighthearted and funnier place by being around. Most running jokes include you because of how sweet and funny you are.",
+        "Thanks for staying with us all this way, stud. We appreciate you being around a lot and we love you, our Bosnian mans."
       ],
-      "signOff": "—",
-      "signature": "Le Dorps Server",
+      "signOff": "- By Niko",
+      "signature": "",
       "postscript": ""
     },
     "nickname": "Stud",
@@ -924,12 +926,13 @@ export const MEMBERS = {
       }
     ],
     "personalNote": {
-      "salutation": "Dear Azu,",
+      "salutation": "Micah,",
       "paragraphs": [
-        "[Personal handwritten note placeholder — you can fill this in manually before Dec 31!]"
+        "You’ve been in Le Dorps since 2024 and you’ve been an amazing addition to the friend group. You’re one of the most mature and understanding members in Le Dorps and we deeply appreciate you for that.",
+        "I hope you’ve enjoyed being in Le Dorps and I hope you’ll stay with us for longer. Love you lots nya."
       ],
-      "signOff": "—",
-      "signature": "Le Dorps Server",
+      "signOff": "- By Niko",
+      "signature": "",
       "postscript": ""
     },
     "nickname": "Azu",

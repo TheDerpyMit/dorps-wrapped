@@ -16,8 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=34";
-import { RADIO_STATIONS } from "./radioAudio.js?v=34";
+import { CONFIG } from "../data/members.js?v=35";
+import { RADIO_STATIONS } from "./radioAudio.js?v=35";
+import { drawMemberFrontCover } from "./coverArt.js?v=35";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -605,59 +606,14 @@ function makeKeycapTexture(symbol, bgHex, fgHex, sublabel = "") {
 
 function makeMagazineCoverTexture(member) {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 690;
+  c.width = 1024;
+  c.height = 1380;
   const ctx = c.getContext("2d");
+  drawMemberFrontCover(ctx, member, CONFIG.year);
 
-  const drawCover = (img) => {
-    if (img) {
-      ctx.drawImage(img, 0, 0, 512, 690);
-    } else {
-      ctx.fillStyle = "#192744";
-      ctx.fillRect(0, 0, 512, 690);
-    }
-
-    const spine = ctx.createLinearGradient(0, 0, 38, 0);
-    spine.addColorStop(0, "rgba(0,0,0,0.5)");
-    spine.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = spine;
-    ctx.fillRect(0, 0, 38, 690);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(235, 206, 134, 0.92)";
-    ctx.font = '600 12px "JetBrains Mono", monospace';
-    ctx.fillText("LE DORPS SERVER", 256, 82);
-
-    const gold = ctx.createLinearGradient(0, 96, 0, 136);
-    gold.addColorStop(0, "#fff2cc");
-    gold.addColorStop(0.55, "#e4bf6b");
-    gold.addColorStop(1, "#b88e3a");
-    ctx.fillStyle = gold;
-    ctx.font = '800 32px "Inter", sans-serif';
-    ctx.fillText("DORPS WRAPPED 26", 256, 124);
-
-    ctx.fillStyle = "#f4dc9e";
-    ctx.font = '600 15px "JetBrains Mono", monospace';
-    ctx.fillText(member.name.toUpperCase(), 256, 600);
-
-    ctx.fillStyle = "rgba(235, 206, 134, 0.65)";
-    ctx.font = '500 10px "JetBrains Mono", monospace';
-    ctx.fillText(`EDITION ${CONFIG.year}`, 256, 624);
-  };
-
-  drawCover(null);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.onload = () => {
-    drawCover(img);
-    tex.needsUpdate = true;
-  };
-  img.src = "./assets/book-cover.jpg?v=20";
-
   return tex;
 }
 

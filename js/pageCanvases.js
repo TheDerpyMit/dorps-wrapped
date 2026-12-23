@@ -5,7 +5,8 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=34";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=35";
+import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=35";
 
 const W = 1024;
 const H = 1380;
@@ -123,43 +124,7 @@ function loadImage(src) {
 
 async function renderFrontCover(member) {
   const { canvas, ctx } = makeCanvas();
-  const coverImg = await loadImage("./assets/book-cover.jpg?v=7");
-
-  if (coverImg) {
-    ctx.drawImage(coverImg, 0, 0, W, H);
-  } else {
-    ctx.fillStyle = "#192744";
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  const spineGrad = ctx.createLinearGradient(0, 0, 72, 0);
-  spineGrad.addColorStop(0, "rgba(0,0,0,0.45)");
-  spineGrad.addColorStop(0.55, "rgba(0,0,0,0.06)");
-  spineGrad.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = spineGrad;
-  ctx.fillRect(0, 0, 72, H);
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(235, 206, 134, 0.9)";
-  ctx.font = `600 22px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER", W / 2, 165);
-
-  const goldGrad = ctx.createLinearGradient(0, 195, 0, 265);
-  goldGrad.addColorStop(0, "#fff2cc");
-  goldGrad.addColorStop(0.55, "#e4bf6b");
-  goldGrad.addColorStop(1, "#b88e3a");
-  ctx.fillStyle = goldGrad;
-  ctx.font = `800 62px ${SANS}`;
-  ctx.fillText("DORPS WRAPPED 26", W / 2, 245);
-
-  ctx.fillStyle = "#f4dc9e";
-  ctx.font = `600 28px ${MONO}`;
-  ctx.fillText(member.name.toUpperCase(), W / 2, H - 178);
-
-  ctx.fillStyle = "rgba(235, 206, 134, 0.65)";
-  ctx.font = `500 18px ${MONO}`;
-  ctx.fillText(`EDITION ${CONFIG.year}`, W / 2, H - 134);
-
+  drawMemberFrontCover(ctx, member, CONFIG.year);
   return canvas;
 }
 
@@ -1009,37 +974,9 @@ function renderSpread06Right(member) {
 // Page 13: Back Cover
 // ============================================================================
 
-function renderBackCover() {
+function renderBackCover(member) {
   const { canvas, ctx } = makeCanvas();
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, 80, W * 0.5, H * 0.5, 860);
-  bg.addColorStop(0, "#213358");
-  bg.addColorStop(1, "#131e36");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.strokeStyle = "rgba(230, 198, 120, 0.45)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(72, 72, W - 144, H - 144);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(86, 86, W - 172, H - 172);
-
-  ctx.beginPath();
-  ctx.arc(W / 2, H / 2 - 20, 110, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(230, 198, 120, 0.5)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#e6c678";
-  ctx.font = `800 66px ${SANS}`;
-  ctx.fillText("26", W / 2, H / 2 - 2);
-  ctx.font = `600 18px ${MONO}`;
-  ctx.fillText("LE DORPS", W / 2, H / 2 + 38);
-
-  ctx.fillStyle = "rgba(230, 198, 120, 0.72)";
-  ctx.font = `500 20px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER · DORPS WRAPPED 26", W / 2, H - 140);
-
+  drawMemberBackCover(ctx, member);
   return canvas;
 }
 
@@ -1075,6 +1012,6 @@ export async function buildPageCanvases(member) {
     { src: renderSpread05Right(member), alt: `Quotes from Le Dorps friends` },
     { src: renderSpread06Left(member), alt: `Year by the numbers recap` },
     { src: renderSpread06Right(member), alt: `Ready for 2027 and tucked-in note cue` },
-    { src: renderBackCover(), alt: `Dorps Wrapped 26 back cover` },
+    { src: renderBackCover(member), alt: `Dorps Wrapped 26 back cover for ${member.name}` },
   ];
 }
