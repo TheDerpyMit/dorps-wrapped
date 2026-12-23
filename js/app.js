@@ -6,19 +6,19 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=50";
-import { createCountdown } from "./countdown.js?v=50";
-import { buildPageCanvases } from "./pageCanvases.js?v=50";
-import { DorpsRadioAudio } from "./radioAudio.js?v=50";
-import { createUnboxingExperience } from "./unbox.js?v=50";
-import { decryptVault } from "./cryptoVault.js?v=50";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=51";
+import { createCountdown } from "./countdown.js?v=51";
+import { buildPageCanvases } from "./pageCanvases.js?v=51";
+import { DorpsRadioAudio } from "./radioAudio.js?v=51";
+import { createUnboxingExperience } from "./unbox.js?v=51";
+import { decryptVault } from "./cryptoVault.js?v=51";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=50";
+} from "./auth.js?v=51";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),

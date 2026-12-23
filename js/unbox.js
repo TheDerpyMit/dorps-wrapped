@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=50";
-import { RADIO_STATIONS } from "./radioAudio.js?v=50";
-import { drawMemberFrontCover } from "./coverArt.js?v=50";
+import { CONFIG } from "../data/members.js?v=51";
+import { RADIO_STATIONS } from "./radioAudio.js?v=51";
+import { drawMemberFrontCover } from "./coverArt.js?v=51";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -1793,11 +1793,67 @@ export function createUnboxingExperience({
     if (onCameraZoomChange) onCameraZoomChange(false);
   }
 
+  let radioHitHovered = false;
+  let deskRadioDrag = null;
+  let radioHighlightLevel = 0;
+
   if (radioHitEl && !radioHitEl.dataset.wired) {
     radioHitEl.dataset.wired = "true";
-    radioHitEl.addEventListener("click", () => {
-      enterRadioZoom();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    radioHitEl.addEventListener("pointerenter", () => {
+      radioHitHovered = true;
     });
+    radioHitEl.addEventListener("pointerleave", () => {
+      if (!deskRadioDrag) radioHitHovered = false;
+    });
+
+    radioHitEl.addEventListener("pointerdown", (e) => {
+      if (mode !== "book" || radioState !== "on-desk") return;
+      e.preventDefault();
+      updatePointerNDC(e);
+      const hitPt = new THREE.Vector3();
+      raycaster.ray.intersectPlane(floorPlane, hitPt);
+      deskRadioDrag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: radioGroup.position.x - hitPt.x,
+        offsetZ: radioGroup.position.z - hitPt.z,
+        moved: false,
+      };
+      radioHitEl.setPointerCapture?.(e.pointerId);
+      radioHitEl.classList.add("is-dragging");
+    });
+
+    radioHitEl.addEventListener("pointermove", (e) => {
+      if (!deskRadioDrag) return;
+      const dist = Math.hypot(e.clientX - deskRadioDrag.startX, e.clientY - deskRadioDrag.startY);
+      if (dist > 6) deskRadioDrag.moved = true;
+      if (!deskRadioDrag.moved) return;
+
+      updatePointerNDC(e);
+      const hitPt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(floorPlane, hitPt)) {
+        // Safe interior bounds on the green cutting mat (away from bare viewport edges & clear of the book)
+        const targetX = THREE.MathUtils.clamp(hitPt.x + deskRadioDrag.offsetX, -5.0, -3.05);
+        const targetZ = THREE.MathUtils.clamp(hitPt.z + deskRadioDrag.offsetZ, -2.0, 2.0);
+        radioGroup.position.x += (targetX - radioGroup.position.x) * 0.35;
+        radioGroup.position.z += (targetZ - radioGroup.position.z) * 0.35;
+      }
+    });
+
+    const endDeskDrag = (e) => {
+      if (!deskRadioDrag) return;
+      const wasMoved = deskRadioDrag.moved;
+      deskRadioDrag = null;
+      radioHitEl.classList.remove("is-dragging");
+      radioHitEl.releasePointerCapture?.(e.pointerId);
+      if (!wasMoved) {
+        enterRadioZoom();
+      }
+    };
+    radioHitEl.addEventListener("pointerup", endDeskDrag);
+    radioHitEl.addEventListener("pointercancel", endDeskDrag);
   }
 
   if (radioZoomHudEl) {
