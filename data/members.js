@@ -17,8 +17,9 @@ export const CONFIG = {
   // Paste your Discord Developer Portal Application Client ID here for live OAuth2
   discordClientId: "1123276510443348099",
   discordRedirectUri: typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
-  // Admin Discord ID (itsmit / Mit) — only this account sees the member switcher
+  // Admin Discord IDs (Mit / itsmit & Niko / kaitochibu) — only these accounts see the member switcher & early unlock
   adminDiscordId: "667692667395637250",
+  adminDiscordIds: ["667692667395637250", "1260721130906456140"],
   allowPreviewBypass: false,
 };
 
@@ -368,28 +369,31 @@ export const MEMBERS = {
     "bookEquivalent": "7.9 copies of The Hobbit",
     "quotes": [
       {
-        "text": "@el Andrés  tysm for playing with me bro",
-        "author": "kaitochibu (13 reactions)",
-        "date": "AUG 14"
+        "text": "big fat Georgian guy hes very cool",
+        "author": "Mit",
+        "date": ""
       },
       {
-        "text": "i focus 80% of my effort onto the characters and the 20% on the background",
-        "author": "kaitochibu (7 reactions)",
-        "date": "JAN 26"
+        "text": "met in guest world around 2018, everyday since then has been enjoyable because of him.",
+        "author": "Coolo",
+        "date": ""
       },
       {
-        "text": "if you were emir i probably wouldve banned you",
-        "author": "kaitochibu (6 reactions)",
-        "date": "JUL 01"
+        "text": "i love you",
+        "author": "Fah",
+        "date": ""
       }
     ],
     "personalNote": {
       "salutation": "Dear Niko,",
       "paragraphs": [
-        "[Personal handwritten note placeholder — you can fill this in manually before Dec 31!]"
+        "You are a classic member of Le Dorps, a kind, funny, and genuinely amazing guy who has always tried to treat us in the best way possible. From Minecraft SMPs to regular Le Dorps events, you've created countless opportunities for us to come together, have fun, and make unforgettable memories over the years.",
+        "If it weren't for you, this server would most definitely be in shambles, and we have you to thank for that.",
+        "To end things on a good note, you are a NOOB and will forever remain a NOOB. But seriously, you're probably one of the most forgiving and considerate people in Le Dorps, and everyone in this server should appreciate you for everything you've done for us.",
+        "Stay happy, and may life bring you nothing but the best. You deserve it."
       ],
-      "signOff": "—",
-      "signature": "Le Dorps Server",
+      "signOff": "",
+      "signature": "",
       "postscript": ""
     },
     "nickname": "Niko",

@@ -8,7 +8,7 @@
  * When discordClientId is empty, the site runs seamlessly in Demo / Member-Picker mode.
  */
 
-import { CONFIG, MEMBERS } from "../data/members.js?v=23";
+import { CONFIG, MEMBERS } from "../data/members.js?v=24";
 
 const STORAGE_KEY = "dorps_wrapped_26_user";
 
@@ -17,11 +17,12 @@ export function isDiscordConfigured() {
 }
 
 export function isAdminUser(discordUser) {
-  return Boolean(
-    discordUser &&
-    CONFIG.adminDiscordId &&
-    String(discordUser.id) === String(CONFIG.adminDiscordId)
-  );
+  if (!discordUser) return false;
+  const uid = String(discordUser.id);
+  if (Array.isArray(CONFIG.adminDiscordIds) && CONFIG.adminDiscordIds.length > 0) {
+    return CONFIG.adminDiscordIds.map(String).includes(uid);
+  }
+  return Boolean(CONFIG.adminDiscordId && uid === String(CONFIG.adminDiscordId));
 }
 
 export function startDiscordLogin() {
