@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=46";
-import { RADIO_STATIONS } from "./radioAudio.js?v=46";
-import { drawMemberFrontCover } from "./coverArt.js?v=46";
+import { CONFIG } from "../data/members.js?v=47";
+import { RADIO_STATIONS } from "./radioAudio.js?v=47";
+import { drawMemberFrontCover } from "./coverArt.js?v=47";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -634,6 +634,8 @@ export function createUnboxingExperience({
   radioAudio,
   onMagazineReady,
   onCameraZoomChange,
+  waitForStartThrow = false,
+  onSceneReady = null,
 }) {
   const nick = member.nickname || member.name;
 
@@ -2627,12 +2629,38 @@ export function createUnboxingExperience({
     syncRadioHitOverlay();
 
     renderer.render(scene, camera);
+    if (!sceneReadyFired) {
+      warmupFrames += 1;
+      if (warmupFrames >= 2) {
+        sceneReadyFired = true;
+        if (typeof onSceneReady === "function") onSceneReady();
+      }
+    }
     rafId = window.requestAnimationFrame(animate);
+  }
+  let warmupFrames = 0;
+  let sceneReadyFired = false;
+  try {
+    renderer.compile(scene, camera);
+  } catch {
+    // Fallback cleanly if compile isn't supported
   }
   animate();
 
   // ---- Public API for app.js ----
   return {
+    startThrow() {
+      if (boxState === "waiting") {
+        boxThrowT = 0;
+        boxThrowThudPlayed = false;
+        boxDropY = 4.6;
+        boxDropVel = 0;
+        boxGroup.position.set(11.5, 4.6, -3.6);
+        boxGroup.rotation.set(-0.22, -0.52, 0.24);
+        boxState = "dropping";
+      }
+    },
+
     skipToBook() {
       // Used if Mit switches friends mid-unboxing: neatly places radio on left & hides box
       exitRadioZoom();

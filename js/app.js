@@ -6,19 +6,19 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=46";
-import { createCountdown } from "./countdown.js?v=46";
-import { buildPageCanvases } from "./pageCanvases.js?v=46";
-import { DorpsRadioAudio } from "./radioAudio.js?v=46";
-import { createUnboxingExperience } from "./unbox.js?v=46";
-import { decryptVault } from "./cryptoVault.js?v=46";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=47";
+import { createCountdown } from "./countdown.js?v=47";
+import { buildPageCanvases } from "./pageCanvases.js?v=47";
+import { DorpsRadioAudio } from "./radioAudio.js?v=47";
+import { createUnboxingExperience } from "./unbox.js?v=47";
+import { decryptVault } from "./cryptoVault.js?v=47";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=46";
+} from "./auth.js?v=47";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -276,28 +276,41 @@ async function init() {
       els.adminSwitcher.hidden = false;
     }
 
-    // Fade solid light gate away immediately into the green cutting-mat grid
-    els.gateScreen.classList.add("is-leaving");
-    window.setTimeout(() => {
-      els.gateScreen.hidden = true;
-    }, 660);
+    // Reuse the blurred spinning loader while Three.js compiles shaders & warms up
+    showBookLoader();
 
-    // Mount 3D scene immediately underneath so the box throws in during the reveal
-    currentUnbox = createUnboxingExperience({
-      stageEl: els.unboxStage,
-      radioHitEl: els.radioHitZone,
-      radioZoomHudEl: els.radioZoomHud,
-      muteBtnEl: els.muteBtn,
-      member,
-      radioAudio,
-      onCameraZoomChange: (zoomed) => {
-        document.body.classList.toggle("is-radio-zoomed", zoomed);
-        els.magazineStage.classList.toggle("is-camera-away", zoomed);
-      },
-      onMagazineReady: () => {
-        els.magazineStage.hidden = false;
-        mountMemberBook(member);
-      },
+    // Let the loader paint for a frame before synchronous WebGL/texture setup
+    window.requestAnimationFrame(() => {
+      currentUnbox = createUnboxingExperience({
+        stageEl: els.unboxStage,
+        radioHitEl: els.radioHitZone,
+        radioZoomHudEl: els.radioZoomHud,
+        muteBtnEl: els.muteBtn,
+        member,
+        radioAudio,
+        waitForStartThrow: true,
+        onSceneReady: () => {
+          // Reveal the green cutting-mat grid, fade out the loader, then throw the box in!
+          els.gateScreen.classList.add("is-leaving");
+          window.setTimeout(() => {
+            els.gateScreen.hidden = true;
+          }, 660);
+          hideBookLoader();
+          window.setTimeout(() => {
+            if (currentUnbox && typeof currentUnbox.startThrow === "function") {
+              currentUnbox.startThrow();
+            }
+          }, 160);
+        },
+        onCameraZoomChange: (zoomed) => {
+          document.body.classList.toggle("is-radio-zoomed", zoomed);
+          els.magazineStage.classList.toggle("is-camera-away", zoomed);
+        },
+        onMagazineReady: () => {
+          els.magazineStage.hidden = false;
+          mountMemberBook(member);
+        },
+      });
     });
   }
 
