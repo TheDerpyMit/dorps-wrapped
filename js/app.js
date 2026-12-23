@@ -6,20 +6,20 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=55";
-import { createCountdown } from "./countdown.js?v=55";
-import { buildPageCanvases } from "./pageCanvases.js?v=55";
-import { DorpsRadioAudio } from "./radioAudio.js?v=55";
-import { createUnboxingExperience } from "./unbox.js?v=55";
-import { decryptVault } from "./cryptoVault.js?v=55";
-import { initGateShader } from "./gateShader.js?v=55";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=56";
+import { createCountdown } from "./countdown.js?v=56";
+import { buildPageCanvases } from "./pageCanvases.js?v=56";
+import { DorpsRadioAudio } from "./radioAudio.js?v=56";
+import { createUnboxingExperience } from "./unbox.js?v=56";
+import { decryptVault } from "./cryptoVault.js?v=56";
+import { initOneko } from "./oneko.js?v=56";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=55";
+} from "./auth.js?v=56";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -28,7 +28,6 @@ const els = {
   rulerRight: document.getElementById("ruler-right"),
 
   gateScreen: document.getElementById("gate-screen"),
-  gateShaderCanvas: document.getElementById("gate-shader-canvas"),
   unboxStage: document.getElementById("unbox-stage"),
   radioHitZone: document.getElementById("radio-hit-zone"),
   radioZoomHud: document.getElementById("radio-zoom-hud"),
@@ -102,7 +101,10 @@ function closePersonalNote() {
 async function init() {
   populateCuttingMatRulers();
 
-  let gateShader = initGateShader(els.gateShaderCanvas);
+  let oneko = initOneko({
+    container: els.gateScreen,
+    spriteUrl: "./assets/oneko.gif?v=56",
+  });
   const radioAudio = new DorpsRadioAudio();
   let activeMember = null;
   let discordUser = null;
@@ -273,6 +275,12 @@ async function init() {
   function startUnboxingFlow(member) {
     els.magazineStage.hidden = true;
 
+    // Remove oneko immediately so the cat never appears inside the 3D unboxing or book
+    if (oneko) {
+      oneko.destroy();
+      oneko = null;
+    }
+
     if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
     if (isAdminKeyUnlocked && unlockedVault && els.adminSwitcher) {
       populateAdminSwitcher(unlockedVault.MEMBERS, member.id);
@@ -297,10 +305,6 @@ async function init() {
           els.gateScreen.classList.add("is-leaving");
           window.setTimeout(() => {
             els.gateScreen.hidden = true;
-            if (gateShader) {
-              gateShader.destroy();
-              gateShader = null;
-            }
           }, 660);
           hideBookLoader();
           window.setTimeout(() => {
