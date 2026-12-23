@@ -6,19 +6,19 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=42";
-import { createCountdown } from "./countdown.js?v=42";
-import { buildPageCanvases } from "./pageCanvases.js?v=42";
-import { DorpsRadioAudio } from "./radioAudio.js?v=42";
-import { createUnboxingExperience } from "./unbox.js?v=42";
-import { decryptVault } from "./cryptoVault.js?v=42";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=45";
+import { createCountdown } from "./countdown.js?v=45";
+import { buildPageCanvases } from "./pageCanvases.js?v=45";
+import { DorpsRadioAudio } from "./radioAudio.js?v=45";
+import { createUnboxingExperience } from "./unbox.js?v=45";
+import { decryptVault } from "./cryptoVault.js?v=45";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=42";
+} from "./auth.js?v=45";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -105,6 +105,12 @@ async function init() {
   let discordUser = null;
   let isLoggedIn = false;
   let isTimerDone = false;
+  let unlockedVault = null;
+  let isAdminKeyUnlocked = false;
+  let loginErrorMsg = "";
+  let failedKeyAttempts = 0;
+  let cooldownUntil = 0;
+  let cooldownInterval = null;
   let currentMagazine = null;
   let currentUnbox = null;
   let stageClickBound = false;
@@ -262,9 +268,21 @@ async function init() {
   }
 
   function startUnboxingFlow(member) {
-    els.gateScreen.hidden = true;
     els.magazineStage.hidden = true;
 
+    if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
+    if (isAdminKeyUnlocked && unlockedVault && els.adminSwitcher) {
+      populateAdminSwitcher(unlockedVault.MEMBERS, member.id);
+      els.adminSwitcher.hidden = false;
+    }
+
+    // Fade solid light gate away immediately into the green cutting-mat grid
+    els.gateScreen.classList.add("is-leaving");
+    window.setTimeout(() => {
+      els.gateScreen.hidden = true;
+    }, 660);
+
+    // Mount 3D scene immediately underneath so the box throws in during the reveal
     currentUnbox = createUnboxingExperience({
       stageEl: els.unboxStage,
       radioHitEl: els.radioHitZone,
@@ -298,6 +316,19 @@ async function init() {
       return;
     }
 
+    // If unlocked via top-right code icon key, unlock "See your wrapped" directly on the gate!
+    if (isAdminKeyUnlocked && unlockedVault && activeMember) {
+      if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
+      els.gateActionBtn.hidden = false;
+      els.gateActionBtn.disabled = false;
+      els.gateActionBtn.textContent = "See your wrapped";
+      els.gateActionBtn.classList.remove("is-discord");
+      els.gateActionBtn.classList.add("is-ready");
+      els.gateStatus.textContent = "";
+      els.gateStatus.hidden = true;
+      return;
+    }
+
     if (!isLoggedIn) {
       els.gateActionBtn.hidden = false;
       els.gateActionBtn.disabled = false;
@@ -305,7 +336,13 @@ async function init() {
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
       if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
-      els.gateStatus.hidden = true;
+      if (loginErrorMsg) {
+        els.gateStatus.textContent = loginErrorMsg;
+        els.gateStatus.classList.add("is-error");
+        els.gateStatus.hidden = false;
+      } else {
+        els.gateStatus.hidden = true;
+      }
       return;
     }
 
@@ -325,7 +362,9 @@ async function init() {
       els.gateActionBtn.hidden = true;
       if (els.gatePasswordForm) {
         els.gatePasswordForm.hidden = false;
-        if (els.gatePasswordInput) els.gatePasswordInput.focus();
+        if (els.gatePasswordInput && Date.now() >= cooldownUntil) {
+          els.gatePasswordInput.focus();
+        }
       }
       els.gateStatus.textContent = `Logged in as @${discordUser.username}. Enter the password to unlock.`;
       els.gateStatus.hidden = false;
@@ -336,17 +375,17 @@ async function init() {
     els.gateActionBtn.hidden = false;
 
     if (!activeMember) {
-      els.gateActionBtn.disabled = false;
-      els.gateActionBtn.textContent = "Switch Discord Account";
-      els.gateActionBtn.classList.remove("is-ready");
-      els.gateActionBtn.classList.add("is-discord");
-      els.gateStatus.textContent = `Logged in as @${discordUser.username}, but this account isn't in Le Dorps Wrapped 26.`;
-      els.gateStatus.hidden = false;
+      const badName = discordUser?.username || "this account";
+      clearDiscordUser();
+      discordUser = null;
+      isLoggedIn = false;
+      loginErrorMsg = `Sorry, there's no Dorps Wrapped for @${badName}.`;
+      updateGateUI();
       return;
     }
 
     els.gateActionBtn.disabled = false;
-    els.gateActionBtn.textContent = "View your Dorps Wrapped";
+    els.gateActionBtn.textContent = "See your wrapped";
     els.gateActionBtn.classList.remove("is-discord");
     els.gateActionBtn.classList.add("is-ready");
     els.gateStatus.textContent = "";
@@ -371,46 +410,125 @@ async function init() {
     isTimerDone = true;
   }
 
+  function applyCooldownUI(statusEl, inputEl, submitBtn) {
+    if (cooldownInterval) {
+      window.clearInterval(cooldownInterval);
+      cooldownInterval = null;
+    }
+    const tick = () => {
+      const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      if (remaining > 0) {
+        if (inputEl) inputEl.disabled = true;
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Unlock";
+        }
+        if (statusEl) {
+          statusEl.textContent = `Too many attempts. Try again in ${remaining}s.`;
+          statusEl.classList.add("is-error");
+          statusEl.hidden = false;
+        }
+        return false;
+      }
+      if (inputEl) inputEl.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock";
+      }
+      if (cooldownInterval) {
+        window.clearInterval(cooldownInterval);
+        cooldownInterval = null;
+      }
+      if (statusEl) {
+        statusEl.textContent = "Incorrect key. Try again.";
+      }
+      return true;
+    };
+    if (!tick()) {
+      cooldownInterval = window.setInterval(tick, 250);
+    }
+  }
+
+  async function tryUnlockWithKey(rawKey, statusEl, inputEl, submitBtn) {
+    if (Date.now() < cooldownUntil) {
+      applyCooldownUI(statusEl, inputEl, submitBtn);
+      return null;
+    }
+    const key = (rawKey || "").trim();
+    if (!key) {
+      if (statusEl) {
+        statusEl.textContent = "Please enter the unlock key.";
+        statusEl.classList.add("is-error");
+        statusEl.hidden = false;
+      }
+      return null;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Unlocking…";
+    }
+    if (statusEl) {
+      statusEl.classList.remove("is-error");
+      statusEl.textContent = "Decrypting…";
+      statusEl.hidden = false;
+    }
+
+    let vault = null;
+    try {
+      vault = await decryptVault(ENCRYPTED_DATA, key);
+    } catch {
+      failedKeyAttempts += 1;
+      if (failedKeyAttempts >= 3) {
+        cooldownUntil = Date.now() + 10000;
+        applyCooldownUI(statusEl, inputEl, submitBtn);
+      } else {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Unlock";
+        }
+        if (statusEl) {
+          statusEl.textContent = "Incorrect key. Try again.";
+          statusEl.classList.add("is-error");
+          statusEl.hidden = false;
+        }
+        if (inputEl) {
+          inputEl.select();
+          inputEl.focus();
+        }
+      }
+      return null;
+    }
+
+    failedKeyAttempts = 0;
+    cooldownUntil = 0;
+    if (cooldownInterval) {
+      window.clearInterval(cooldownInterval);
+      cooldownInterval = null;
+    }
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Unlock";
+    }
+    return vault;
+  }
+
   if (els.gatePasswordForm) {
     els.gatePasswordForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isLoggedIn || !isTimerDone) return;
-      const pw = els.gatePasswordInput ? els.gatePasswordInput.value.trim() : "";
-      if (!pw) {
-        els.gateStatus.textContent = "Please enter the unlock password.";
-        els.gateStatus.classList.add("is-error");
-        els.gateStatus.hidden = false;
-        return;
-      }
+      const vault = await tryUnlockWithKey(
+        els.gatePasswordInput?.value,
+        els.gateStatus,
+        els.gatePasswordInput,
+        els.gateUnlockBtn
+      );
+      if (!vault) return;
 
-      if (els.gateUnlockBtn) {
-        els.gateUnlockBtn.disabled = true;
-        els.gateUnlockBtn.textContent = "Unlocking…";
-      }
-      els.gateStatus.classList.remove("is-error");
-      els.gateStatus.textContent = "Decrypting your Dorps Wrapped…";
-      els.gateStatus.hidden = false;
-
-      try {
-        const vault = await decryptVault(ENCRYPTED_DATA, pw);
-        unlockedVault = vault;
-        activeMember = resolveMemberFromDiscordUser(discordUser, vault.MEMBERS);
-        if (els.gatePasswordInput) els.gatePasswordInput.value = "";
-        updateGateUI();
-      } catch {
-        els.gateStatus.textContent = "Incorrect password. Try again.";
-        els.gateStatus.classList.add("is-error");
-        els.gateStatus.hidden = false;
-        if (els.gatePasswordInput) {
-          els.gatePasswordInput.select();
-          els.gatePasswordInput.focus();
-        }
-      } finally {
-        if (els.gateUnlockBtn) {
-          els.gateUnlockBtn.disabled = false;
-          els.gateUnlockBtn.textContent = "Unlock";
-        }
-      }
+      unlockedVault = vault;
+      activeMember = resolveMemberFromDiscordUser(discordUser, vault.MEMBERS);
+      if (els.gatePasswordInput) els.gatePasswordInput.value = "";
+      updateGateUI();
     });
   }
 
@@ -427,14 +545,24 @@ async function init() {
 
   function openAdminKeyModal() {
     if (!els.adminKeyModal) return;
+    if (Date.now() < cooldownUntil) {
+      els.adminKeyModal.hidden = false;
+      applyCooldownUI(els.adminKeyStatus, els.adminKeyInput, els.adminKeySubmit);
+      return;
+    }
     if (els.adminKeyStatus) {
       els.adminKeyStatus.hidden = true;
       els.adminKeyStatus.classList.remove("is-error");
     }
     els.adminKeyModal.hidden = false;
     if (els.adminKeyInput) {
+      els.adminKeyInput.disabled = false;
       els.adminKeyInput.value = "";
       els.adminKeyInput.focus();
+    }
+    if (els.adminKeySubmit) {
+      els.adminKeySubmit.disabled = false;
+      els.adminKeySubmit.textContent = "Unlock";
     }
   }
 
@@ -459,61 +587,27 @@ async function init() {
   if (els.adminKeyForm) {
     els.adminKeyForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const key = els.adminKeyInput ? els.adminKeyInput.value.trim() : "";
-      if (!key) {
-        if (els.adminKeyStatus) {
-          els.adminKeyStatus.textContent = "Please enter the unlock key.";
-          els.adminKeyStatus.classList.add("is-error");
-          els.adminKeyStatus.hidden = false;
-        }
-        return;
-      }
+      const vault = await tryUnlockWithKey(
+        els.adminKeyInput?.value,
+        els.adminKeyStatus,
+        els.adminKeyInput,
+        els.adminKeySubmit
+      );
+      if (!vault) return;
 
-      if (els.adminKeySubmit) {
-        els.adminKeySubmit.disabled = true;
-        els.adminKeySubmit.textContent = "Unlocking…";
-      }
-      if (els.adminKeyStatus) {
-        els.adminKeyStatus.classList.remove("is-error");
-        els.adminKeyStatus.textContent = "Decrypting…";
-        els.adminKeyStatus.hidden = false;
-      }
+      unlockedVault = vault;
+      isAdminKeyUnlocked = true;
+      const sorted = Object.values(vault.MEMBERS).sort(
+        (a, b) => b.messagesTotal - a.messagesTotal
+      );
+      activeMember =
+        (discordUser && resolveMemberFromDiscordUser(discordUser, vault.MEMBERS)) ||
+        sorted[0];
 
-      try {
-        const vault = await decryptVault(ENCRYPTED_DATA, key);
-        unlockedVault = vault;
-        const sorted = Object.values(vault.MEMBERS).sort(
-          (a, b) => b.messagesTotal - a.messagesTotal
-        );
-        const initialMember =
-          (discordUser && resolveMemberFromDiscordUser(discordUser, vault.MEMBERS)) ||
-          sorted[0];
-        activeMember = initialMember;
-
-        if (els.adminKeyInput) els.adminKeyInput.value = "";
-        closeAdminKeyModal();
-        if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
-        if (els.adminSwitcher) {
-          populateAdminSwitcher(vault.MEMBERS, initialMember.id);
-          els.adminSwitcher.hidden = false;
-        }
-        startUnboxingFlow(initialMember);
-      } catch {
-        if (els.adminKeyStatus) {
-          els.adminKeyStatus.textContent = "Incorrect key. Try again.";
-          els.adminKeyStatus.classList.add("is-error");
-          els.adminKeyStatus.hidden = false;
-        }
-        if (els.adminKeyInput) {
-          els.adminKeyInput.select();
-          els.adminKeyInput.focus();
-        }
-      } finally {
-        if (els.adminKeySubmit) {
-          els.adminKeySubmit.disabled = false;
-          els.adminKeySubmit.textContent = "Unlock";
-        }
-      }
+      if (els.adminKeyInput) els.adminKeyInput.value = "";
+      closeAdminKeyModal();
+      if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
+      updateGateUI();
     });
   }
 
@@ -534,6 +628,7 @@ async function init() {
   if (els.adminLogoutBtn) {
     els.adminLogoutBtn.addEventListener("click", () => {
       unlockedVault = null;
+      isAdminKeyUnlocked = false;
       activeMember = null;
       window.location.href = window.location.pathname;
     });
@@ -546,13 +641,13 @@ async function init() {
       return;
     }
 
-    if (!isLoggedIn) {
-      startDiscordLogin();
+    if (isAdminKeyUnlocked && unlockedVault && activeMember) {
+      startUnboxingFlow(activeMember);
       return;
     }
 
-    if (isTimerDone && unlockedVault && !activeMember) {
-      clearDiscordUser();
+    if (!isLoggedIn) {
+      loginErrorMsg = "";
       startDiscordLogin();
       return;
     }

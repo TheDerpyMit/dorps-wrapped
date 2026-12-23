@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dorps Wrapped 26'</title>
   <meta name="description" content="Dorps Wrapped 26' — Le Dorps Server yearly journal. Unlocks December 25, 2026." />
-  <link rel="icon" type="image/png" href="./assets/favicon.png?v=43" />
-  <link rel="apple-touch-icon" href="./assets/favicon.png?v=43" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png?v=45" />
+  <link rel="apple-touch-icon" href="./assets/favicon.png?v=45" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=League+Spartan:wght@400;500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=43" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=League+Spartan:wght@400;500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=45" />
   <script type="importmap">
     {
       "imports": {
@@ -55,11 +55,12 @@
     </svg>
   </div>
 
-  <!-- Clean Normal Countdown / Discord Login Gate (Inter Font Only) -->
+  <!-- Minimal Solid-Background Countdown / Discord Login Gate -->
   <main class="gate-overlay" id="gate-screen">
     <div class="gate-box">
-      <p class="gate-kicker">Le Dorps Server</p>
-      <h1 class="gate-title">Dorps Wrapped 26</h1>
+      <p class="gate-subtitle" id="gate-subtitle">
+        Dorps Wrapped 26' unlocks on December 25, 2026 at 2:30 PM GMT.
+      </p>
 
       <div class="countdown-row" id="countdown-grid" aria-live="polite">
         <div class="cd-cell">
@@ -96,7 +97,7 @@
           aria-label="Unlock password"
           spellcheck="false"
         />
-        <button id="gate-unlock-btn" class="action-btn is-ready" type="submit">
+        <button id="gate-unlock-btn" class="action-btn is-discord" type="submit">
           Unlock
         </button>
       </form>
@@ -199,6 +200,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=42"></script>
+  <script type="module" src="./js/app.js?v=45"></script>
 </body>
 </html>

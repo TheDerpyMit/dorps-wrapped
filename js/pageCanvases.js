@@ -5,8 +5,8 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG } from "../data/members.js?v=42";
-import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=42";
+import { CONFIG } from "../data/members.js?v=45";
+import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=45";
 
 let SERVER_STATS = { leaderboard: [] };
 let CUSTOM_EMOJI_URLS = {};

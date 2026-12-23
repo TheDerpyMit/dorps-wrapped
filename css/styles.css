@@ -140,88 +140,94 @@ body.is-radio-zoomed .cutting-mat {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(10, 26, 17, 0.24);
-  backdrop-filter: blur(3px);
+  background: #eaeaea;
+  color: #181a1d;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gate-overlay.is-leaving {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.gate-overlay[hidden] {
+  display: none;
 }
 
 .gate-box {
   width: 100%;
-  max-width: 460px;
+  max-width: 620px;
   text-align: center;
 }
 
-.gate-kicker {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
-  margin-bottom: 10px;
-}
-
-.gate-title {
-  font-size: clamp(28px, 5vw, 38px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #ffffff;
-  margin-bottom: 28px;
+.gate-subtitle {
+  font-family: var(--font-sans);
+  font-size: clamp(14.5px, 2vw, 17px);
+  font-weight: 400;
+  line-height: 1.5;
+  color: #3a3d42;
+  max-width: 460px;
+  margin: 0 auto 38px;
 }
 
 .countdown-row {
   display: inline-flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 34px;
+  gap: clamp(10px, 2.5vw, 22px);
+  margin-bottom: 46px;
 }
 
 .cd-cell {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 56px;
+  min-width: clamp(58px, 11vw, 92px);
 }
 
 .cd-val {
-  font-family: var(--font-mono);
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: clamp(44px, 8vw, 76px);
+  font-weight: 300;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: #ffffff;
+  letter-spacing: -0.02em;
+  color: #17191c;
 }
 
 .cd-unit {
-  margin-top: 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.56);
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-size: clamp(11px, 1.5vw, 13.5px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #82868e;
 }
 
 .cd-colon {
-  font-family: var(--font-mono);
-  font-size: clamp(26px, 5vw, 38px);
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.35);
-  transform: translateY(-10px);
+  font-family: var(--font-sans);
+  font-size: clamp(36px, 6.5vw, 62px);
+  font-weight: 200;
+  line-height: 0.96;
+  color: #2c2f35;
 }
 
 .action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 240px;
+  min-width: 248px;
   border: none;
   border-radius: 999px;
-  padding: 13px 28px;
+  padding: 15px 34px;
   font-family: var(--font-sans);
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+  transition: background 0.16s ease, transform 0.12s ease, opacity 0.16s ease, box-shadow 0.16s ease;
 }
 
 .action-btn:active:not(:disabled) {
@@ -230,25 +236,20 @@ body.is-radio-zoomed .cutting-mat {
 
 .action-btn:disabled {
   cursor: default;
-  opacity: 0.72;
+  opacity: 0.65;
 }
 
-.action-btn.is-discord {
+.action-btn.is-discord,
+.action-btn.is-ready {
   background: #5865f2;
   color: #ffffff;
+  box-shadow: 0 8px 20px rgba(88, 101, 242, 0.24);
 }
 
-.action-btn.is-discord:hover:not(:disabled) {
-  background: #4752c4;
-}
-
-.action-btn.is-ready {
-  background: #ffffff;
-  color: #14161b;
-}
-
+.action-btn.is-discord:hover:not(:disabled),
 .action-btn.is-ready:hover:not(:disabled) {
-  background: #eceef2;
+  background: #4752c4;
+  box-shadow: 0 10px 24px rgba(88, 101, 242, 0.34);
 }
 
 .sr-only {
@@ -323,11 +324,11 @@ body.is-radio-zoomed .cutting-mat {
 
 .gate-password-input {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(12, 24, 18, 0.72);
-  color: #f4f7f5;
+  padding: 13px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #c9cdd4;
+  background: #ffffff;
+  color: #181a1d;
   font-family: "JetBrains Mono", monospace;
   font-size: 14px;
   text-align: center;
@@ -337,23 +338,29 @@ body.is-radio-zoomed .cutting-mat {
 }
 
 .gate-password-input:focus {
-  border-color: rgba(145, 224, 185, 0.7);
-  box-shadow: 0 0 0 3px rgba(96, 196, 146, 0.18);
+  border-color: #5865f2;
+  box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.16);
 }
 
 .gate-password-input::placeholder {
-  color: rgba(255, 255, 255, 0.42);
+  color: #8b8f97;
   letter-spacing: 0;
 }
 
+.gate-password-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .gate-status {
-  margin-top: 14px;
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.62);
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5e626b;
 }
 
 .gate-status.is-error {
-  color: #ff9c9c;
+  color: #c92a2a;
 }
 
 .admin-key-btn {
@@ -361,24 +368,22 @@ body.is-radio-zoomed .cutting-mat {
   top: 16px;
   right: 16px;
   z-index: 60;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(14, 26, 20, 0.56);
-  color: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(8px);
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: rgba(24, 26, 29, 0.48);
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .admin-key-btn:hover {
-  background: rgba(18, 36, 27, 0.86);
-  border-color: rgba(255, 255, 255, 0.34);
-  color: #ffffff;
+  background: rgba(24, 26, 29, 0.08);
+  color: #181a1d;
 }
 
 .admin-key-btn[hidden] {
@@ -392,7 +397,7 @@ body.is-radio-zoomed .cutting-mat {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 16, 12, 0.62);
+  background: rgba(18, 20, 24, 0.36);
   backdrop-filter: blur(8px);
   padding: 20px;
 }
@@ -404,11 +409,11 @@ body.is-radio-zoomed .cutting-mat {
 .admin-key-card {
   width: 100%;
   max-width: 320px;
-  padding: 22px;
-  border-radius: 16px;
-  background: rgba(16, 30, 22, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 24px;
+  border-radius: 20px;
+  background: #f5f5f5;
+  border: 1px solid rgba(24, 26, 29, 0.12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
   gap: 12px;

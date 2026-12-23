@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=42";
-import { RADIO_STATIONS } from "./radioAudio.js?v=42";
-import { drawMemberFrontCover } from "./coverArt.js?v=42";
+import { CONFIG } from "../data/members.js?v=45";
+import { RADIO_STATIONS } from "./radioAudio.js?v=45";
+import { drawMemberFrontCover } from "./coverArt.js?v=45";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -362,12 +362,6 @@ function makeFaceplateTexture() {
   ctx.textAlign = "right";
   ctx.fillText("STEREO · FM", px(0.735), py(1.068));
 
-  // Bottom-right vintage hi-fi model print
-  ctx.fillStyle = "rgba(43, 40, 36, 0.56)";
-  ctx.font = '600 14px "JetBrains Mono", monospace';
-  ctx.textAlign = "right";
-  ctx.fillText("LE DORPS AUDIO · MODEL DW-26", px(0.84), py(0.152));
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -427,12 +421,6 @@ function makeBrassBadgeTexture() {
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, 248, 64);
 
-  ctx.fillStyle = "#221608";
-  ctx.font = '800 32px "JetBrains Mono", monospace';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("LE DORPS", 128, 38);
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -463,7 +451,7 @@ function makeDialTexture() {
   ctx.fillStyle = "#f7d494";
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.textAlign = "left";
-  ctx.fillText("LE DORPS FM", 26, 46);
+  ctx.fillText("FM", 26, 46);
 
   ctx.fillStyle = "rgba(247, 212, 148, 0.72)";
   ctx.font = '600 16px "JetBrains Mono", monospace';
@@ -822,7 +810,8 @@ export function createUnboxingExperience({
   });
 
   const boxGroup = new THREE.Group();
-  boxGroup.position.set(0, 1.5, 0.04); // Drops flat onto y = 0 at start
+  boxGroup.position.set(11.5, 4.6, -3.6); // Thrown onto the table from off-screen right
+  boxGroup.rotation.set(-0.22, -0.52, 0.24);
   scene.add(boxGroup);
 
   const boxContactShadow = makeContactShadow(BW + 1.0, BD + 1.0, 0.5);
@@ -2399,20 +2388,44 @@ export function createUnboxingExperience({
     camera.position.copy(camPosCurrent);
     camera.lookAt(camLookCurrent);
 
-    // 2. Box initial drop onto table
+    // 2. Box thrown onto the table from off-screen upper-right with tactile settle
     if (boxState === "dropping") {
-      boxDropVel -= 26 * dt;
-      boxDropY += boxDropVel * dt;
-      if (boxDropY <= 0) {
-        boxDropY = 0;
-        if (Math.abs(boxDropVel) > 1.8) {
-          boxDropVel = -boxDropVel * 0.22;
-        } else {
-          boxDropVel = 0;
-          boxState = "settled";
+      boxThrowT = Math.min(1, boxThrowT + dt * 1.15);
+      const easeOut = 1 - Math.pow(1 - boxThrowT, 3);
+      const slideEase = 1 - Math.pow(1 - boxThrowT, 2.4);
+
+      const startX = 11.5;
+      const startZ = -3.6;
+      const endZ = 0.04;
+
+      boxGroup.position.x = startX * (1 - slideEase);
+      boxGroup.position.z = startZ + (endZ - startZ) * slideEase;
+
+      // Parabolic flight (0..0.72) + crisp settling bounce (0.72..1.0)
+      if (boxThrowT < 0.72) {
+        const u = boxThrowT / 0.72;
+        boxDropY = 4.6 * Math.pow(1 - u, 2) + Math.sin(u * Math.PI) * 1.1;
+      } else {
+        if (!boxThrowThudPlayed) {
+          boxThrowThudPlayed = true;
+          try { radioAudio.playDeskThud?.(0.55); } catch {}
         }
+        const b = (boxThrowT - 0.72) / 0.28;
+        boxDropY = Math.sin(b * Math.PI) * 0.28 * (1 - b * 0.5);
       }
-      boxGroup.position.y = boxDropY;
+      boxGroup.position.y = Math.max(0, boxDropY);
+
+      boxGroup.rotation.x = -0.22 * (1 - easeOut);
+      boxGroup.rotation.y = -0.52 * (1 - easeOut);
+      boxGroup.rotation.z = 0.24 * (1 - easeOut);
+
+      if (boxThrowT >= 1) {
+        boxGroup.position.set(0, 0, endZ);
+        boxGroup.rotation.set(0, 0, 0);
+        boxDropY = 0;
+        boxDropVel = 0;
+        boxState = "settled";
+      }
     }
 
     // 3. 3D Tape peeling & flying away
