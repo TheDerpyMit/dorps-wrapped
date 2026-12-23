@@ -908,7 +908,7 @@ export const MEMBERS = {
     "bookEquivalent": "1.0 copies of The Hobbit",
     "quotes": [
       {
-        "text": "Peak guy, if i wasnt a guy id kiss him (do NOT take this out of context!!!)",
+        "text": "Peak guy, if i wasnt a guy id kiss him",
         "author": "Stud",
         "date": ""
       },
