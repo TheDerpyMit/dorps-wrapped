@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=19" />
+  <link rel="stylesheet" href="./css/styles.css?v=20" />
   <script type="importmap">
     {
       "imports": {
@@ -97,11 +97,25 @@
     <button id="admin-logout-btn" class="admin-logout-btn" type="button" title="Log out">Log out</button>
   </div>
 
-  <!-- Interactive 3D Unboxing Parcel Stage -->
+  <!-- Full-Viewport Physical 3D Desk Scene (Parcel Box, 3D Tape, 3D Radio, 3D Magazine) -->
   <section class="unbox-stage" id="unbox-stage" hidden></section>
 
-  <!-- Docked 3D Desk Radio (placed on top-left of cutting mat once unboxed) -->
-  <aside class="radio-dock" id="radio-dock" hidden aria-label="Desk radio player"></aside>
+  <!-- Dynamic clickable overlay aligned directly over the resting 3D radio in book mode -->
+  <button
+    class="radio-hit-zone"
+    id="radio-hit-zone"
+    type="button"
+    hidden
+    aria-label="Zoom in to 3D radio"
+  >
+    <span class="radio-hit-tip">Click to zoom in</span>
+  </button>
+
+  <!-- Minimal top-left HUD shown only when camera is zoomed in on the 3D radio -->
+  <div class="radio-zoom-hud" id="radio-zoom-hud" hidden>
+    <button class="radio-zoom-back-btn" id="radio-zoom-back-btn" type="button">← Back to table</button>
+    <span class="radio-zoom-station" id="radio-zoom-station">94.2 FM · DORPS LO-FI</span>
+  </div>
 
   <!-- LeafThrough 3D Magazine Stage -->
   <section class="magazine-stage" id="magazine-stage" hidden>
@@ -136,6 +150,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=19"></script>
+  <script type="module" src="./js/app.js?v=20"></script>
 </body>
 </html>

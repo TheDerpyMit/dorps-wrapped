@@ -6,11 +6,11 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, MEMBERS } from "../data/members.js?v=19";
-import { createCountdown } from "./countdown.js?v=19";
-import { buildPageCanvases } from "./pageCanvases.js?v=19";
-import { DorpsRadioAudio } from "./radioAudio.js?v=19";
-import { createUnboxingExperience } from "./unbox.js?v=19";
+import { CONFIG, MEMBERS } from "../data/members.js?v=20";
+import { createCountdown } from "./countdown.js?v=20";
+import { buildPageCanvases } from "./pageCanvases.js?v=20";
+import { DorpsRadioAudio } from "./radioAudio.js?v=20";
+import { createUnboxingExperience } from "./unbox.js?v=20";
 import {
   isDiscordConfigured,
   isAdminUser,
@@ -18,7 +18,7 @@ import {
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=19";
+} from "./auth.js?v=20";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -28,7 +28,8 @@ const els = {
 
   gateScreen: document.getElementById("gate-screen"),
   unboxStage: document.getElementById("unbox-stage"),
-  radioDock: document.getElementById("radio-dock"),
+  radioHitZone: document.getElementById("radio-hit-zone"),
+  radioZoomHud: document.getElementById("radio-zoom-hud"),
   muteBtn: document.getElementById("mute-btn"),
 
   magazineStage: document.getElementById("magazine-stage"),
@@ -243,12 +244,16 @@ async function init() {
 
     currentUnbox = createUnboxingExperience({
       stageEl: els.unboxStage,
-      radioDockEl: els.radioDock,
+      radioHitEl: els.radioHitZone,
+      radioZoomHudEl: els.radioZoomHud,
       muteBtnEl: els.muteBtn,
       member,
       radioAudio,
+      onCameraZoomChange: (zoomed) => {
+        document.body.classList.toggle("is-radio-zoomed", zoomed);
+        els.magazineStage.classList.toggle("is-camera-away", zoomed);
+      },
       onMagazineReady: () => {
-        currentUnbox = null;
         els.magazineStage.hidden = false;
         mountMemberBook(member);
       },
@@ -261,8 +266,7 @@ async function init() {
       const next = MEMBERS[e.target.value];
       if (next) {
         if (currentUnbox) {
-          currentUnbox.skip();
-          currentUnbox = null;
+          currentUnbox.skipToBook();
         }
         closePersonalNote();
         els.magazineStage.hidden = false;
