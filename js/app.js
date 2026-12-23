@@ -6,11 +6,11 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, MEMBERS } from "../data/members.js?v=24";
-import { createCountdown } from "./countdown.js?v=24";
-import { buildPageCanvases } from "./pageCanvases.js?v=24";
-import { DorpsRadioAudio } from "./radioAudio.js?v=24";
-import { createUnboxingExperience } from "./unbox.js?v=24";
+import { CONFIG, MEMBERS } from "../data/members.js?v=25";
+import { createCountdown } from "./countdown.js?v=25";
+import { buildPageCanvases } from "./pageCanvases.js?v=25";
+import { DorpsRadioAudio } from "./radioAudio.js?v=25";
+import { createUnboxingExperience } from "./unbox.js?v=25";
 import {
   isDiscordConfigured,
   isAdminUser,
@@ -18,7 +18,7 @@ import {
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=24";
+} from "./auth.js?v=25";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -36,6 +36,7 @@ const els = {
   magazineContainer: document.getElementById("magazine-container"),
   hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
   burntMiniText: document.getElementById("burnt-mini-text"),
+  bookLoader: document.getElementById("book-loader"),
 
   adminSwitcher: document.getElementById("admin-switcher"),
   adminSelect: document.getElementById("admin-member-select"),
@@ -126,9 +127,26 @@ async function init() {
       .join("");
   }
 
+  function showBookLoader() {
+    if (!els.bookLoader) return;
+    els.bookLoader.classList.remove("is-leaving");
+    els.bookLoader.hidden = false;
+  }
+
+  function hideBookLoader() {
+    if (!els.bookLoader) return;
+    els.bookLoader.classList.add("is-leaving");
+    window.setTimeout(() => {
+      if (els.bookLoader.classList.contains("is-leaving")) {
+        els.bookLoader.hidden = true;
+      }
+    }, 360);
+  }
+
   async function mountMemberBook(member) {
     const seq = ++renderSeq;
     activeMember = member;
+    showBookLoader();
 
     if (currentMagazine && typeof currentMagazine.destroy === "function") {
       try {
@@ -231,6 +249,15 @@ async function init() {
         }
       });
     }
+
+    // Wait briefly for LeafThrough's first rendered frames before fading out the blurred loader
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (seq === renderSeq) {
+          hideBookLoader();
+        }
+      });
+    });
   }
 
   function startUnboxingFlow(member) {

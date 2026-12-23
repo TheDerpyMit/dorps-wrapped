@@ -490,19 +490,19 @@ body.is-radio-zoomed .cutting-mat {
 .unbox-hint-pill {
   position: fixed;
   left: 50%;
-  bottom: 54px;
+  bottom: 18px;
   transform: translateX(-50%);
   z-index: 48;
   pointer-events: none;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(12, 24, 17, 0.72);
-  backdrop-filter: blur(8px);
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: "League Spartan", var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.92);
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.52);
   white-space: nowrap;
   max-width: 92vw;
   overflow: hidden;
@@ -616,6 +616,39 @@ body.is-radio-zoomed .cutting-mat {
 
 .mute-btn[data-muted="true"] {
   color: rgba(255, 255, 255, 0.48);
+}
+
+/* Blurred Loading Circle Transition (no text) between 3D desk and LeafThrough book */
+.book-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(14, 34, 23, 0.36);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.book-loader.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.book-loader-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.22);
+  border-top-color: #ffffff;
+  animation: bookSpin 0.78s linear infinite;
+}
+
+@keyframes bookSpin {
+  to { transform: rotate(360deg); }
 }
 
 
