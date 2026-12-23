@@ -369,8 +369,8 @@ export const MEMBERS = {
     "bookEquivalent": "7.9 copies of The Hobbit",
     "quotes": [
       {
-        "text": "big fat Georgian guy hes very cool",
-        "author": "Mit",
+        "text": "Mental fortitude of a warrior and the kindness of a shepherd. An honest man that truly values friendships.",
+        "author": "Mango",
         "date": ""
       },
       {
@@ -640,9 +640,9 @@ export const MEMBERS = {
     "bookEquivalent": "2.0 copies of The Hobbit",
     "quotes": [
       {
-        "text": "switch to hub shorts instead",
-        "author": "itsmit (23 reactions)",
-        "date": "JUN 20"
+        "text": "You could adapt to live even under the rubble of a wrecked city, i see you as a person who would use anything at his disposal to stand up victorious.",
+        "author": "Mango",
+        "date": ""
       },
       {
         "text": "sleep my children it's very late",
@@ -1176,9 +1176,9 @@ export const MEMBERS = {
     "bookEquivalent": "68% of The Hobbit",
     "quotes": [
       {
-        "text": "you will have the same exact shoes as the best thing they make",
-        "author": "dobrhebobr (3 reactions)",
-        "date": "JUL 25"
+        "text": "Hunter eyes full of ambition, pride built around sharing his knowledge and a will of fire that doesnt weaver.",
+        "author": "Mango",
+        "date": ""
       },
       {
         "text": "use help me CHANNEL",
