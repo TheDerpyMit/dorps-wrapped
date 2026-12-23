@@ -6,19 +6,19 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=52";
-import { createCountdown } from "./countdown.js?v=52";
-import { buildPageCanvases } from "./pageCanvases.js?v=52";
-import { DorpsRadioAudio } from "./radioAudio.js?v=52";
-import { createUnboxingExperience } from "./unbox.js?v=52";
-import { decryptVault } from "./cryptoVault.js?v=52";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=53";
+import { createCountdown } from "./countdown.js?v=53";
+import { buildPageCanvases } from "./pageCanvases.js?v=53";
+import { DorpsRadioAudio } from "./radioAudio.js?v=53";
+import { createUnboxingExperience } from "./unbox.js?v=53";
+import { decryptVault } from "./cryptoVault.js?v=53";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=52";
+} from "./auth.js?v=53";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -626,7 +626,7 @@ async function init() {
 
   if (els.adminSelect) {
     els.adminSelect.addEventListener("change", (e) => {
-      if (!unlockedVault) return;
+      if (!isAdminKeyUnlocked || !unlockedVault) return;
       const next = unlockedVault.MEMBERS[e.target.value];
       if (next) {
         activeMember = next;
