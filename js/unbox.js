@@ -16,8 +16,8 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=20";
-import { RADIO_STATIONS } from "./radioAudio.js?v=20";
+import { CONFIG } from "../data/members.js?v=21";
+import { RADIO_STATIONS } from "./radioAudio.js?v=21";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -243,16 +243,21 @@ function makeWoodTexture() {
   const ctx = c.getContext("2d");
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, "#6e4224");
-  grad.addColorStop(0.5, "#5a331a");
-  grad.addColorStop(1, "#4a2914");
+  grad.addColorStop(0, "#754626");
+  grad.addColorStop(0.5, "#5e351a");
+  grad.addColorStop(1, "#482712");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
+  // Rich fine walnut wood grain streaks + subtle organic pores
   for (let y = 0; y < 512; y += 2) {
-    const wave = Math.sin(y * 0.06) * 10;
-    ctx.fillStyle = y % 6 === 0 ? "rgba(24, 11, 4, 0.16)" : "rgba(148, 96, 52, 0.08)";
+    const wave = Math.sin(y * 0.045) * 14 + Math.cos(y * 0.13) * 4;
+    ctx.fillStyle = y % 6 === 0 ? "rgba(22, 10, 3, 0.2)" : "rgba(164, 106, 58, 0.09)";
     ctx.fillRect(0, y + wave * 0.12, 512, 1.5);
+  }
+  for (let i = 0; i < 650; i++) {
+    ctx.fillStyle = "rgba(24, 11, 4, 0.14)";
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 12 + Math.random() * 34, 1);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -260,68 +265,306 @@ function makeWoodTexture() {
   return tex;
 }
 
-function makeDialTexture() {
+function makeFaceplateTexture() {
+  const W = 1024;
+  const H = 576;
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 224;
+  c.width = W;
+  c.height = H;
   const ctx = c.getContext("2d");
 
-  const grad = ctx.createLinearGradient(0, 0, 0, 224);
-  grad.addColorStop(0, "#24272d");
-  grad.addColorStop(1, "#181b20");
+  // Warm brushed champagne-aluminum faceplate base
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#f4ecdc");
+  grad.addColorStop(0.55, "#eae0cc");
+  grad.addColorStop(1, "#ded3bc");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 224);
+  ctx.fillRect(0, 0, W, H);
 
-  // Subtle warm inner glow line
-  ctx.strokeStyle = "rgba(255, 206, 128, 0.35)";
+  // Subtle horizontal brushed-metal hairline grain
+  for (let y = 0; y < H; y += 2) {
+    ctx.fillStyle = y % 4 === 0 ? "rgba(255, 255, 255, 0.12)" : "rgba(70, 58, 42, 0.035)";
+    ctx.fillRect(0, y, W, 1);
+  }
+
+  // Exact world -> faceplate UV coordinate helpers (faceplate: w=1.78, h=1.00, center=(0, 0.62))
+  const px = (wx) => ((wx + 0.89) / 1.78) * W;
+  const py = (wy) => ((1.12 - wy) / 1.0) * H;
+
+  // Fine architectural divider hairline between speaker side & tuner/control bay
+  ctx.strokeStyle = "rgba(42, 36, 30, 0.22)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px(-0.015), py(1.06));
+  ctx.lineTo(px(-0.015), py(0.17));
+  ctx.stroke();
+
+  // Helper: silk-screen radial tick scale around a physical rotary dial
+  function drawDialScale(wx, wy, radPx, label, leftTag, rightTag, ticks = 11) {
+    const cx = px(wx);
+    const cy = py(wy);
+
+    ctx.save();
+    for (let i = 0; i < ticks; i++) {
+      const frac = i / (ticks - 1);
+      // Sweep clockwise from lower-left (-225deg / 135deg) over top to lower-right (45deg)
+      const ang = (135 + frac * 270) * (Math.PI / 180);
+      const major = i === 0 || i === ticks - 1 || i === Math.floor(ticks / 2);
+      const r0 = radPx + 8;
+      const r1 = radPx + (major ? 22 : 15);
+      ctx.strokeStyle = major ? "#24221f" : "rgba(36, 34, 31, 0.52)";
+      ctx.lineWidth = major ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#2b2824";
+    ctx.font = '700 17px "JetBrains Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, cx, cy + radPx + 51);
+    ctx.restore();
+  }
+
+  // Exact silk-screened scale rings aligned to our 3 physical knurled dials
+  drawDialScale(0.16, 0.43, 66, "VOLUME", null, null, 11);
+  drawDialScale(0.44, 0.43, 66, "TONE", null, null, 11);
+  drawDialScale(0.73, 0.43, 82, "TUNING", null, null, 15);
+
+  // Lower-left labels aligned directly to Headphone jack, POWER switch, and BASS switch
+  ctx.fillStyle = "#2b2824";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.fillText("PHONES", px(-0.74), py(0.148));
+
+  ctx.font = '600 13px "JetBrains Mono", monospace';
+  ctx.fillStyle = "#b94a24";
+  ctx.fillText("ON", px(-0.48), py(0.278));
+  ctx.fillStyle = "#2b2824";
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.fillText("POWER", px(-0.48), py(0.148));
+
+  ctx.font = '600 13px "JetBrains Mono", monospace';
+  ctx.fillStyle = "#b94a24";
+  ctx.fillText("BOOST", px(-0.22), py(0.278));
+  ctx.fillStyle = "#2b2824";
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.fillText("BASS", px(-0.22), py(0.148));
+
+  // Top-right STEREO indicator label beside jewel LED
+  ctx.fillStyle = "rgba(43, 40, 36, 0.72)";
+  ctx.font = '700 14px "JetBrains Mono", monospace';
+  ctx.textAlign = "right";
+  ctx.fillText("STEREO · FM", px(0.735), py(1.068));
+
+  // Bottom-right vintage hi-fi model print
+  ctx.fillStyle = "rgba(43, 40, 36, 0.56)";
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.textAlign = "right";
+  ctx.fillText("LE DORPS AUDIO · MODEL DW-26", px(0.84), py(0.152));
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeSpeakerClothTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#1c1a18";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle woven dark acoustic cloth + warm metallic speckle grid
+  for (let y = 0; y < 512; y += 8) {
+    for (let x = 0; x < 512; x += 8) {
+      const alt = ((x + y) / 8) % 2 === 0;
+      ctx.fillStyle = alt ? "#2d2823" : "#151311";
+      ctx.fillRect(x, y, 6, 6);
+      if (alt) {
+        ctx.fillStyle = "rgba(218, 186, 134, 0.14)";
+        ctx.fillRect(x + 1, y + 1, 2, 2);
+      }
+    }
+  }
+
+  // Soft dark circular acoustic cavity shadow hinting at the woofer behind the mesh
+  const rg = ctx.createRadialGradient(256, 256, 30, 256, 256, 210);
+  rg.addColorStop(0, "rgba(0, 0, 0, 0.52)");
+  rg.addColorStop(0.62, "rgba(0, 0, 0, 0.28)");
+  rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeBrassBadgeTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 72;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 256, 72);
+  grad.addColorStop(0, "#ebd091");
+  grad.addColorStop(0.5, "#c99f4f");
+  grad.addColorStop(1, "#9a742e");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 72);
+
+  ctx.strokeStyle = "#4d3512";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 248, 64);
+
+  ctx.fillStyle = "#221608";
+  ctx.font = '800 32px "JetBrains Mono", monospace';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("LE DORPS", 128, 38);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeDialTexture() {
+  const W = 640;
+  const H = 256;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+
+  // Dark illuminated vintage dial backing
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#23262c");
+  grad.addColorStop(1, "#16181d");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle warm recessed inner bezel border
+  ctx.strokeStyle = "rgba(255, 206, 128, 0.32)";
   ctx.lineWidth = 3;
-  ctx.strokeRect(10, 10, 492, 204);
+  ctx.strokeRect(8, 8, W - 16, H - 16);
 
+  // ---- LEFT 68%: FM FREQUENCY DIAL ----
   ctx.fillStyle = "#f7d494";
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.textAlign = "left";
-  ctx.fillText("LE DORPS FM", 28, 48);
+  ctx.fillText("LE DORPS FM", 26, 46);
 
   ctx.fillStyle = "rgba(247, 212, 148, 0.72)";
-  ctx.font = '600 17px "JetBrains Mono", monospace';
+  ctx.font = '600 16px "JetBrains Mono", monospace';
   ctx.textAlign = "right";
-  ctx.fillText("STEREO · MHz", 484, 48);
+  ctx.fillText("MHz", 422, 46);
 
-  // Frequency scale rail
-  ctx.strokeStyle = "rgba(255, 226, 172, 0.78)";
+  // Frequency scale rail (x = 34 to 414)
+  ctx.strokeStyle = "rgba(255, 226, 172, 0.82)";
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(30, 118);
-  ctx.lineTo(482, 118);
+  ctx.moveTo(30, 124);
+  ctx.lineTo(418, 124);
   ctx.stroke();
 
   const freqs = ["88", "92", "96", "100", "104", "108"];
   ctx.textAlign = "center";
   for (let i = 0; i <= 25; i++) {
-    const x = 34 + (i / 25) * 444;
+    const x = 34 + (i / 25) * 380;
     const major = i % 5 === 0;
-    ctx.strokeStyle = major ? "#ffe5b2" : "rgba(255, 226, 172, 0.48)";
+    ctx.strokeStyle = major ? "#ffe8ba" : "rgba(255, 226, 172, 0.48)";
     ctx.lineWidth = major ? 3 : 1.5;
     ctx.beginPath();
-    ctx.moveTo(x, major ? 92 : 104);
-    ctx.lineTo(x, 128);
+    ctx.moveTo(x, major ? 96 : 108);
+    ctx.lineTo(x, 134);
     ctx.stroke();
 
     if (major) {
-      ctx.fillStyle = "#ffe6b8";
-      ctx.font = '700 20px "JetBrains Mono", monospace';
-      ctx.fillText(freqs[i / 5], x, 160);
+      ctx.fillStyle = "#ffe8ba";
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.fillText(freqs[i / 5], x, 168);
     }
   }
 
-  // Highlight our 3 preset stations as tiny warm dots along the bottom
+  // Station preset orange indicator dots along bottom of FM dial
   ctx.fillStyle = "#fb923c";
   RADIO_STATIONS.forEach((st) => {
-    const sx = 34 + st.needleNorm * 444;
+    const sx = 34 + st.needleNorm * 380;
     ctx.beginPath();
-    ctx.arc(sx, 192, 5.5, 0, Math.PI * 2);
+    ctx.arc(sx, 206, 5.5, 0, Math.PI * 2);
     ctx.fill();
   });
+
+  // ---- CHROME VERTICAL DIVIDER ----
+  ctx.fillStyle = "#525760";
+  ctx.fillRect(438, 12, 8, H - 24);
+  ctx.fillStyle = "rgba(255,255,255,0.28)";
+  ctx.fillRect(440, 12, 2, H - 24);
+
+  // ---- RIGHT 32%: WARM BACKLIT ANALOG VU METER ----
+  const vuX = 452;
+  const vuW = 176;
+  const vuGrad = ctx.createLinearGradient(vuX, 14, vuX, H - 14);
+  vuGrad.addColorStop(0, "#fdf2d8");
+  vuGrad.addColorStop(1, "#e8d2a2");
+  ctx.fillStyle = vuGrad;
+  ctx.fillRect(vuX, 16, vuW, H - 32);
+
+  // VU meter arc scale (pivoted near bottom center of VU bay)
+  const vcx = vuX + vuW / 2;
+  const vcy = H - 24;
+  const vr = 142;
+
+  // Normal zone (-20..0 dB) in dark ink
+  ctx.strokeStyle = "#231e18";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(vcx, vcy, vr, -Math.PI * 0.69, -Math.PI * 0.42);
+  ctx.stroke();
+
+  // Overload peak zone (0..+3 dB) in warm red
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(vcx, vcy, vr, -Math.PI * 0.42, -Math.PI * 0.31);
+  ctx.stroke();
+
+  // VU scale ticks & dB markings
+  const vuLabels = [
+    { a: -0.68, t: "-20", red: false },
+    { a: -0.58, t: "-7", red: false },
+    { a: -0.50, t: "-3", red: false },
+    { a: -0.42, t: "0", red: false },
+    { a: -0.32, t: "+3", red: true },
+  ];
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.textAlign = "center";
+  vuLabels.forEach((m) => {
+    const rad = m.a * Math.PI;
+    ctx.strokeStyle = m.red ? "#dc2626" : "#231e18";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(vcx + Math.cos(rad) * (vr - 12), vcy + Math.sin(rad) * (vr - 12));
+    ctx.lineTo(vcx + Math.cos(rad) * (vr + 5), vcy + Math.sin(rad) * (vr + 5));
+    ctx.stroke();
+
+    ctx.fillStyle = m.red ? "#dc2626" : "#231e18";
+    ctx.fillText(m.t, vcx + Math.cos(rad) * (vr - 29), vcy + Math.sin(rad) * (vr - 29));
+  });
+
+  ctx.fillStyle = "#2b241c";
+  ctx.font = '800 24px "Inter", sans-serif';
+  ctx.fillText("VU", vcx, 174);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -339,7 +582,7 @@ function makeKeycapTexture(symbol, bgHex, fgHex, sublabel = "") {
   ctx.fillRect(0, 0, 256, 192);
 
   // Subtle recessed keycap top border
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
   ctx.lineWidth = 8;
   ctx.strokeRect(10, 10, 236, 172);
 
@@ -357,27 +600,6 @@ function makeKeycapTexture(symbol, bgHex, fgHex, sublabel = "") {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  return tex;
-}
-
-function makeRadioLegendTexture() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 64;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#5c351b";
-  ctx.fillRect(0, 0, 512, 64);
-
-  ctx.fillStyle = "rgba(246, 224, 186, 0.92)";
-  ctx.font = '700 24px "JetBrains Mono", monospace';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("PLAY", 132, 34);
-  ctx.fillText("TUNE", 296, 34);
-  ctx.fillText("STOP", 424, 34);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -779,25 +1001,40 @@ export function createUnboxingExperience({
   updateTapeVertices(0, 0);
 
   // ============================================================================
-  // 2. REAL 3D RETRO DESK RADIO WITH PHYSICALLY CLICKABLE 3D BUTTONS & KNOBS
+  // 2. HIGH-DETAIL 3D VINTAGE HI-FI RADIO (MODEL DW-26) WITH PHYSICAL DIALS & CONTROLS
   // ============================================================================
 
   const radioGroup = new THREE.Group();
   const radioBodyPivot = new THREE.Group();
   radioGroup.add(radioBodyPivot);
 
-  const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.52, metalness: 0.08 });
-  const creamFaceMat = new THREE.MeshStandardMaterial({ color: 0xf1e8d6, roughness: 0.38, metalness: 0.08 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd9dfe8, roughness: 0.2, metalness: 0.9 });
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.58, metalness: 0.42 });
-  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x18191d, roughness: 0.9, metalness: 0.05 });
+  const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.48, metalness: 0.08 });
+  const faceplateTex = makeFaceplateTexture();
+  const faceplateFrontMat = new THREE.MeshStandardMaterial({
+    map: faceplateTex,
+    roughness: 0.34,
+    metalness: 0.22,
+  });
+  const creamEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe4dac6, roughness: 0.42, metalness: 0.14 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e7ef, roughness: 0.18, metalness: 0.92 });
+  const brushedAlumMat = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.28, metalness: 0.78 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd8b15e, roughness: 0.32, metalness: 0.82 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.52, metalness: 0.48 });
+  const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x2e323a, roughness: 0.42, metalness: 0.62 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.92, metalness: 0.04 });
+  const pointerOrangeMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: 0xea580c,
+    emissiveIntensity: 0.18,
+    roughness: 0.3,
+  });
 
   // Four rubber feet so bottom rests flush at y = 0
   [
-    [-0.74, 0.03, -0.26],
-    [0.74, 0.03, -0.26],
-    [-0.74, 0.03, 0.26],
-    [0.74, 0.03, 0.26],
+    [-0.76, 0.03, -0.28],
+    [0.76, 0.03, -0.28],
+    [-0.76, 0.03, 0.28],
+    [0.76, 0.03, 0.28],
   ].forEach(([fx, fy, fz]) => {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.06, 16), rubberMat);
     foot.position.set(fx, fy, fz);
@@ -805,135 +1042,419 @@ export function createUnboxingExperience({
     radioBodyPivot.add(foot);
   });
 
-  // Walnut wooden cabinet body (center y = 0.62, top y = 1.18)
-  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.12, 0.78), woodMat);
+  // Walnut wooden cabinet body (1.94 x 1.14 x 0.80, center y = 0.62, top y = 1.19)
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.94, 1.14, 0.8), woodMat);
   cabinet.position.set(0, 0.62, 0);
   cabinet.castShadow = true;
   cabinet.receiveShadow = true;
   radioBodyPivot.add(cabinet);
 
-  // Recessed walnut front bezel frame bars for authentic depth
-  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.075, 0.08), woodMat);
-  frameTop.position.set(0, 1.142, 0.41);
+  // Recessed walnut front bezel frame bars + side cooling louver slots + brass corner screws
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.09), woodMat);
+  frameTop.position.set(0, 1.154, 0.42);
   radioBodyPivot.add(frameTop);
-  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.075, 0.08), woodMat);
-  frameBot.position.set(0, 0.098, 0.41);
+  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.09), woodMat);
+  frameBot.position.set(0, 0.086, 0.42);
   radioBodyPivot.add(frameBot);
-  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.075, 1.12, 0.08), woodMat);
-  frameL.position.set(-0.912, 0.62, 0.41);
+  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.14, 0.09), woodMat);
+  frameL.position.set(-0.93, 0.62, 0.42);
   radioBodyPivot.add(frameL);
-  const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.075, 1.12, 0.08), woodMat);
-  frameR.position.set(0.912, 0.62, 0.41);
+  const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.14, 0.09), woodMat);
+  frameR.position.set(0.93, 0.62, 0.42);
   radioBodyPivot.add(frameR);
 
-  // Cream aluminum front faceplate
-  const faceplate = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.98, 0.04), creamFaceMat);
+  // Side ventilation cooling slots & brass corner screws (adds true 3D craftsmanship from side angles)
+  [-1, 1].forEach((sideSign) => {
+    for (let i = -2; i <= 2; i++) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.032, 0.44), rubberMat);
+      vent.position.set(sideSign * 0.972, 0.62 + i * 0.11, -0.04);
+      radioBodyPivot.add(vent);
+    }
+    [-0.38, 0.38].forEach((sy) => {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 10), brassMat);
+      screw.rotation.z = Math.PI / 2;
+      screw.position.set(sideSign * 0.974, 0.62 + sy, 0.30);
+      radioBodyPivot.add(screw);
+    });
+  });
+
+  // Silk-screened brushed champagne-aluminum front faceplate (1.78 x 1.00, front face at z = 0.41)
+  const faceplate = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.0, 0.04), [
+    creamEdgeMat,
+    creamEdgeMat,
+    creamEdgeMat,
+    creamEdgeMat,
+    faceplateFrontMat,
+    creamEdgeMat,
+  ]);
   faceplate.position.set(0, 0.62, 0.39);
   faceplate.receiveShadow = true;
   radioBodyPivot.add(faceplate);
 
-  // Left speaker cloth + pulsing woofer cone + horizontal chrome louvers
-  const grilleBack = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.78, 0.03), darkMetalMat);
-  grilleBack.position.set(-0.43, 0.62, 0.405);
-  radioBodyPivot.add(grilleBack);
+  // ---- Left Side: Recessed Acoustic Woven Speaker Grille + Woofer + Brass Badge ----
+  const spkX = -0.46;
+  const spkY = 0.69;
+  const spkW = 0.74;
+  const spkH = 0.7;
 
+  // Machined chrome speaker surround frame
+  const spkBezel = new THREE.Mesh(new THREE.BoxGeometry(spkW + 0.04, spkH + 0.04, 0.024), brushedAlumMat);
+  spkBezel.position.set(spkX, spkY, 0.412);
+  radioBodyPivot.add(spkBezel);
+
+  // Woven acoustic mesh cloth panel
+  const speakerClothMat = new THREE.MeshStandardMaterial({
+    map: makeSpeakerClothTexture(),
+    roughness: 0.88,
+    metalness: 0.08,
+  });
+  const grilleCloth = new THREE.Mesh(new THREE.BoxGeometry(spkW, spkH, 0.026), speakerClothMat);
+  grilleCloth.position.set(spkX, spkY, 0.415);
+  radioBodyPivot.add(grilleCloth);
+
+  // Breathing woofer cone & chrome dust cap subtly visible behind horizontal louvers
   const speakerCone = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28, 0.12, 0.04, 24),
-    new THREE.MeshStandardMaterial({ color: 0x35312c, roughness: 0.72, metalness: 0.15 })
+    new THREE.CylinderGeometry(0.24, 0.09, 0.032, 24),
+    new THREE.MeshStandardMaterial({ color: 0x292522, roughness: 0.78, metalness: 0.14 })
   );
   speakerCone.rotation.x = Math.PI / 2;
-  speakerCone.position.set(-0.43, 0.62, 0.418);
+  speakerCone.position.set(spkX, spkY, 0.422);
   radioBodyPivot.add(speakerCone);
 
+  const dustCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), gunmetalMat);
+  dustCap.scale.set(1, 1, 0.45);
+  dustCap.position.set(spkX, spkY, 0.432);
+  radioBodyPivot.add(dustCap);
+
+  // Precision horizontal brushed-chrome acoustic louvers
   for (let i = -3; i <= 3; i++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.028, 0.025), chromeMat);
-    slat.position.set(-0.43, 0.62 + i * 0.098, 0.428);
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(spkW - 0.03, 0.018, 0.018), chromeMat);
+    slat.position.set(spkX, spkY + i * 0.088, 0.434);
     radioBodyPivot.add(slat);
   }
 
-  // Illuminated FM Glass Tuning Dial (upper right)
+  // 4 tiny corner mounting hex screws on speaker bezel
+  [
+    [-spkW / 2 + 0.03, spkH / 2 - 0.03],
+    [spkW / 2 - 0.03, spkH / 2 - 0.03],
+    [-spkW / 2 + 0.03, -spkH / 2 + 0.03],
+    [spkW / 2 - 0.03, -spkH / 2 + 0.03],
+  ].forEach(([ox, oy]) => {
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.016, 6), chromeMat);
+    sc.rotation.x = Math.PI / 2;
+    sc.position.set(spkX + ox, spkY + oy, 0.432);
+    radioBodyPivot.add(sc);
+  });
+
+  // Riveted brushed-brass LE DORPS badge on lower-right of speaker grille
+  const brassBadge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.068, 0.018),
+    new THREE.MeshStandardMaterial({ map: makeBrassBadgeTexture(), roughness: 0.34, metalness: 0.7 })
+  );
+  brassBadge.position.set(spkX + 0.21, spkY - 0.27, 0.442);
+  radioBodyPivot.add(brassBadge);
+
+  // ---- Lower-Left Hardware Bay: 3.5mm PHONES Jack + POWER & BASS Metallic Toggle Switches ----
+  // 3.5mm Headphone Jack at x = -0.74, y = 0.215
+  const jackHex = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.03, 6), chromeMat);
+  jackHex.rotation.x = Math.PI / 2;
+  jackHex.position.set(-0.74, 0.215, 0.422);
+  radioBodyPivot.add(jackHex);
+  const jackBore = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.034, 14), rubberMat);
+  jackBore.rotation.x = Math.PI / 2;
+  jackBore.position.set(-0.74, 0.215, 0.424);
+  radioBodyPivot.add(jackBore);
+
+  // Reusable physical chrome bat-handle toggle switch builder
+  function buildToggleSwitch(x, y, action, label) {
+    const baseGroup = new THREE.Group();
+    baseGroup.position.set(x, y, 0.415);
+
+    const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.014, 18), brushedAlumMat);
+    washer.rotation.x = Math.PI / 2;
+    washer.userData.radioAction = action;
+    washer.userData.radioLabel = label;
+    baseGroup.add(washer);
+
+    const hexNut = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.028, 6), chromeMat);
+    hexNut.rotation.x = Math.PI / 2;
+    hexNut.position.z = 0.014;
+    hexNut.userData.radioAction = action;
+    hexNut.userData.radioLabel = label;
+    baseGroup.add(hexNut);
+
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.036, 14), gunmetalMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.z = 0.024;
+    collar.userData.radioAction = action;
+    collar.userData.radioLabel = label;
+    baseGroup.add(collar);
+
+    const leverPivot = new THREE.Group();
+    leverPivot.position.set(0, 0, 0.032);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.115, 14), chromeMat);
+    stem.rotation.x = Math.PI / 2;
+    stem.position.z = 0.056;
+    stem.castShadow = true;
+    stem.userData.radioAction = action;
+    stem.userData.radioLabel = label;
+    leverPivot.add(stem);
+
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.023, 14, 14), chromeMat);
+    tip.position.z = 0.114;
+    tip.castShadow = true;
+    tip.userData.radioAction = action;
+    tip.userData.radioLabel = label;
+    leverPivot.add(tip);
+
+    // Invisible generous hit-sphere so flipping toggle switches feels effortless
+    const hitSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.088, 10, 10),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitSphere.position.z = 0.06;
+    hitSphere.userData.radioAction = action;
+    hitSphere.userData.radioLabel = label;
+    baseGroup.add(hitSphere);
+
+    baseGroup.add(leverPivot);
+    radioBodyPivot.add(baseGroup);
+    return leverPivot;
+  }
+
+  const powerSwitchPivot = buildToggleSwitch(-0.48, 0.215, "power", "Power Switch");
+  const bassSwitchPivot = buildToggleSwitch(-0.22, 0.215, "bass", "Bass Boost Switch");
+  let powerSwitchAngle = 0.48; // DOWN = OFF/STANDBY, -0.48 = UP/ON
+  let bassSwitchAngle = 0.48;  // DOWN = FLAT, -0.48 = UP/BOOST
+
+  // ---- Upper-Right: Recessed Dual-Gauge Illuminated Glass Display (FM Scale + Live VU Meter) ----
+  const dialX = 0.44;
+  const dialY = 0.86;
+  const dialW = 0.78;
+  const dialH = 0.34;
+
+  const dialBezel = new THREE.Mesh(new THREE.BoxGeometry(dialW + 0.036, dialH + 0.036, 0.034), gunmetalMat);
+  dialBezel.position.set(dialX, dialY, 0.412);
+  radioBodyPivot.add(dialBezel);
+
   const dialTex = makeDialTexture();
   const dialMat = new THREE.MeshStandardMaterial({
     map: dialTex,
-    emissive: 0xffa63d,
+    emissive: 0xffad4a,
     emissiveMap: dialTex,
-    emissiveIntensity: 0.12,
+    emissiveIntensity: 0.14,
     roughness: 0.28,
     metalness: 0.05,
   });
-  const dialPlate = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.03), dialMat);
-  dialPlate.position.set(0.42, 0.84, 0.408);
+  const dialPlate = new THREE.Mesh(new THREE.BoxGeometry(dialW, dialH, 0.026), dialMat);
+  dialPlate.position.set(dialX, dialY, 0.418);
   radioBodyPivot.add(dialPlate);
 
-  // Moving red FM needle (aligned strictly across the MHz tick rail, clear of header text)
+  // Moving red FM needle (aligned strictly across left 68% FM MHz tick rail)
   const needleMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.022, 0.145, 0.025),
-    new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.35 })
+    new THREE.BoxGeometry(0.018, 0.135, 0.016),
+    new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.42 })
   );
-  needleMesh.position.set(0.42, 0.815, 0.428);
+  needleMesh.position.set(0.24, 0.836, 0.436);
   radioBodyPivot.add(needleMesh);
 
-  // Subtle glossy glass window over dial
+  // Live bouncing physical 3D Analog VU Meter Needle (pivoted at bottom center of right VU bay)
+  const vuNeedlePivot = new THREE.Group();
+  vuNeedlePivot.position.set(0.71, 0.728, 0.435);
+  const vuNeedleBar = new THREE.Mesh(
+    new THREE.BoxGeometry(0.01, 0.175, 0.01),
+    new THREE.MeshBasicMaterial({ color: 0x1a1512 })
+  );
+  vuNeedleBar.position.y = 0.092;
+  vuNeedlePivot.add(vuNeedleBar);
+  const vuCap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.014, 14), darkMetalMat);
+  vuCap.rotation.x = Math.PI / 2;
+  vuNeedlePivot.add(vuCap);
+  vuNeedlePivot.rotation.z = 0.66; // Resting at -20 dB left
+  radioBodyPivot.add(vuNeedlePivot);
+  let vuNeedleAngle = 0.66;
+
+  // Glossy protective glass window over dual gauge
   const dialGlass = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.76, 0.34),
+    new THREE.PlaneGeometry(dialW, dialH),
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       transparent: true,
       opacity: 0.16,
-      roughness: 0.08,
+      roughness: 0.07,
       metalness: 0.1,
     })
   );
-  dialGlass.position.set(0.42, 0.84, 0.442);
+  dialGlass.position.set(dialX, dialY, 0.448);
   radioBodyPivot.add(dialGlass);
 
-  // Green/Amber Power LED
+  // Chrome-ringed Jewel Power / Stereo LED
+  const ledCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.022, 16), chromeMat);
+  ledCollar.rotation.x = Math.PI / 2;
+  ledCollar.position.set(0.785, 1.068, 0.415);
+  radioBodyPivot.add(ledCollar);
+
   const ledMat = new THREE.MeshStandardMaterial({
-    color: 0x26382b,
+    color: 0x243629,
     emissive: 0x4ade80,
-    emissiveIntensity: 0.05,
-    roughness: 0.25,
+    emissiveIntensity: 0.06,
+    roughness: 0.2,
   });
-  const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), ledMat);
-  ledMesh.position.set(0.76, 1.045, 0.415);
+  const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 14), ledMat);
+  ledMesh.position.set(0.785, 1.068, 0.424);
   radioBodyPivot.add(ledMesh);
 
-  // Two Physical Clickable Rotary Knobs (Volume/Mute & Tune)
-  function buildRotaryKnob(x, y, actionName) {
+  // ---- Lower-Right: 3 Machined Knurled Physical 3D Rotary Dials (VOLUME, TONE, TUNING) ----
+  function buildKnurledDial({ x, y, radius, depth, ridgeCount, isFlywheel, action, label }) {
     const g = new THREE.Group();
-    g.position.set(x, y, 0.42);
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.11, 24), darkMetalMat);
-    outer.rotation.x = Math.PI / 2;
-    outer.castShadow = true;
-    outer.userData.radioAction = actionName;
-    g.add(outer);
+    g.position.set(x, y, 0.415);
 
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.125, 24), chromeMat);
+    // Base collar flange flush against faceplate
+    const flange = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 1.07, radius * 1.12, 0.028, 28),
+      gunmetalMat
+    );
+    flange.rotation.x = Math.PI / 2;
+    flange.position.z = 0.014;
+    g.add(flange);
+
+    // Main knurled barrel body
+    const barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.96, radius, depth, 28),
+      isFlywheel ? brushedAlumMat : darkMetalMat
+    );
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.z = depth * 0.5 + 0.016;
+    barrel.castShadow = true;
+    barrel.receiveShadow = true;
+    g.add(barrel);
+
+    // Real 3D machined knurling ribs arrayed around the cylinder circumference
+    const ribMat = isFlywheel ? chromeMat : gunmetalMat;
+    for (let i = 0; i < ridgeCount; i++) {
+      const ang = (i / ridgeCount) * Math.PI * 2;
+      const rib = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, 0.014, depth * 0.86),
+        ribMat
+      );
+      rib.position.set(
+        Math.cos(ang) * radius * 0.99,
+        Math.sin(ang) * radius * 0.99,
+        depth * 0.5 + 0.016
+      );
+      rib.rotation.z = ang;
+      g.add(rib);
+    }
+
+    // Spun-aluminum chamfered front cap
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.78, radius * 0.92, 0.032, 28),
+      chromeMat
+    );
     cap.rotation.x = Math.PI / 2;
-    cap.userData.radioAction = actionName;
+    cap.position.z = depth + 0.024;
+    cap.castShadow = true;
     g.add(cap);
 
-    const notch = new THREE.Mesh(
-      new THREE.BoxGeometry(0.024, 0.085, 0.03),
-      new THREE.MeshBasicMaterial({ color: 0x181a1f })
+    if (isFlywheel) {
+      // Recessed finger dimple crater on oversized flywheel tuning dial
+      const dimple = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.24, radius * 0.18, 0.02, 18),
+        gunmetalMat
+      );
+      dimple.rotation.x = Math.PI / 2;
+      dimple.position.set(0, radius * 0.44, depth + 0.034);
+      g.add(dimple);
+
+      const fineMark = new THREE.Mesh(new THREE.BoxGeometry(0.016, radius * 0.36, 0.016), pointerOrangeMat);
+      fineMark.position.set(0, -radius * 0.44, depth + 0.038);
+      g.add(fineMark);
+    } else {
+      // High-contrast orange indicator pointer line on Volume & Tone dials
+      const pointer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.022, radius * 0.74, 0.02),
+        pointerOrangeMat
+      );
+      pointer.position.set(0, radius * 0.35, depth + 0.036);
+      g.add(pointer);
+    }
+
+    // Generous invisible collider cylinder so dragging/clicking the dial is effortless
+    const hitCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 1.24, radius * 1.24, depth + 0.08, 16),
+      new THREE.MeshBasicMaterial({ visible: false })
     );
-    notch.position.set(0, 0.045, 0.062);
-    notch.userData.radioAction = actionName;
-    g.add(notch);
+    hitCyl.rotation.x = Math.PI / 2;
+    hitCyl.position.z = depth * 0.5 + 0.02;
+    g.add(hitCyl);
+
+    g.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData.radioAction = action;
+        obj.userData.radioLabel = label;
+        obj.userData.isDial = true;
+      }
+    });
 
     radioBodyPivot.add(g);
     return g;
   }
 
-  const volKnob = buildRotaryKnob(0.24, 0.40, "mute");
-  const tuneKnob = buildRotaryKnob(0.62, 0.40, "next");
-  let volKnobAngle = 0.4;
-  let tuneKnobAngle = -0.6;
+  const volKnob = buildKnurledDial({
+    x: 0.16,
+    y: 0.43,
+    radius: 0.102,
+    depth: 0.115,
+    ridgeCount: 18,
+    isFlywheel: false,
+    action: "dial-volume",
+    label: "Volume Dial",
+  });
 
-  // ---- Top Physical Push-Button Deck (3 Real Clickable 3D Keys!) ----
-  const deckTrough = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.05, 0.42), darkMetalMat);
-  deckTrough.position.set(0.02, 1.175, 0.03);
+  const toneKnob = buildKnurledDial({
+    x: 0.44,
+    y: 0.43,
+    radius: 0.102,
+    depth: 0.115,
+    ridgeCount: 18,
+    isFlywheel: false,
+    action: "dial-tone",
+    label: "Tone Dial",
+  });
+
+  const tuneKnob = buildKnurledDial({
+    x: 0.73,
+    y: 0.43,
+    radius: 0.128,
+    depth: 0.132,
+    ridgeCount: 24,
+    isFlywheel: true,
+    action: "dial-tune",
+    label: "FM Tuning Wheel",
+  });
+
+  const normToDialAngle = (norm) => 2.35 - norm * 4.7; // 0 -> +135deg (MIN), 1 -> -135deg (MAX)
+  let volKnobAngle = normToDialAngle(radioAudio.volume);
+  let toneKnobAngle = normToDialAngle(radioAudio.tone);
+  let tuneKnobAngle = normToDialAngle(radioAudio.currentStation.needleNorm);
+  let tuneNeedleNorm = radioAudio.currentStation.needleNorm;
+
+  // ---- Top Recessed Transport Deck + 3 Chunky Tactile 3D Keycaps ----
+  const deckTrough = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.055, 0.44), darkMetalMat);
+  deckTrough.position.set(0.02, 1.185, 0.05);
   radioBodyPivot.add(deckTrough);
+
+  // 4 tiny top deck screws
+  [
+    [-0.7, -0.14],
+    [0.74, -0.14],
+    [-0.7, 0.24],
+    [0.74, 0.24],
+  ].forEach(([sx, sz]) => {
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 8), chromeMat);
+    sc.position.set(sx, 1.215, sz);
+    radioBodyPivot.add(sc);
+  });
 
   const playTexIdle = makeKeycapTexture("▶", "#e87a2e", "#fff8ef", "PLAY");
   const playTexActive = makeKeycapTexture("⏸", "#f59e0b", "#181a1f", "PAUSE");
@@ -959,8 +1480,8 @@ export function createUnboxingExperience({
       new THREE.BoxGeometry(width, 0.16, 0.32),
       [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
     );
-    const restY = 1.245;
-    mesh.position.set(x, restY, 0.03);
+    const restY = 1.255;
+    mesh.position.set(x, restY, 0.05);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.radioAction = action;
@@ -997,7 +1518,7 @@ export function createUnboxingExperience({
     }),
     stop: createPhysicalButton({
       x: 0.56,
-      width: 0.30,
+      width: 0.3,
       sideColor: 0x202228,
       topTex: stopTex,
       action: "stop",
@@ -1005,15 +1526,45 @@ export function createUnboxingExperience({
     }),
   };
 
-  // Telescopic chrome antenna (starts retracted inside box, extends smoothly on desk!)
+  // ---- Rear Brushed-Chrome Folding Carry Handle (resting neatly behind keycaps) ----
+  const handleGroup = new THREE.Group();
+  handleGroup.position.set(0, 1.18, -0.31);
+  [-0.74, 0.74].forEach((hx) => {
+    const lug = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.08, 0.075), brushedAlumMat);
+    lug.position.set(hx, 0.035, 0);
+    handleGroup.add(lug);
+  });
+  const handleRail = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.54, 14), chromeMat);
+  handleRail.rotation.z = Math.PI / 2;
+  handleRail.position.set(0, 0.068, -0.055);
+  handleRail.castShadow = true;
+  handleGroup.add(handleRail);
+  [-0.74, 0.74].forEach((hx) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 0.095), chromeMat);
+    arm.position.set(hx, 0.065, -0.025);
+    handleGroup.add(arm);
+  });
+  radioBodyPivot.add(handleGroup);
+
+  // ---- 3-Section Stepped Telescopic Chrome Antenna + Swivel Knuckle ----
+  const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.05, 0.045, 14), brushedAlumMat);
+  antennaBase.position.set(0.85, 1.2, -0.26);
+  radioBodyPivot.add(antennaBase);
+
   const antennaPivot = new THREE.Group();
-  antennaPivot.position.set(0.84, 1.16, -0.24);
-  antennaPivot.rotation.z = -0.24;
-  const antennaRod = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.026, 1.25, 12), chromeMat);
-  antennaRod.position.y = 0.625;
-  antennaPivot.add(antennaRod);
-  const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 14), chromeMat);
-  antennaTip.position.y = 1.26;
+  antennaPivot.position.set(0.85, 1.21, -0.26);
+  antennaPivot.rotation.z = -0.22;
+  const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.46, 12), chromeMat);
+  seg1.position.y = 0.23;
+  antennaPivot.add(seg1);
+  const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.023, 0.44, 12), chromeMat);
+  seg2.position.y = 0.66;
+  antennaPivot.add(seg2);
+  const seg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, 0.42, 12), chromeMat);
+  seg3.position.y = 1.07;
+  antennaPivot.add(seg3);
+  const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), chromeMat);
+  antennaTip.position.y = 1.3;
   antennaPivot.add(antennaTip);
   antennaPivot.scale.set(1, 0.16, 1); // Retracted inside box
   radioBodyPivot.add(antennaPivot);
@@ -1026,7 +1577,7 @@ export function createUnboxingExperience({
   });
 
   // Start the 3D radio nestled inside the left side of the cardboard box
-  radioGroup.scale.setScalar(0.82);
+  radioGroup.scale.setScalar(0.8);
   radioGroup.position.set(-0.98, 0.16, 0.04);
   radioGroup.rotation.set(0, 0.22, 0);
   boxGroup.add(radioGroup);
@@ -1080,13 +1631,13 @@ export function createUnboxingExperience({
   function getCameraForRadioZoom() {
     const rPos = radioGroup.position;
     const rRot = radioGroup.rotation.y;
-    const rScale = radioGroup.scale.x || 0.88;
-    // Offset in the radio's local front/above coordinate frame so dial + top physical buttons fill view
-    const localCam = new THREE.Vector3(0.0, 1.48 * rScale, 2.52 * rScale).applyAxisAngle(
+    const rScale = radioGroup.scale.x || 0.83;
+    // Slightly elevated macro desk angle framing top keycap legends AND every front dial, switch, FM & VU gauge
+    const localCam = new THREE.Vector3(0.0, 1.56 * rScale, 2.74 * rScale).applyAxisAngle(
       new THREE.Vector3(0, 1, 0),
       rRot
     );
-    const localLook = new THREE.Vector3(0.0, 0.68 * rScale, 0.06 * rScale).applyAxisAngle(
+    const localLook = new THREE.Vector3(0.0, 0.64 * rScale, 0.06 * rScale).applyAxisAngle(
       new THREE.Vector3(0, 1, 0),
       rRot
     );
@@ -1125,9 +1676,10 @@ export function createUnboxingExperience({
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.35);
-  let activeDrag = null; // { type: "tape"|"radio"|"magazine", startX, startY, moved, offset }
+  let activeDrag = null; // { type: "tape"|"radio"|"magazine"|"dial-volume"|"dial-tone"|"dial-tune", ... }
   let hoveredKey = null;
-  let hoveredItem = null; // "tape" | "radio" | "magazine" | null
+  let hoveredItem = null;
+  let lastDialTickMs = 0;
 
   function setHint(text) {
     if (!hintEl) return;
@@ -1146,12 +1698,37 @@ export function createUnboxingExperience({
       : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Sound On</span>`;
   }
 
-  function syncRadioVisuals() {
+  function updateControlReadout(overrideText = "") {
+    if (!radioZoomHudEl) return;
+    const ctrlEl = radioZoomHudEl.querySelector("#radio-zoom-control");
+    if (!ctrlEl) return;
+    if (overrideText) {
+      ctrlEl.textContent = overrideText;
+      return;
+    }
+    const volPct = Math.round((radioAudio.isMuted ? 0 : radioAudio.volume) * 100);
+    const toneKhz = (radioAudio.toneHz / 1000).toFixed(1);
+    const bassTxt = radioAudio.bassBoost ? "BASS +7dB" : "BASS FLAT";
+    ctrlEl.textContent = `VOL ${volPct}% · TONE ${toneKhz}kHz · ${bassTxt}`;
+  }
+
+  function syncRadioVisuals(readoutOverride = "") {
     const active = radioAudio.isPlaying && !radioAudio.isMuted;
     // Latch Play/Pause keycap physically down when playing
     radioButtons.play.targetPress = radioAudio.isPlaying ? 0.072 : 0;
     radioButtons.play.topMat.map = radioAudio.isPlaying ? playTexActive : playTexIdle;
     radioButtons.play.topMat.needsUpdate = true;
+
+    // Physical metallic toggle switch angles (UP = -0.48, DOWN = +0.48)
+    powerSwitchAngle = radioAudio.isPlaying ? -0.48 : 0.48;
+    bassSwitchAngle = radioAudio.bassBoost ? -0.48 : 0.48;
+
+    // Physical knurled dial positions
+    volKnobAngle = normToDialAngle(radioAudio.isMuted ? 0 : radioAudio.volume);
+    toneKnobAngle = normToDialAngle(radioAudio.tone);
+    if (!activeDrag || activeDrag.type !== "dial-tune") {
+      tuneNeedleNorm = radioAudio.currentStation.needleNorm;
+    }
 
     updateMuteButton();
 
@@ -1161,6 +1738,7 @@ export function createUnboxingExperience({
       if (stationEl) {
         stationEl.textContent = `${st.freq} · ${st.name}${radioAudio.isPlaying ? (radioAudio.isMuted ? " (Muted)" : " · ON AIR") : " · STANDBY"}`;
       }
+      updateControlReadout(readoutOverride);
     }
 
     return active;
@@ -1195,7 +1773,7 @@ export function createUnboxingExperience({
       radioZoomHudEl.hidden = false;
       syncRadioVisuals();
     }
-    setHint("Click the physical 3D buttons on top of the radio · Click outside to zoom back out");
+    setHint("Drag or click the dials, flip toggle switches, or press top keys · Click outside to zoom out");
     if (onCameraZoomChange) onCameraZoomChange(true);
   }
 
@@ -1238,7 +1816,26 @@ export function createUnboxingExperience({
     }
   }
 
-  // ---- Physical 3D Radio Button Action Handler ----
+  // ---- Physical 3D Radio Button & Toggle Switch Action Handler ----
+  function snapNearestStation(norm) {
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    RADIO_STATIONS.forEach((st, idx) => {
+      const d = Math.abs(st.needleNorm - norm);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = idx;
+      }
+    });
+    radioAudio.setStation(bestIdx, true);
+    if (!radioAudio.isPlaying) {
+      radioAudio.play();
+      radioAudio.setMuted(false);
+    }
+    tuneNeedleNorm = radioAudio.currentStation.needleNorm;
+    syncRadioVisuals();
+  }
+
   function triggerRadioAction(action) {
     const now = performance.now();
     if (action === "play") {
@@ -1251,13 +1848,14 @@ export function createUnboxingExperience({
     } else if (action === "next") {
       radioButtons.next.targetPress = 0.072;
       radioButtons.next.springBackAt = now + 170;
-      tuneKnobAngle += 0.85;
+      tuneKnobAngle -= 1.05;
       radioAudio.playButtonClick(true);
       radioAudio.nextStation();
       if (!radioAudio.isPlaying) {
         radioAudio.play();
         radioAudio.setMuted(false);
       }
+      tuneNeedleNorm = radioAudio.currentStation.needleNorm;
       syncRadioVisuals();
     } else if (action === "stop") {
       radioButtons.stop.targetPress = 0.072;
@@ -1265,15 +1863,42 @@ export function createUnboxingExperience({
       radioAudio.playButtonClick(false);
       radioAudio.stop();
       syncRadioVisuals();
-    } else if (action === "mute") {
-      volKnobAngle += 0.9;
+    } else if (action === "power") {
+      if (radioAudio.isPlaying) {
+        radioAudio.stop();
+        radioAudio.playSwitchFlip(false);
+      } else {
+        radioAudio.play();
+        radioAudio.setMuted(false);
+        radioAudio.playSwitchFlip(true);
+      }
+      syncRadioVisuals();
+    } else if (action === "bass") {
+      const on = radioAudio.toggleBassBoost();
+      radioAudio.playSwitchFlip(on);
+      syncRadioVisuals();
+    } else if (action === "dial-volume") {
+      // Quick click cycles 25% -> 55% -> 80% -> 100%
+      const nextVol = radioAudio.volume < 0.4 ? 0.55 : radioAudio.volume < 0.7 ? 0.8 : radioAudio.volume < 0.95 ? 1.0 : 0.25;
+      radioAudio.setVolume(nextVol);
+      if (!radioAudio.isPlaying) radioAudio.play();
+      radioAudio.playKnobTick();
+      syncRadioVisuals();
+    } else if (action === "dial-tone") {
+      // Quick click steps Warm -> Balanced -> Crisp
+      const nextTone = radioAudio.tone < 0.35 ? 0.55 : radioAudio.tone < 0.78 ? 0.92 : 0.15;
+      radioAudio.setTone(nextTone);
+      radioAudio.playKnobTick();
+      syncRadioVisuals();
+    } else if (action === "dial-tune") {
+      // Quick click snaps flywheel cleanly to next station
+      tuneKnobAngle -= 1.25;
+      radioAudio.nextStation();
       if (!radioAudio.isPlaying) {
         radioAudio.play();
         radioAudio.setMuted(false);
-      } else {
-        radioAudio.toggleMute();
       }
-      radioAudio.playButtonClick(true);
+      tuneNeedleNorm = radioAudio.currentStation.needleNorm;
       syncRadioVisuals();
     }
   }
@@ -1365,7 +1990,7 @@ export function createUnboxingExperience({
   }
 
   // ============================================================================
-  // Pointer Interaction (Raycasting + 3D Dragging + Physical Button Clicks)
+  // Pointer Interaction (Raycasting + 3D Dragging + Physical Dials, Switches & Keys)
   // ============================================================================
 
   function updatePointerNDC(e) {
@@ -1388,7 +2013,13 @@ export function createUnboxingExperience({
   function findHoveredOwner() {
     if (mode === "radio-zoom") {
       const btn = findRadioActionHit();
-      return btn ? { type: "radio-button", action: btn.radioAction, label: btn.radioLabel || btn.radioAction } : null;
+      return btn
+        ? {
+            type: btn.isDial ? "radio-dial" : "radio-button",
+            action: btn.radioAction,
+            label: btn.radioLabel || btn.radioAction,
+          }
+        : null;
     }
     if (mode !== "unbox") return null;
 
@@ -1419,6 +2050,25 @@ export function createUnboxingExperience({
     if (mode === "radio-zoom") {
       const btn = findRadioActionHit();
       if (btn) {
+        if (btn.isDial) {
+          // Support smooth physical rotary dragging OR quick click on all 3 knurled dials
+          e.preventDefault();
+          activeDrag = {
+            type: btn.radioAction,
+            startX: e.clientX,
+            startY: e.clientY,
+            moved: false,
+            startValue:
+              btn.radioAction === "dial-volume"
+                ? radioAudio.volume
+                : btn.radioAction === "dial-tone"
+                  ? radioAudio.tone
+                  : tuneNeedleNorm,
+            startWheelAngle: tuneKnobAngle,
+          };
+          renderer.domElement.style.cursor = "grabbing";
+          return;
+        }
         triggerRadioAction(btn.radioAction);
         return;
       }
@@ -1486,7 +2136,43 @@ export function createUnboxingExperience({
     if (activeDrag) {
       const dx = e.clientX - activeDrag.startX;
       const dy = e.clientY - activeDrag.startY;
-      if (Math.hypot(dx, dy) > 8) activeDrag.moved = true;
+      if (Math.hypot(dx, dy) > 6) activeDrag.moved = true;
+
+      // Physical 3D Rotary Dial Dragging (drag right or up to turn clockwise!)
+      if (activeDrag.type === "dial-volume" || activeDrag.type === "dial-tone" || activeDrag.type === "dial-tune") {
+        const delta = (dx - dy * 0.7) / 160;
+        const nextVal = Math.max(0, Math.min(1, activeDrag.startValue + delta));
+        const now = performance.now();
+
+        if (activeDrag.type === "dial-volume") {
+          radioAudio.setVolume(nextVal);
+          if (!radioAudio.isPlaying && nextVal > 0.05) radioAudio.play();
+          volKnobAngle = normToDialAngle(radioAudio.volume);
+          if (now - lastDialTickMs > 75) {
+            radioAudio.playKnobTick();
+            lastDialTickMs = now;
+          }
+          syncRadioVisuals(`VOLUME · ${Math.round(radioAudio.volume * 100)}%`);
+        } else if (activeDrag.type === "dial-tone") {
+          radioAudio.setTone(nextVal);
+          toneKnobAngle = normToDialAngle(radioAudio.tone);
+          if (now - lastDialTickMs > 75) {
+            radioAudio.playKnobTick();
+            lastDialTickMs = now;
+          }
+          syncRadioVisuals(`TONE · ${(radioAudio.toneHz / 1000).toFixed(1)}kHz`);
+        } else if (activeDrag.type === "dial-tune") {
+          tuneNeedleNorm = nextVal;
+          tuneKnobAngle = activeDrag.startWheelAngle - delta * 6.5;
+          if (now - lastDialTickMs > 120) {
+            radioAudio.playRadioTuneStatic(true);
+            lastDialTickMs = now;
+          }
+          const mhz = (88 + tuneNeedleNorm * 20).toFixed(1);
+          updateControlReadout(`TUNING · ${mhz} FM (release to lock)`);
+        }
+        return;
+      }
 
       if (activeDrag.type === "tape" && phase === "sealed") {
         // Drag right (or down-right) to peel the 3D tape along the cardboard seam
@@ -1523,12 +2209,17 @@ export function createUnboxingExperience({
 
     // Hover feedback
     const hit = findHoveredOwner();
-    hoveredKey = hit && hit.type === "radio-button" ? hit.action : null;
+    hoveredKey = hit && (hit.type === "radio-button" || hit.type === "radio-dial") ? hit.action : null;
     hoveredItem = hit ? hit.type : null;
 
     if (hit) {
-      renderer.domElement.style.cursor =
-        hit.type === "tape" || hit.type === "radio-box" || hit.type === "magazine" ? "grab" : "pointer";
+      if (hit.type === "radio-dial") {
+        renderer.domElement.style.cursor = "ew-resize";
+      } else if (hit.type === "tape" || hit.type === "radio-box" || hit.type === "magazine") {
+        renderer.domElement.style.cursor = "grab";
+      } else {
+        renderer.domElement.style.cursor = "pointer";
+      }
     } else {
       renderer.domElement.style.cursor = mode === "radio-zoom" ? "zoom-out" : "default";
     }
@@ -1539,6 +2230,17 @@ export function createUnboxingExperience({
     const drag = activeDrag;
     activeDrag = null;
     renderer.domElement.style.cursor = "default";
+
+    if (drag.type === "dial-volume" || drag.type === "dial-tone" || drag.type === "dial-tune") {
+      if (!drag.moved) {
+        triggerRadioAction(drag.type);
+      } else if (drag.type === "dial-tune") {
+        snapNearestStation(tuneNeedleNorm);
+      } else {
+        syncRadioVisuals();
+      }
+      return;
+    }
 
     if (drag.type === "tape") {
       if (!drag.moved || tapePeelTarget >= 0.45) {
@@ -1559,6 +2261,35 @@ export function createUnboxingExperience({
     }
   }
 
+  // Mouse wheel turns whichever physical 3D dial you are hovering in radio zoom mode!
+  function onWheel(e) {
+    if (mode !== "radio-zoom") return;
+    updatePointerNDC(e);
+    const hit = findRadioActionHit();
+    if (!hit || !hit.isDial) return;
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.08 : -0.08;
+    if (hit.radioAction === "dial-volume") {
+      radioAudio.setVolume(radioAudio.volume + step);
+      if (!radioAudio.isPlaying && radioAudio.volume > 0.05) radioAudio.play();
+      radioAudio.playKnobTick();
+      syncRadioVisuals();
+    } else if (hit.radioAction === "dial-tone") {
+      radioAudio.setTone(radioAudio.tone + step);
+      radioAudio.playKnobTick();
+      syncRadioVisuals();
+    } else if (hit.radioAction === "dial-tune") {
+      tuneKnobAngle -= step * 10;
+      radioAudio.setStation(radioAudio.stationIndex + (step > 0 ? 1 : -1), true);
+      if (!radioAudio.isPlaying) {
+        radioAudio.play();
+        radioAudio.setMuted(false);
+      }
+      tuneNeedleNorm = radioAudio.currentStation.needleNorm;
+      syncRadioVisuals();
+    }
+  }
+
   function onKeyDown(e) {
     if (e.key === "Escape" && mode === "radio-zoom") {
       exitRadioZoom();
@@ -1566,6 +2297,7 @@ export function createUnboxingExperience({
   }
 
   renderer.domElement.addEventListener("pointerdown", onPointerDown);
+  renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
   window.addEventListener("keydown", onKeyDown);
@@ -1818,30 +2550,41 @@ export function createUnboxingExperience({
       btn.topMat.emissiveIntensity += ((isHov ? 0.22 : 0) - btn.topMat.emissiveIntensity) * Math.min(1, dt * 14);
     });
 
-    // Smooth rotary knob turns
-    volKnob.rotation.z += (volKnobAngle - volKnob.rotation.z) * Math.min(1, dt * 10);
-    tuneKnob.rotation.z += (tuneKnobAngle - tuneKnob.rotation.z) * Math.min(1, dt * 10);
+    // Smooth rotary dial & chrome toggle switch physics
+    volKnob.rotation.z += (volKnobAngle - volKnob.rotation.z) * Math.min(1, dt * 12);
+    toneKnob.rotation.z += (toneKnobAngle - toneKnob.rotation.z) * Math.min(1, dt * 12);
+    tuneKnob.rotation.z += (tuneKnobAngle - tuneKnob.rotation.z) * Math.min(1, dt * 12);
+    powerSwitchPivot.rotation.x += (powerSwitchAngle - powerSwitchPivot.rotation.x) * Math.min(1, dt * 16);
+    bassSwitchPivot.rotation.x += (bassSwitchAngle - bassSwitchPivot.rotation.x) * Math.min(1, dt * 16);
 
-    // Smooth red FM tuning needle sliding along dial scale (exact match to 88..108 MHz ticks)
+    // Smooth red FM tuning needle sliding strictly across left 68% FM rail (88..108 MHz)
     const st = radioAudio.currentStation;
-    const targetNeedleX = 0.0905 + st.needleNorm * 0.659;
-    needleMesh.position.x += (targetNeedleX - needleMesh.position.x) * Math.min(1, dt * 8);
+    const targetNeedleX = 0.09144 + tuneNeedleNorm * 0.463125;
+    needleMesh.position.x += (targetNeedleX - needleMesh.position.x) * Math.min(1, dt * 10);
 
-    // Speaker pulse + warm glowing amber dial + LED when music is playing
+    // Live bouncing physical 3D Analog VU Meter Needle driven by audio beat energy
+    const vuEnergy = radioAudio.getVuLevel();
+    const vuTargetAngle = 0.66 - vuEnergy * 1.18; // +0.66 rad (-20 dB left) -> -0.52 rad (+3 dB red zone)
+    vuNeedleAngle += (vuTargetAngle - vuNeedleAngle) * Math.min(1, dt * 14);
+    vuNeedlePivot.rotation.z = vuNeedleAngle;
+
+    // Speaker pulse + warm glowing amber dual gauge + jewel LED when playing
     const audible = radioAudio.isPlaying && !radioAudio.isMuted;
     if (audible) {
       const beat = Math.abs(Math.sin(t * (Math.PI / (st.bpmMs / 1000))));
-      speakerCone.position.z = 0.418 + beat * 0.016;
-      radioBodyPivot.scale.setScalar(1 + beat * 0.008);
-      dialMat.emissiveIntensity += (0.72 + beat * 0.16 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
+      speakerCone.position.z = 0.422 + beat * 0.015;
+      dustCap.position.z = 0.432 + beat * 0.015;
+      radioBodyPivot.scale.setScalar(1 + beat * 0.006);
+      dialMat.emissiveIntensity += (0.68 + beat * 0.14 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
       ledMat.emissive.setHex(0x4ade80);
-      ledMat.emissiveIntensity += (1.8 - ledMat.emissiveIntensity) * Math.min(1, dt * 10);
+      ledMat.emissiveIntensity += (1.85 - ledMat.emissiveIntensity) * Math.min(1, dt * 10);
     } else {
-      speakerCone.position.z += (0.418 - speakerCone.position.z) * Math.min(1, dt * 10);
+      speakerCone.position.z += (0.422 - speakerCone.position.z) * Math.min(1, dt * 10);
+      dustCap.position.z += (0.432 - dustCap.position.z) * Math.min(1, dt * 10);
       radioBodyPivot.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 10));
-      dialMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.3 : 0.1) - dialMat.emissiveIntensity) * Math.min(1, dt * 8);
+      dialMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.3 : 0.12) - dialMat.emissiveIntensity) * Math.min(1, dt * 8);
       ledMat.emissive.setHex(radioAudio.isPlaying ? 0xf59e0b : 0x4ade80);
-      ledMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.8 : 0.05) - ledMat.emissiveIntensity) * Math.min(1, dt * 8);
+      ledMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.85 : 0.06) - ledMat.emissiveIntensity) * Math.min(1, dt * 8);
     }
 
     // Keep book-mode clickable radio hotspot aligned with the 3D radio's exact screen rect
@@ -1890,6 +2633,7 @@ export function createUnboxingExperience({
     destroy() {
       if (rafId) window.cancelAnimationFrame(rafId);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);

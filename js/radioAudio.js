@@ -2,9 +2,12 @@
  * Cozy Multi-Station Lo-Fi Radio Synth + Procedural 3D Foley Audio (Web Audio API)
  * --------------------------------------------------------------------------------
  * Zero external audio files needed.
- * - 3 distinct cozy stations switchable via the physical 3D Tune/Next button on the radio
- * - Tactile Foley SFX: packing-tape rip, cardboard flaps, wooden/paper desk thump,
- *   mechanical radio push-button clack, and brief FM tuning static burst.
+ * - 3 distinct cozy stations switchable via the physical 3D Tuning dial or Tune keycap
+ * - Live analog-style physical dial controls: Volume (0..1), Tone cutoff (850..4200Hz),
+ *   and Bass Boost low-shelf (+7.5dB)
+ * - Live beat energy readout for driving the physical 3D analog VU meter needle
+ * - Tactile Foley SFX: packing-tape rip, cardboard flaps, desk thump, keycap clack,
+ *   metallic toggle-switch snap, knurled knob detent tick, and FM static burst.
  */
 
 export const RADIO_STATIONS = [
@@ -67,16 +70,26 @@ export class DorpsRadioAudio {
     this.musicGain = null;
     this.sfxGain = null;
     this.radioFilter = null;
+    this.bassFilter = null;
     this.isPlaying = false;
     this.isMuted = false;
+    this.volume = 0.72;      // 0..1 physical Volume dial
+    this.tone = 0.55;        // 0..1 physical Tone dial (850..4200 Hz)
+    this.bassBoost = false;  // physical Bass Boost toggle switch
     this.stationIndex = 0;
     this.stepTimer = null;
     this.noiseNode = null;
     this.step = 0;
+    this._lastPeakTime = 0;
+    this._lastPeakStrength = 0;
   }
 
   get currentStation() {
     return RADIO_STATIONS[this.stationIndex];
+  }
+
+  get toneHz() {
+    return Math.round(850 * Math.pow(4200 / 850, this.tone));
   }
 
   _ensureContext() {
@@ -91,12 +104,18 @@ export class DorpsRadioAudio {
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = this.isMuted ? 0.0001 : 0.65;
 
+      this.bassFilter = this.ctx.createBiquadFilter();
+      this.bassFilter.type = "lowshelf";
+      this.bassFilter.frequency.value = 135;
+      this.bassFilter.gain.value = this.bassBoost ? 7.5 : 0;
+
       this.radioFilter = this.ctx.createBiquadFilter();
       this.radioFilter.type = "lowpass";
-      this.radioFilter.frequency.value = this.currentStation.cutoff;
-      this.radioFilter.Q.value = 0.7;
+      this.radioFilter.frequency.value = this.toneHz;
+      this.radioFilter.Q.value = 0.75;
 
-      this.radioFilter.connect(this.musicGain);
+      this.radioFilter.connect(this.bassFilter);
+      this.bassFilter.connect(this.musicGain);
       this.musicGain.connect(this.ctx.destination);
       this.sfxGain.connect(this.ctx.destination);
     }
@@ -158,11 +177,11 @@ export class DorpsRadioAudio {
     osc.frequency.setValueAtTime(118, startTime);
     osc.frequency.exponentialRampToValueAtTime(42, startTime + 0.14);
 
-    env.gain.setValueAtTime(0.18, startTime);
+    env.gain.setValueAtTime(0.19, startTime);
     env.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.22);
 
     osc.connect(env);
-    env.connect(this.musicGain);
+    env.connect(this.bassFilter);
     osc.start(startTime);
     osc.stop(startTime + 0.24);
   }
@@ -176,22 +195,35 @@ export class DorpsRadioAudio {
 
     if (beatInBar === 0) {
       st.chords[barIdx].forEach((freq, i) => {
-        this._playTone(freq, now + i * 0.032, 2.3, 0.065, st.wave);
+        this._playTone(freq, now + i * 0.032, 2.3, 0.068, st.wave);
       });
-      this._playTone(st.bass[barIdx], now, 2.15, 0.095, "sine");
+      this._playTone(st.bass[barIdx], now, 2.15, 0.098, "sine");
       this._playSoftKick(now);
+      this._lastPeakTime = performance.now();
+      this._lastPeakStrength = 0.95;
     } else if (beatInBar === 2) {
       this._playSoftKick(now);
-    }
-
-    if (beatInBar === 1 || beatInBar === 3) {
+      this._lastPeakTime = performance.now();
+      this._lastPeakStrength = 0.72;
+    } else {
       const note = st.melody[this.step % st.melody.length];
       if (Math.random() > 0.25) {
-        this._playTone(note, now, 0.85, 0.038, "sine");
+        this._playTone(note, now, 0.85, 0.04, "sine");
+        this._lastPeakTime = performance.now();
+        this._lastPeakStrength = 0.52;
       }
     }
 
     this.step++;
+  }
+
+  getVuLevel() {
+    if (!this.isPlaying || this.isMuted || this.volume <= 0.02) return 0;
+    const age = (performance.now() - this._lastPeakTime) / 1000;
+    const decay = Math.exp(-age * 3.8) * this._lastPeakStrength;
+    const floor = 0.26 + Math.sin(performance.now() * 0.007) * 0.06;
+    const bassLift = this.bassBoost ? 0.14 : 0;
+    return Math.min(1, Math.max(0, (floor + decay * 0.65 + bassLift) * (0.35 + this.volume * 0.75)));
   }
 
   _restartTimer() {
@@ -200,9 +232,7 @@ export class DorpsRadioAudio {
       this.stepTimer = null;
     }
     if (!this.isPlaying) return;
-    if (this.radioFilter && this.ctx) {
-      this.radioFilter.frequency.setTargetAtTime(this.currentStation.cutoff, this.ctx.currentTime, 0.08);
-    }
+    this._applyTone();
     this._tick();
     this.stepTimer = window.setInterval(() => this._tick(), this.currentStation.bpmMs);
   }
@@ -239,14 +269,47 @@ export class DorpsRadioAudio {
     return this.isPlaying;
   }
 
-  nextStation() {
-    this.stationIndex = (this.stationIndex + 1) % RADIO_STATIONS.length;
+  setStation(index, playStatic = true) {
+    const wrapped = ((index % RADIO_STATIONS.length) + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+    if (wrapped === this.stationIndex && !playStatic) return this.currentStation;
+    this.stationIndex = wrapped;
     this.step = 0;
-    this.playRadioTuneStatic();
+    if (playStatic) this.playRadioTuneStatic();
     if (this.isPlaying) {
       this._restartTimer();
     }
     return this.currentStation;
+  }
+
+  nextStation() {
+    return this.setStation(this.stationIndex + 1, true);
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val)));
+    if (this.volume > 0.02 && this.isMuted) {
+      this.isMuted = false;
+    }
+    this._applyGain();
+    return this.volume;
+  }
+
+  setTone(val) {
+    this.tone = Math.max(0, Math.min(1, Number(val)));
+    this._applyTone();
+    return this.tone;
+  }
+
+  setBassBoost(enabled) {
+    this.bassBoost = Boolean(enabled);
+    if (this.bassFilter && this.ctx) {
+      this.bassFilter.gain.setTargetAtTime(this.bassBoost ? 7.5 : 0, this.ctx.currentTime, 0.05);
+    }
+    return this.bassBoost;
+  }
+
+  toggleBassBoost() {
+    return this.setBassBoost(!this.bassBoost);
   }
 
   setMuted(muted) {
@@ -259,12 +322,17 @@ export class DorpsRadioAudio {
     return this.setMuted(!this.isMuted);
   }
 
+  _applyTone() {
+    if (!this.radioFilter || !this.ctx) return;
+    this.radioFilter.frequency.setTargetAtTime(this.toneHz, this.ctx.currentTime, 0.05);
+  }
+
   _applyGain() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const musicTarget = this.isPlaying && !this.isMuted ? 0.56 : 0.0001;
+    const musicTarget = this.isPlaying && !this.isMuted ? Math.max(0.0001, this.volume * 0.78) : 0.0001;
     this.musicGain.gain.cancelScheduledValues(now);
-    this.musicGain.gain.setTargetAtTime(musicTarget, now, 0.06);
+    this.musicGain.gain.setTargetAtTime(musicTarget, now, 0.05);
 
     const sfxTarget = this.isMuted ? 0.0001 : 0.65;
     this.sfxGain.gain.cancelScheduledValues(now);
@@ -289,15 +357,47 @@ export class DorpsRadioAudio {
     osc.stop(now + 0.045);
   }
 
-  playRadioTuneStatic() {
+  playSwitchFlip(on = true) {
     if (this.isMuted || !this._ensureContext()) return;
-    const dur = 0.22;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(on ? 2200 : 1650, now);
+    osc.frequency.exponentialRampToValueAtTime(on ? 680 : 420, now + 0.024);
+    env.gain.setValueAtTime(0.16, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+    osc.connect(env);
+    env.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.035);
+  }
+
+  playKnobTick() {
+    if (this.isMuted || !this._ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1750, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.015);
+    env.gain.setValueAtTime(0.085, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+    osc.connect(env);
+    env.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.022);
+  }
+
+  playRadioTuneStatic(short = false) {
+    if (this.isMuted || !this._ensureContext()) return;
+    const dur = short ? 0.09 : 0.22;
     const len = Math.floor(this.ctx.sampleRate * dur);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
       const env = Math.sin((i / len) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * 0.28 * env;
+      data[i] = (Math.random() * 2 - 1) * (short ? 0.18 : 0.28) * env;
     }
     const src = this.ctx.createBufferSource();
     src.buffer = buf;

@@ -558,8 +558,10 @@ body.is-radio-zoomed .cutting-mat {
   left: 20px;
   z-index: 52;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  max-width: calc(100vw - 260px);
   animation: fadeZoomHud 0.28s ease;
 }
 
@@ -593,11 +595,24 @@ body.is-radio-zoomed .cutting-mat {
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #f9d89c;
-  background: rgba(14, 24, 18, 0.72);
+  background: rgba(14, 24, 18, 0.76);
   backdrop-filter: blur(8px);
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(249, 216, 156, 0.24);
+}
+
+.radio-zoom-control {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(235, 245, 238, 0.86);
+  background: rgba(14, 24, 18, 0.68);
+  backdrop-filter: blur(8px);
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 /* Bottom-Left Mute / Unmute Button */
