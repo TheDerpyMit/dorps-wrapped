@@ -1047,14 +1047,14 @@ export const MEMBERS = {
         "date": ""
       },
       {
+        "text": "Kurd turned femboy in biggest plot twist of the year.",
+        "author": "Azu",
+        "date": ""
+      },
+      {
         "text": "stop sending me dick pictures.",
         "author": "solaire.sun (3 reactions)",
         "date": "FEB 13"
-      },
-      {
-        "text": "WHALE HELLO THERE LOL",
-        "author": "solaire.sun (3 reactions)",
-        "date": "AUG 29"
       }
     ],
     "personalNote": {
@@ -1320,9 +1320,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "Don’t twist your shoe laces man",
-        "author": "igrokkk_ (5 reactions)",
-        "date": "AUG 03"
+        "text": "Does the best Dobr impressions, might secretly be Romanian Gypsy",
+        "author": "Azu",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1977,6 +1977,11 @@ export const MEMBERS = {
       {
         "text": "amazing artist, i really hope you make it far with this!",
         "author": "Mit",
+        "date": ""
+      },
+      {
+        "text": "Possibly the best artist in Moldova, used to possibly be Loris' alter ego",
+        "author": "Azu",
         "date": ""
       }
     ],
