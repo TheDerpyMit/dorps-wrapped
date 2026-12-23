@@ -506,19 +506,19 @@ export const MEMBERS = {
     "bookEquivalent": "1.9 copies of The Hobbit",
     "quotes": [
       {
-        "text": "finally i can see rezero",
-        "author": "loris8122 (5 reactions)",
-        "date": "JAN 15"
+        "text": "true fighter pilot",
+        "author": "Niko",
+        "date": ""
       },
       {
-        "text": "suspended for a day",
-        "author": "loris8122 (5 reactions)",
-        "date": "SEP 26"
+        "text": "Loris la Boris",
+        "author": "Andrey",
+        "date": ""
       },
       {
-        "text": "does your village eat stud",
-        "author": "loris8122 (5 reactions)",
-        "date": "DEC 06"
+        "text": "The art was too much to take",
+        "author": "Dobr",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -645,14 +645,14 @@ export const MEMBERS = {
         "date": ""
       },
       {
+        "text": "do not redeem it support",
+        "author": "Loris",
+        "date": ""
+      },
+      {
         "text": "sleep my children it's very late",
         "author": "itsmit (8 reactions)",
         "date": "APR 19"
-      },
-      {
-        "text": "i heard they added scrolling now",
-        "author": "itsmit (8 reactions)",
-        "date": "JUN 20"
       }
     ],
     "personalNote": {
@@ -774,19 +774,19 @@ export const MEMBERS = {
     "bookEquivalent": "95% of The Hobbit",
     "quotes": [
       {
+        "text": "bosnian patriot",
+        "author": "Niko",
+        "date": ""
+      },
+      {
+        "text": "I wasn't fond with stud at first but after sometimes I started warming up to him",
+        "author": "Echo",
+        "date": ""
+      },
+      {
         "text": "survival of the fittest fr",
         "author": "dumpstermister (3 reactions)",
         "date": "JAN 28"
-      },
-      {
-        "text": "anyone on the SMP?",
-        "author": "dumpstermister (3 reactions)",
-        "date": "AUG 04"
-      },
-      {
-        "text": "the drop in quality of the second frame is magnificent",
-        "author": "dumpstermister (2 reactions)",
-        "date": "JAN 23"
       }
     ],
     "personalNote": {
@@ -908,19 +908,19 @@ export const MEMBERS = {
     "bookEquivalent": "1.0 copies of The Hobbit",
     "quotes": [
       {
+        "text": "Peak guy, if i wasnt a guy id kiss him (do NOT take this out of context!!!)",
+        "author": "Stud",
+        "date": ""
+      },
+      {
+        "text": "more caffeine lad more caffeine",
+        "author": "Loris",
+        "date": ""
+      },
+      {
         "text": "sorry cant play today until late",
         "author": "azu2404 (13 reactions)",
         "date": "JUL 21"
-      },
-      {
-        "text": "they should just ban all players",
-        "author": "azu2404 (9 reactions)",
-        "date": "SEP 01"
-      },
-      {
-        "text": "not sure a out the fur suits part but fr",
-        "author": "azu2404 (4 reactions)",
-        "date": "SEP 03"
       }
     ],
     "personalNote": {
@@ -1042,6 +1042,11 @@ export const MEMBERS = {
     "bookEquivalent": "78% of The Hobbit",
     "quotes": [
       {
+        "text": "Fah the Rahhhhhh!",
+        "author": "Andrey",
+        "date": ""
+      },
+      {
         "text": "stop sending me dick pictures.",
         "author": "solaire.sun (3 reactions)",
         "date": "FEB 13"
@@ -1050,11 +1055,6 @@ export const MEMBERS = {
         "text": "WHALE HELLO THERE LOL",
         "author": "solaire.sun (3 reactions)",
         "date": "AUG 29"
-      },
-      {
-        "text": "open a gartic phone channel and post the best arts, there. heh.",
-        "author": "solaire.sun (2 reactions)",
-        "date": "JAN 23"
       }
     ],
     "personalNote": {
@@ -1181,14 +1181,14 @@ export const MEMBERS = {
         "date": ""
       },
       {
+        "text": "Tuff guy, good at IT but i dont think he likes me alot. still, cool guy tho",
+        "author": "Stud",
+        "date": ""
+      },
+      {
         "text": "use help me CHANNEL",
         "author": "dobrhebobr (3 reactions)",
         "date": "OCT 27"
-      },
-      {
-        "text": "big yahu on files 0 times.",
-        "author": "dobrhebobr (2 reactions)",
-        "date": "FEB 11"
       }
     ],
     "personalNote": {
@@ -1310,19 +1310,19 @@ export const MEMBERS = {
     "bookEquivalent": "76% of The Hobbit",
     "quotes": [
       {
+        "text": "smart kiddo",
+        "author": "Niko",
+        "date": ""
+      },
+      {
+        "text": "The spaniard who's fault it is not. because it is all your fault",
+        "author": "Dobr",
+        "date": ""
+      },
+      {
         "text": "Don’t twist your shoe laces man",
         "author": "igrokkk_ (5 reactions)",
         "date": "AUG 03"
-      },
-      {
-        "text": "Working at a fruit logistic means u get to eat free bananas.",
-        "author": "igrokkk_ (4 reactions)",
-        "date": "JUN 03"
-      },
-      {
-        "text": "if sukhois were girls i would crack every single of them",
-        "author": "igrokkk_ (4 reactions)",
-        "date": "NOV 10"
       }
     ],
     "personalNote": {
@@ -1444,6 +1444,11 @@ export const MEMBERS = {
     "bookEquivalent": "85% of The Hobbit",
     "quotes": [
       {
+        "text": "no senator im singaporean",
+        "author": "Loris",
+        "date": ""
+      },
+      {
         "text": "Or be in the same one",
         "author": "spukled (6 reactions)",
         "date": "DEC 03"
@@ -1452,11 +1457,6 @@ export const MEMBERS = {
         "text": "We gotta start fresh a new smp",
         "author": "spukled (5 reactions)",
         "date": "DEC 03"
-      },
-      {
-        "text": "shut up no more talking",
-        "author": "spukled (3 reactions)",
-        "date": "OCT 20"
       }
     ],
     "personalNote": {
@@ -1578,19 +1578,19 @@ export const MEMBERS = {
     "bookEquivalent": "44% of The Hobbit",
     "quotes": [
       {
+        "text": "One people inspire to be",
+        "author": "Dobr",
+        "date": ""
+      },
+      {
+        "text": "really nice and genuine guy",
+        "author": "Mit",
+        "date": ""
+      },
+      {
         "text": "Belgium PLEASE win",
         "author": "coolofr (4 reactions)",
         "date": "JUL 07"
-      },
-      {
-        "text": "When fh6 comes to ps5 ill be cooking",
-        "author": "coolofr (2 reactions)",
-        "date": "MAY 28"
-      },
-      {
-        "text": "Do you have permission to speak here, mate?",
-        "author": "coolofr (2 reactions)",
-        "date": "JUN 17"
       }
     ],
     "personalNote": {
@@ -1711,6 +1711,11 @@ export const MEMBERS = {
     "topReactionCount": 8,
     "bookEquivalent": "22% of The Hobbit",
     "quotes": [
+      {
+        "text": "Best tf2 player in le dorps (alongside me), also peak teammate in any game in general (I.E. Minecract, cold war etc.) (probably like him the most out of these 3)",
+        "author": "Stud",
+        "date": ""
+      },
       {
         "text": "you can upload 20 mb files now",
         "author": "slav_spacecore (5 reactions)",
@@ -1965,9 +1970,14 @@ export const MEMBERS = {
     "bookEquivalent": "13% of The Hobbit",
     "quotes": [
       {
-        "text": "Still waiting on quotes from the rest of Le Dorps for this page.",
-        "author": "Le Dorps Crew",
-        "date": "2026"
+        "text": "Mango da Fango",
+        "author": "Andrey",
+        "date": ""
+      },
+      {
+        "text": "amazing artist, i really hope you make it far with this!",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
