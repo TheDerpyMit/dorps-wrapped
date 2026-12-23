@@ -8,7 +8,7 @@
  * When discordClientId is empty, the site runs seamlessly in Demo / Member-Picker mode.
  */
 
-import { CONFIG, MEMBERS } from "../data/members.js?v=39";
+import { CONFIG } from "../data/members.js?v=40";
 
 const STORAGE_KEY = "dorps_wrapped_26_user";
 
@@ -84,9 +84,9 @@ export function clearDiscordUser() {
   sessionStorage.removeItem(STORAGE_KEY);
 }
 
-export function resolveMemberFromDiscordUser(discordUser) {
-  if (!discordUser) return null;
-  const record = MEMBERS[discordUser.id];
+export function resolveMemberFromDiscordUser(discordUser, membersMap) {
+  if (!discordUser || !membersMap) return null;
+  const record = membersMap[discordUser.id];
   if (!record) return null;
 
   // Prefer bundled local avatar PNGs (no CORS/expiry issues), fall back to Discord CDN

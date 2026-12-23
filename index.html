@@ -86,6 +86,20 @@
         Login with Discord
       </button>
 
+      <form id="gate-password-form" class="gate-password-form" hidden autocomplete="off">
+        <input
+          id="gate-password-input"
+          class="gate-password-input"
+          type="password"
+          placeholder="Enter unlock password"
+          aria-label="Unlock password"
+          spellcheck="false"
+        />
+        <button id="gate-unlock-btn" class="action-btn is-ready" type="submit">
+          Unlock
+        </button>
+      </form>
+
       <p class="gate-status" id="gate-status" hidden></p>
     </div>
   </main>
@@ -145,6 +159,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=39"></script>
+  <script type="module" src="./js/app.js?v=40"></script>
 </body>
 </html>

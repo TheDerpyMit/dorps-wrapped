@@ -6,18 +6,19 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG } from "../data/members.js?v=39";
-import { createCountdown } from "./countdown.js?v=39";
-import { buildPageCanvases } from "./pageCanvases.js?v=39";
-import { DorpsRadioAudio } from "./radioAudio.js?v=39";
-import { createUnboxingExperience } from "./unbox.js?v=39";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=40";
+import { createCountdown } from "./countdown.js?v=40";
+import { buildPageCanvases } from "./pageCanvases.js?v=40";
+import { DorpsRadioAudio } from "./radioAudio.js?v=40";
+import { createUnboxingExperience } from "./unbox.js?v=40";
+import { decryptVault } from "./cryptoVault.js?v=40";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=39";
+} from "./auth.js?v=40";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -42,6 +43,9 @@ const els = {
   cdMins: document.getElementById("cd-mins"),
   cdSecs: document.getElementById("cd-secs"),
   gateActionBtn: document.getElementById("gate-action-btn"),
+  gatePasswordForm: document.getElementById("gate-password-form"),
+  gatePasswordInput: document.getElementById("gate-password-input"),
+  gateUnlockBtn: document.getElementById("gate-unlock-btn"),
   gateStatus: document.getElementById("gate-status"),
 
   noteModal: document.getElementById("note-modal"),
@@ -162,7 +166,11 @@ async function init() {
 
     const [{ LeafThrough }, pages] = await Promise.all([
       import("leafthrough"),
-      buildPageCanvases(member),
+      buildPageCanvases(
+        member,
+        unlockedVault?.SERVER_STATS,
+        unlockedVault?.CUSTOM_EMOJI_URLS
+      ),
     ]);
 
     if (seq !== renderSeq) return;
@@ -266,24 +274,56 @@ async function init() {
   }
 
   function updateGateUI() {
+    els.gateStatus.classList.remove("is-error");
+
     if (!isDiscordConfigured()) {
+      els.gateActionBtn.hidden = false;
       els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "Login with Discord";
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
+      if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
       els.gateStatus.textContent = "Discord login is not configured yet.";
       els.gateStatus.hidden = false;
       return;
     }
 
     if (!isLoggedIn) {
+      els.gateActionBtn.hidden = false;
       els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "Login with Discord";
       els.gateActionBtn.classList.remove("is-ready");
       els.gateActionBtn.classList.add("is-discord");
+      if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
       els.gateStatus.hidden = true;
       return;
     }
+
+    if (!isTimerDone) {
+      els.gateActionBtn.hidden = false;
+      els.gateActionBtn.disabled = true;
+      els.gateActionBtn.textContent = `Logged in as @${discordUser.username}`;
+      els.gateActionBtn.classList.remove("is-ready");
+      els.gateActionBtn.classList.add("is-discord");
+      if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
+      els.gateStatus.textContent = "Unlocks December 25, 2026 at 8:00 PM IST when the timer hits 0.";
+      els.gateStatus.hidden = false;
+      return;
+    }
+
+    if (!unlockedVault) {
+      els.gateActionBtn.hidden = true;
+      if (els.gatePasswordForm) {
+        els.gatePasswordForm.hidden = false;
+        if (els.gatePasswordInput) els.gatePasswordInput.focus();
+      }
+      els.gateStatus.textContent = `Logged in as @${discordUser.username}. Enter the password to unlock.`;
+      els.gateStatus.hidden = false;
+      return;
+    }
+
+    if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
+    els.gateActionBtn.hidden = false;
 
     if (!activeMember) {
       els.gateActionBtn.disabled = false;
@@ -295,21 +335,12 @@ async function init() {
       return;
     }
 
-    if (isTimerDone) {
-      els.gateActionBtn.disabled = false;
-      els.gateActionBtn.textContent = "View your Dorps Wrapped";
-      els.gateActionBtn.classList.remove("is-discord");
-      els.gateActionBtn.classList.add("is-ready");
-      els.gateStatus.textContent = "";
-      els.gateStatus.hidden = true;
-    } else {
-      els.gateActionBtn.disabled = true;
-      els.gateActionBtn.textContent = `Logged in as ${activeMember.nickname || activeMember.name}`;
-      els.gateActionBtn.classList.remove("is-ready");
-      els.gateActionBtn.classList.add("is-discord");
-      els.gateStatus.textContent = "Unlocks December 25, 2026 when the timer hits 0.";
-      els.gateStatus.hidden = false;
-    }
+    els.gateActionBtn.disabled = false;
+    els.gateActionBtn.textContent = "View your Dorps Wrapped";
+    els.gateActionBtn.classList.remove("is-discord");
+    els.gateActionBtn.classList.add("is-ready");
+    els.gateStatus.textContent = "";
+    els.gateStatus.hidden = true;
   }
 
   const countdown = createCountdown({
@@ -330,6 +361,49 @@ async function init() {
     isTimerDone = true;
   }
 
+  if (els.gatePasswordForm) {
+    els.gatePasswordForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isLoggedIn || !isTimerDone) return;
+      const pw = els.gatePasswordInput ? els.gatePasswordInput.value.trim() : "";
+      if (!pw) {
+        els.gateStatus.textContent = "Please enter the unlock password.";
+        els.gateStatus.classList.add("is-error");
+        els.gateStatus.hidden = false;
+        return;
+      }
+
+      if (els.gateUnlockBtn) {
+        els.gateUnlockBtn.disabled = true;
+        els.gateUnlockBtn.textContent = "Unlocking…";
+      }
+      els.gateStatus.classList.remove("is-error");
+      els.gateStatus.textContent = "Decrypting your Dorps Wrapped…";
+      els.gateStatus.hidden = false;
+
+      try {
+        const vault = await decryptVault(ENCRYPTED_DATA, pw);
+        unlockedVault = vault;
+        activeMember = resolveMemberFromDiscordUser(discordUser, vault.MEMBERS);
+        if (els.gatePasswordInput) els.gatePasswordInput.value = "";
+        updateGateUI();
+      } catch {
+        els.gateStatus.textContent = "Incorrect password. Try again.";
+        els.gateStatus.classList.add("is-error");
+        els.gateStatus.hidden = false;
+        if (els.gatePasswordInput) {
+          els.gatePasswordInput.select();
+          els.gatePasswordInput.focus();
+        }
+      } finally {
+        if (els.gateUnlockBtn) {
+          els.gateUnlockBtn.disabled = false;
+          els.gateUnlockBtn.textContent = "Unlock";
+        }
+      }
+    });
+  }
+
   els.gateActionBtn.addEventListener("click", () => {
     if (!isDiscordConfigured()) {
       els.gateStatus.textContent = "Add your Discord App Client ID in data/members.js to enable login.";
@@ -342,13 +416,13 @@ async function init() {
       return;
     }
 
-    if (!activeMember) {
+    if (isTimerDone && unlockedVault && !activeMember) {
       clearDiscordUser();
       startDiscordLogin();
       return;
     }
 
-    if (isTimerDone) {
+    if (isTimerDone && unlockedVault && activeMember) {
       startUnboxingFlow(activeMember);
     }
   });
@@ -356,10 +430,8 @@ async function init() {
   discordUser = await handleOAuthCallbackIfPresent();
   if (discordUser) {
     isLoggedIn = true;
-    activeMember = resolveMemberFromDiscordUser(discordUser);
-  } else {
-    activeMember = null;
   }
+  activeMember = null;
   updateGateUI();
 }
 

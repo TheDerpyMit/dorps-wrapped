@@ -5,8 +5,11 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=39";
-import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=39";
+import { CONFIG } from "../data/members.js?v=40";
+import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=40";
+
+let SERVER_STATS = { leaderboard: [] };
+let CUSTOM_EMOJI_URLS = {};
 
 const W = 1024;
 const H = 1380;
@@ -980,7 +983,9 @@ function renderBackCover(member) {
   return canvas;
 }
 
-export async function buildPageCanvases(member) {
+export async function buildPageCanvases(member, serverStats, customEmojiUrls) {
+  if (serverStats) SERVER_STATS = serverStats;
+  if (customEmojiUrls) CUSTOM_EMOJI_URLS = customEmojiUrls;
   if (document.fonts && typeof document.fonts.load === "function") {
     try {
       await Promise.all([
