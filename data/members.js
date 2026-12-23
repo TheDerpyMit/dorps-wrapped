@@ -918,9 +918,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "sorry cant play today until late",
-        "author": "azu2404 (13 reactions)",
-        "date": "JUL 21"
+        "text": "az has been a goated member, very kind and im glad that i met him.",
+        "author": "Coolo",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1717,14 +1717,14 @@ export const MEMBERS = {
         "date": ""
       },
       {
+        "text": "OG, like 2018-2026, i have countless memories with this man, i appreciate him ALOT.",
+        "author": "Coolo",
+        "date": ""
+      },
+      {
         "text": "you can upload 20 mb files now",
         "author": "slav_spacecore (5 reactions)",
         "date": "AUG 04"
-      },
-      {
-        "text": "Useful information for Island Legends 4",
-        "author": "slav_spacecore (3 reactions)",
-        "date": "JAN 11"
       }
     ],
     "personalNote": {
