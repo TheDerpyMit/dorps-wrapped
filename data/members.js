@@ -1846,9 +1846,9 @@ export const MEMBERS = {
     "bookEquivalent": "15% of The Hobbit",
     "quotes": [
       {
-        "text": "Trigger warning please 🙏",
-        "author": "orangecarter1231 (3 reactions)",
-        "date": "AUG 11"
+        "text": "BUY ME FUCKING CYBERPUNK NOW FUCK YOU",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -2104,9 +2104,14 @@ export const MEMBERS = {
     "bookEquivalent": "8,084 total words",
     "quotes": [
       {
-        "text": "Still waiting on quotes from the rest of Le Dorps for this page.",
-        "author": "Le Dorps Crew",
-        "date": "2026"
+        "text": "you're a very nice guy, maybe racist idk mate.",
+        "author": "Mit",
+        "date": ""
+      },
+      {
+        "text": "Elusive Korean with stark similarities to Obbo",
+        "author": "Azu",
+        "date": ""
       }
     ],
     "personalNote": {
