@@ -6,19 +6,20 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=53";
-import { createCountdown } from "./countdown.js?v=53";
-import { buildPageCanvases } from "./pageCanvases.js?v=53";
-import { DorpsRadioAudio } from "./radioAudio.js?v=53";
-import { createUnboxingExperience } from "./unbox.js?v=53";
-import { decryptVault } from "./cryptoVault.js?v=53";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=54";
+import { createCountdown } from "./countdown.js?v=54";
+import { buildPageCanvases } from "./pageCanvases.js?v=54";
+import { DorpsRadioAudio } from "./radioAudio.js?v=54";
+import { createUnboxingExperience } from "./unbox.js?v=54";
+import { decryptVault } from "./cryptoVault.js?v=54";
+import { initGateShader } from "./gateShader.js?v=54";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=53";
+} from "./auth.js?v=54";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -27,6 +28,7 @@ const els = {
   rulerRight: document.getElementById("ruler-right"),
 
   gateScreen: document.getElementById("gate-screen"),
+  gateShaderCanvas: document.getElementById("gate-shader-canvas"),
   unboxStage: document.getElementById("unbox-stage"),
   radioHitZone: document.getElementById("radio-hit-zone"),
   radioZoomHud: document.getElementById("radio-zoom-hud"),
@@ -100,6 +102,7 @@ function closePersonalNote() {
 async function init() {
   populateCuttingMatRulers();
 
+  let gateShader = initGateShader(els.gateShaderCanvas);
   const radioAudio = new DorpsRadioAudio();
   let activeMember = null;
   let discordUser = null;
@@ -294,6 +297,10 @@ async function init() {
           els.gateScreen.classList.add("is-leaving");
           window.setTimeout(() => {
             els.gateScreen.hidden = true;
+            if (gateShader) {
+              gateShader.destroy();
+              gateShader = null;
+            }
           }, 660);
           hideBookLoader();
           window.setTimeout(() => {
@@ -316,6 +323,12 @@ async function init() {
 
   function updateGateUI() {
     els.gateStatus.classList.remove("is-error");
+
+    // Disable and hide the top-right code unlock icon once the countdown ends
+    if (isTimerDone) {
+      if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
+      if (els.adminKeyModal) els.adminKeyModal.hidden = true;
+    }
 
     if (!isDiscordConfigured()) {
       els.gateActionBtn.hidden = false;
@@ -557,7 +570,7 @@ async function init() {
   }
 
   function openAdminKeyModal() {
-    if (!els.adminKeyModal) return;
+    if (isTimerDone || !els.adminKeyModal) return;
     if (Date.now() < cooldownUntil) {
       els.adminKeyModal.hidden = false;
       applyCooldownUI(els.adminKeyStatus, els.adminKeyInput, els.adminKeySubmit);
@@ -600,6 +613,7 @@ async function init() {
   if (els.adminKeyForm) {
     els.adminKeyForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isTimerDone) return;
       const vault = await tryUnlockWithKey(
         els.adminKeyInput?.value,
         els.adminKeyStatus,
