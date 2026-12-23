@@ -5,14 +5,14 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=18";
+import { CONFIG, SERVER_STATS, CUSTOM_EMOJI_URLS } from "../data/members.js?v=19";
 
 const W = 1024;
 const H = 1380;
 
 const SANS = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
-const HAND = '"Caveat", cursive';
+const HAND = '"Reenie Beanie", cursive';
 
 function fmt(n) {
   return Number(n || 0).toLocaleString("en-US");
@@ -363,8 +363,8 @@ function renderSpread01Right(member) {
   ctx.fillText("my name is", 0, -35);
 
   ctx.fillStyle = "#181a1f";
-  ctx.font = `700 58px ${HAND}`;
-  ctx.fillText(member.shortName, 0, 42);
+  ctx.font = `400 78px ${HAND}`;
+  ctx.fillText(member.shortName, 0, 44, 260);
 
   ctx.fillStyle = "#dc484d";
   roundRect(ctx, -150, 64, 300, 28, [0, 0, 18, 18]);
@@ -1044,6 +1044,17 @@ function renderBackCover() {
 }
 
 export async function buildPageCanvases(member) {
+  if (document.fonts && typeof document.fonts.load === "function") {
+    try {
+      await Promise.all([
+        document.fonts.load('400 78px "Reenie Beanie"'),
+        document.fonts.ready,
+      ]);
+    } catch {
+      // Fallback gracefully if font API fails
+    }
+  }
+
   const [frontCover, spread01Left, spread04Left] = await Promise.all([
     renderFrontCover(member),
     renderSpread01Left(member),

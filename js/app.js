@@ -1,14 +1,16 @@
 /**
- * Dorps Wrapped 26 — Main Application Controller (dmtrbrl/leafthrough + Cutting Mat)
- * ---------------------------------------------------------------------------------
- * - Demo mode removed: everyone logs in with Discord and sees only their own Wrapped.
- * - Admin exception: itsmit (667692667395637250) gets a top-right switcher to view
- *   everyone's Wrapped (even before Dec 31 for previewing).
+ * Dorps Wrapped 26 — Main Application Controller
+ * ----------------------------------------------
+ * - Minimalistic countdown until Dec 25, 2026 + Discord-only auth (Mit admin bypass + switcher)
+ * - Interactive 3D cardboard parcel unboxing -> 3D pocket radio + music + bottom-left mute button
+ * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, MEMBERS, DEFAULT_MEMBER_ID } from "../data/members.js?v=18";
-import { createCountdown } from "./countdown.js?v=18";
-import { buildPageCanvases } from "./pageCanvases.js?v=18";
+import { CONFIG, MEMBERS } from "../data/members.js?v=19";
+import { createCountdown } from "./countdown.js?v=19";
+import { buildPageCanvases } from "./pageCanvases.js?v=19";
+import { DorpsRadioAudio } from "./radioAudio.js?v=19";
+import { createUnboxingExperience } from "./unbox.js?v=19";
 import {
   isDiscordConfigured,
   isAdminUser,
@@ -16,7 +18,7 @@ import {
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=18";
+} from "./auth.js?v=19";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -25,6 +27,10 @@ const els = {
   rulerRight: document.getElementById("ruler-right"),
 
   gateScreen: document.getElementById("gate-screen"),
+  unboxStage: document.getElementById("unbox-stage"),
+  radioDock: document.getElementById("radio-dock"),
+  muteBtn: document.getElementById("mute-btn"),
+
   magazineStage: document.getElementById("magazine-stage"),
   magazineContainer: document.getElementById("magazine-container"),
   hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
@@ -83,16 +89,17 @@ function closePersonalNote() {
 async function init() {
   populateCuttingMatRulers();
 
+  const radioAudio = new DorpsRadioAudio();
   let activeMember = null;
   let discordUser = null;
   let isLoggedIn = false;
   let isAdmin = false;
   let isTimerDone = false;
   let currentMagazine = null;
+  let currentUnbox = null;
   let stageClickBound = false;
   let renderSeq = 0;
 
-  // Note modal close handlers (click outside or Escape)
   els.noteModal.addEventListener("click", (e) => {
     if (e.target === els.noteModal) closePersonalNote();
   });
@@ -122,7 +129,6 @@ async function init() {
     const seq = ++renderSeq;
     activeMember = member;
 
-    // Tear down any previous LeafThrough instance cleanly
     if (currentMagazine && typeof currentMagazine.destroy === "function") {
       try {
         currentMagazine.destroy();
@@ -157,7 +163,7 @@ async function init() {
       buildPageCanvases(member),
     ]);
 
-    if (seq !== renderSeq) return; // Superseded by another switch
+    if (seq !== renderSeq) return;
 
     const lastPageIndex = pages.length - 1;
     function syncNoteLayer(visiblePages) {
@@ -226,16 +232,27 @@ async function init() {
     }
   }
 
-  async function showBookScene(member) {
+  function startUnboxingFlow(member) {
     els.gateScreen.hidden = true;
-    els.magazineStage.hidden = false;
+    els.magazineStage.hidden = true;
 
     if (isAdmin && els.adminSwitcher) {
       populateAdminSwitcher(member.id);
       els.adminSwitcher.hidden = false;
     }
 
-    await mountMemberBook(member);
+    currentUnbox = createUnboxingExperience({
+      stageEl: els.unboxStage,
+      radioDockEl: els.radioDock,
+      muteBtnEl: els.muteBtn,
+      member,
+      radioAudio,
+      onMagazineReady: () => {
+        currentUnbox = null;
+        els.magazineStage.hidden = false;
+        mountMemberBook(member);
+      },
+    });
   }
 
   if (els.adminSelect) {
@@ -243,7 +260,12 @@ async function init() {
       if (!isAdmin) return;
       const next = MEMBERS[e.target.value];
       if (next) {
+        if (currentUnbox) {
+          currentUnbox.skip();
+          currentUnbox = null;
+        }
         closePersonalNote();
+        els.magazineStage.hidden = false;
         mountMemberBook(next);
       }
     });
@@ -286,15 +308,15 @@ async function init() {
       return;
     }
 
-    // Logged in as a valid member — Mit (admin) can open anytime; everyone else waits for Dec 25 timer
     if (isTimerDone || isAdmin) {
       els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "View your Dorps Wrapped";
       els.gateActionBtn.classList.remove("is-discord");
       els.gateActionBtn.classList.add("is-ready");
-      els.gateStatus.textContent = isAdmin && !isTimerDone
-        ? `Logged in as ${activeMember.nickname || activeMember.name} (Admin access).`
-        : "";
+      els.gateStatus.textContent =
+        isAdmin && !isTimerDone
+          ? `Logged in as ${activeMember.nickname || activeMember.name} (Admin access).`
+          : "";
       els.gateStatus.hidden = !els.gateStatus.textContent;
     } else {
       els.gateActionBtn.disabled = true;
@@ -343,11 +365,10 @@ async function init() {
     }
 
     if (isTimerDone || isAdmin) {
-      showBookScene(activeMember);
+      startUnboxingFlow(activeMember);
     }
   });
 
-  // Resolve Discord OAuth callback / saved session
   discordUser = await handleOAuthCallbackIfPresent();
   if (discordUser) {
     isLoggedIn = true;

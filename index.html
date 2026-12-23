@@ -8,8 +8,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23192744'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23e5c576' font-family='sans-serif' font-weight='800' font-size='26'%3E26%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=13" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=19" />
   <script type="importmap">
     {
       "imports": {
@@ -97,6 +97,12 @@
     <button id="admin-logout-btn" class="admin-logout-btn" type="button" title="Log out">Log out</button>
   </div>
 
+  <!-- Interactive 3D Unboxing Parcel Stage -->
+  <section class="unbox-stage" id="unbox-stage" hidden></section>
+
+  <!-- Docked 3D Desk Radio (placed on top-left of cutting mat once unboxed) -->
+  <aside class="radio-dock" id="radio-dock" hidden aria-label="Desk radio player"></aside>
+
   <!-- LeafThrough 3D Magazine Stage -->
   <section class="magazine-stage" id="magazine-stage" hidden>
     <!-- Small burnt-edge handwritten note physically behind the right half of the 3D book;
@@ -113,6 +119,11 @@
     <div id="magazine-container" class="magazine-container"></div>
   </section>
 
+  <!-- Bottom-left Mute / Unmute Audio Control -->
+  <button class="mute-btn" id="mute-btn" type="button" hidden aria-label="Mute radio music">
+    <span>Muted</span>
+  </button>
+
   <!-- Minimal bottom-right domain watermark only -->
   <footer class="corner-footer">
     <span>wrapped.itsmit.site</span>
@@ -125,6 +136,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=18"></script>
+  <script type="module" src="./js/app.js?v=19"></script>
 </body>
 </html>
