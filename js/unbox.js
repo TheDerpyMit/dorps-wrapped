@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=45";
-import { RADIO_STATIONS } from "./radioAudio.js?v=45";
-import { drawMemberFrontCover } from "./coverArt.js?v=45";
+import { CONFIG } from "../data/members.js?v=46";
+import { RADIO_STATIONS } from "./radioAudio.js?v=46";
+import { drawMemberFrontCover } from "./coverArt.js?v=46";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -1666,8 +1666,10 @@ export function createUnboxingExperience({
   let radioArc = null;
   let magArc = null;
   let magLandedAt = 0;
-  let boxDropY = 1.5;
+  let boxDropY = 4.6;
   let boxDropVel = 0;
+  let boxThrowT = 0;
+  let boxThrowThudPlayed = false;
   let boxDiscardT = 0;
 
   // Pointer & drag tracking
