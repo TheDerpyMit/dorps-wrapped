@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=21" />
+  <link rel="stylesheet" href="./css/styles.css?v=22" />
   <script type="importmap">
     {
       "imports": {
@@ -111,11 +111,9 @@
     <span class="radio-hit-tip">Click to zoom in</span>
   </button>
 
-  <!-- Minimal top-left HUD shown only when camera is zoomed in on the 3D radio -->
+  <!-- Minimal top-left back button shown only when camera is zoomed in on the 3D radio -->
   <div class="radio-zoom-hud" id="radio-zoom-hud" hidden>
     <button class="radio-zoom-back-btn" id="radio-zoom-back-btn" type="button">← Back to table</button>
-    <span class="radio-zoom-station" id="radio-zoom-station">94.2 FM · DORPS LO-FI</span>
-    <span class="radio-zoom-control" id="radio-zoom-control">VOL 72% · TONE 2.1kHz · BASS FLAT</span>
   </div>
 
   <!-- LeafThrough 3D Magazine Stage -->
@@ -134,10 +132,8 @@
     <div id="magazine-container" class="magazine-container"></div>
   </section>
 
-  <!-- Bottom-left Mute / Unmute Audio Control -->
-  <button class="mute-btn" id="mute-btn" type="button" hidden aria-label="Mute radio music">
-    <span>Muted</span>
-  </button>
+  <!-- Bottom-left simple icon-only Mute / Unmute control -->
+  <button class="mute-btn" id="mute-btn" type="button" hidden aria-label="Mute audio"></button>
 
   <!-- Minimal bottom-right domain watermark only -->
   <footer class="corner-footer">
@@ -151,6 +147,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=21"></script>
+  <script type="module" src="./js/app.js?v=22"></script>
 </body>
 </html>

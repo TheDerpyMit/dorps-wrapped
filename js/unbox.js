@@ -16,8 +16,8 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=21";
-import { RADIO_STATIONS } from "./radioAudio.js?v=21";
+import { CONFIG } from "../data/members.js?v=22";
+import { RADIO_STATIONS } from "./radioAudio.js?v=22";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -695,7 +695,7 @@ export function createUnboxingExperience({
 
   stageEl.innerHTML = `
     <div class="desk-3d-wrap" id="desk-3d-wrap"></div>
-    <div class="unbox-hint-pill" id="unbox-hint">Drag or click the 3D packing tape to peel it open</div>
+    <div class="unbox-hint-pill" id="unbox-hint">Grab and pull the packing tape all the way across to peel it off</div>
   `;
   stageEl.hidden = false;
   stageEl.dataset.mode = "unbox";
@@ -719,19 +719,25 @@ export function createUnboxingExperience({
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 60);
-  const camPosCurrent = new THREE.Vector3(0, 8.6, 6.2);
-  const camLookCurrent = new THREE.Vector3(0, 0.5, 0.15);
-  const camPosTarget = new THREE.Vector3(0, 7.55, 5.25);
-  const camLookTarget = new THREE.Vector3(0, 0.45, 0.1);
+  // Grounded high-angle overhead desk camera (~10 deg parallax) so objects sit flat on the cutting mat
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 60);
+  const DESK_CAM_POS = new THREE.Vector3(0, 10.6, 2.05);
+  const DESK_CAM_LOOK = new THREE.Vector3(0, 0.25, 0.02);
+  const OPEN_CAM_POS = new THREE.Vector3(0, 10.35, 2.35);
+  const OPEN_CAM_LOOK = new THREE.Vector3(-0.15, 0.28, 0.02);
+
+  const camPosCurrent = new THREE.Vector3(0, 11.4, 2.4);
+  const camLookCurrent = DESK_CAM_LOOK.clone();
+  const camPosTarget = DESK_CAM_POS.clone();
+  const camLookTarget = DESK_CAM_LOOK.clone();
   camera.position.copy(camPosCurrent);
   camera.lookAt(camLookCurrent);
 
-  // ---- Studio Desk Lighting + Contact Shadows ----
-  scene.add(new THREE.HemisphereLight(0xfff7ea, 0x1e3828, 1.3));
+  // ---- Studio Desk Lighting + Grounded Contact Shadows ----
+  scene.add(new THREE.HemisphereLight(0xfff7ea, 0x162d1f, 1.25));
 
-  const sunLight = new THREE.DirectionalLight(0xffeed6, 2.25);
-  sunLight.position.set(-5.5, 11.5, 6.5);
+  const sunLight = new THREE.DirectionalLight(0xffeed6, 2.3);
+  sunLight.position.set(-4.6, 11.8, 4.4);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 2;
@@ -741,22 +747,50 @@ export function createUnboxingExperience({
   sunLight.shadow.camera.top = 7;
   sunLight.shadow.camera.bottom = -7;
   sunLight.shadow.bias = -0.0005;
-  sunLight.shadow.radius = 3.5;
+  sunLight.shadow.radius = 3.2;
   scene.add(sunLight);
 
-  const rimLight = new THREE.DirectionalLight(0xbbe0ff, 0.65);
-  rimLight.position.set(6, 4.5, -5);
+  const rimLight = new THREE.DirectionalLight(0xbbe0ff, 0.6);
+  rimLight.position.set(5.5, 5.0, -4.5);
   scene.add(rimLight);
 
   // Transparent shadow-catching table floor at y = 0 (sits right on the cutting mat)
   const tableFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(36, 36),
-    new THREE.ShadowMaterial({ opacity: 0.34 })
+    new THREE.ShadowMaterial({ opacity: 0.42 })
   );
   tableFloor.rotation.x = -Math.PI / 2;
   tableFloor.position.y = 0;
   tableFloor.receiveShadow = true;
   scene.add(tableFloor);
+
+  // Soft ambient-occlusion contact shadow helper so every 3D object feels physically seated on the mat
+  function makeContactShadow(w, d, opacity = 0.46) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    const cx = 128;
+    const cy = 128;
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.filter = "blur(18px)";
+    ctx.fillStyle = `rgba(4, 14, 8, ${opacity})`;
+    ctx.fillRect(36, 36, 184, 184);
+    ctx.filter = "blur(6px)";
+    ctx.fillStyle = `rgba(2, 10, 5, ${Math.min(0.7, opacity + 0.16)})`;
+    ctx.fillRect(52, 52, 152, 152);
+
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 0.006;
+    return mesh;
+  }
 
   // ---- Subtle 3D Cutting-Mat Landing Zones (shown while dragging/unboxing) ----
   function makeLandingGuide(w, d, labelText) {
@@ -795,7 +829,7 @@ export function createUnboxingExperience({
     return group;
   }
 
-  const radioLandingGuide = makeLandingGuide(2.15, 1.35, "PLACE RADIO");
+  const radioLandingGuide = makeLandingGuide(2.25, 1.35, "PLACE RADIO");
   scene.add(radioLandingGuide);
 
   const magLandingGuide = makeLandingGuide(2.65, 3.55, "PLACE MAGAZINE");
@@ -806,10 +840,10 @@ export function createUnboxingExperience({
   // 1. REAL 3D CARDBOARD PARCEL BOX + 4 HINGED FLAPS + 3D VERTEX-PEELING TAPE
   // ============================================================================
 
-  const BW = 4.3;
-  const BH = 1.62;
-  const BD = 3.05;
-  const WT = 0.085;
+  const BW = 4.35;
+  const BH = 1.85;
+  const BD = 3.1;
+  const WT = 0.105;
 
   const kraftOuterTex = makeCardboardTexture("#c89d6b", "#ab7d4c", false);
   const kraftInnerTex = makeCardboardTexture("#9c7246", "#7d5832", false);
@@ -830,8 +864,11 @@ export function createUnboxingExperience({
   });
 
   const boxGroup = new THREE.Group();
-  boxGroup.position.set(0, 2.2, 0.05); // Drops gently onto y = 0 at start
+  boxGroup.position.set(0, 1.5, 0.04); // Drops flat onto y = 0 at start
   scene.add(boxGroup);
+
+  const boxContactShadow = makeContactShadow(BW + 1.0, BD + 1.0, 0.5);
+  boxGroup.add(boxContactShadow);
 
   const addBoxWall = (w, h, d, x, y, z, mats) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
@@ -842,7 +879,7 @@ export function createUnboxingExperience({
     return m;
   };
 
-  // Bottom slab & 4 outer/inner walls
+  // Bottom slab & 4 thick corrugated outer/inner walls
   addBoxWall(BW, WT, BD, 0, WT / 2, 0, [edgeMat, edgeMat, innerMat, outerMat, edgeMat, edgeMat]);
   addBoxWall(WT, BH, BD, -BW / 2 + WT / 2, BH / 2, 0, [innerMat, outerMat, edgeMat, edgeMat, outerMat, outerMat]);
   addBoxWall(WT, BH, BD, +BW / 2 - WT / 2, BH / 2, 0, [outerMat, innerMat, edgeMat, edgeMat, outerMat, outerMat]);
@@ -950,18 +987,17 @@ export function createUnboxingExperience({
   tapeHitBox.userData.interact = "tape";
   boxGroup.add(tapeHitBox);
 
-  function updateTapeVertices(peelProgress, hoverLift = 0) {
+  function updateTapeVertices(peelProgress, hoverLift = 0, pullZ = 0) {
     const pos = tapeGeo.attributes.position;
-    const peelS = peelProgress * (TAPE_LEN - 0.1);
+    const peelS = peelProgress * (TAPE_LEN - 0.08);
     const topY = BH + 0.064;
     const leftX = -BW / 2 - 0.018;
     const rightX = BW / 2 + 0.018;
 
-    // Position of the peel crease point along the box path
     const getPathPoint = (s) => {
       if (s < TAPE_SIDE) {
         const down = TAPE_SIDE - s;
-        const tabLift = s < 0.18 ? (1 - s / 0.18) * (0.08 + hoverLift * 0.14) : 0;
+        const tabLift = s < 0.22 ? (1 - s / 0.22) * (0.09 + hoverLift * 0.16) : 0;
         return { x: leftX - tabLift, y: topY - down + tabLift * 0.35 };
       }
       if (s <= TAPE_SIDE + BW) {
@@ -972,7 +1008,7 @@ export function createUnboxingExperience({
     };
 
     const hinge = getPathPoint(peelS);
-    const curlR = 0.24;
+    const curlR = 0.22;
 
     for (let iz = 0; iz <= TAPE_SEGS_Z; iz++) {
       const z = (iz / TAPE_SEGS_Z - 0.5) * TAPE_W;
@@ -984,13 +1020,13 @@ export function createUnboxingExperience({
           const pt = getPathPoint(s);
           pos.setXYZ(idx, pt.x, pt.y, z);
         } else {
-          // Real 3D cylindrical spiral curl peeling backward off the cardboard!
+          // Physical sticky-tape spiral curl + elastic hand pull along Z
           const d = peelS - s;
           const a = d / curlR;
-          const lift = Math.min(d * 0.42, 1.35);
-          const cx = hinge.x + d * 0.08 - curlR * Math.sin(a) * Math.exp(-d * 0.18);
-          const cy = hinge.y + lift + curlR * (1 - Math.cos(a)) * 0.72;
-          const cz = z + Math.sin(a * 0.5) * 0.04;
+          const lift = Math.min(d * 0.48, 1.55);
+          const cx = hinge.x + d * 0.1 - curlR * Math.sin(a) * Math.exp(-d * 0.22);
+          const cy = hinge.y + lift + curlR * (1 - Math.cos(a)) * 0.68;
+          const cz = z + pullZ * Math.min(1, d * 0.65) + Math.sin(a * 0.6) * 0.035;
           pos.setXYZ(idx, cx, cy, cz);
         }
       }
@@ -998,7 +1034,7 @@ export function createUnboxingExperience({
     pos.needsUpdate = true;
     tapeGeo.computeVertexNormals();
   }
-  updateTapeVertices(0, 0);
+  updateTapeVertices(0, 0, 0);
 
   // ============================================================================
   // 2. HIGH-DETAIL 3D VINTAGE HI-FI RADIO (MODEL DW-26) WITH PHYSICAL DIALS & CONTROLS
@@ -1576,10 +1612,15 @@ export function createUnboxingExperience({
     }
   });
 
-  // Start the 3D radio nestled inside the left side of the cardboard box
+  // Contact AO shadow directly underneath radio's rubber feet
+  const radioContactShadow = makeContactShadow(2.45, 1.35, 0.52);
+  radioContactShadow.visible = false; // Enabled once placed on the cutting mat
+  radioGroup.add(radioContactShadow);
+
+  // Start the 3D radio nestled flat inside the left side of the cardboard box
   radioGroup.scale.setScalar(0.8);
   radioGroup.position.set(-0.98, 0.16, 0.04);
-  radioGroup.rotation.set(0, 0.22, 0);
+  radioGroup.rotation.set(0, 0.08, 0);
   boxGroup.add(radioGroup);
 
   // ============================================================================
@@ -1595,20 +1636,24 @@ export function createUnboxingExperience({
   const magBackMat = new THREE.MeshStandardMaterial({ color: 0x192744, roughness: 0.5, metalness: 0.06 });
   const magPagesMat = new THREE.MeshStandardMaterial({ map: pageEdgeTex, roughness: 0.85, metalness: 0.0 });
 
-  // Flat-lying 3D magazine mesh (width = 1.62, thickness = 0.14, height/depth = 2.18 -> exact 1024/1380 aspect!)
+  // Flat-lying 3D magazine mesh with real thickness (1.62 x 0.18 x 2.18 -> exact 1024/1380 aspect!)
   const magMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.62, 0.14, 2.18),
+    new THREE.BoxGeometry(1.62, 0.18, 2.18),
     [magPagesMat, magSpineMat, magCoverMat, magBackMat, magPagesMat, magPagesMat]
   );
-  magMesh.position.y = 0.07;
+  magMesh.position.y = 0.09;
   magMesh.castShadow = true;
   magMesh.receiveShadow = true;
   magMesh.userData.owner = "magazine";
   magGroup.add(magMesh);
 
+  const magContactShadow = makeContactShadow(2.1, 2.65, 0.44);
+  magContactShadow.visible = false;
+  magGroup.add(magContactShadow);
+
   // Start magazine flat inside the right half of the cardboard box
   magGroup.position.set(1.04, 0.18, 0.04);
-  magGroup.rotation.set(0, -0.06, 0);
+  magGroup.rotation.set(0, -0.04, 0);
   boxGroup.add(magGroup);
 
   // ============================================================================
@@ -1617,23 +1662,23 @@ export function createUnboxingExperience({
 
   function getRadioDeskPlacement() {
     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
-    // Keep resting radio comfortably in the left cutting-mat margin clear of open LeafThrough book
-    const z = -1.08;
-    const estHalfW = 3.35 * aspect;
-    const x = -Math.min(5.2, Math.max(3.25, estHalfW * 0.81));
+    // Sit flat and squarely on the left cutting-mat margin clear of the open LeafThrough book
+    const z = -0.95;
+    const estHalfW = 3.55 * aspect;
+    const x = -Math.min(5.25, Math.max(3.35, estHalfW * 0.78));
     return {
       pos: new THREE.Vector3(x, 0, z),
-      rotY: 0.42,
-      scale: aspect < 1.25 ? 0.72 : 0.83,
+      rotY: 0.12,
+      scale: aspect < 1.25 ? 0.74 : 0.86,
     };
   }
 
   function getCameraForRadioZoom() {
     const rPos = radioGroup.position;
     const rRot = radioGroup.rotation.y;
-    const rScale = radioGroup.scale.x || 0.83;
-    // Slightly elevated macro desk angle framing top keycap legends AND every front dial, switch, FM & VU gauge
-    const localCam = new THREE.Vector3(0.0, 1.56 * rScale, 2.74 * rScale).applyAxisAngle(
+    const rScale = radioGroup.scale.x || 0.86;
+    // Macro eye-level front close-up framing top keycaps AND every front dial, switch, FM & VU gauge
+    const localCam = new THREE.Vector3(0.0, 1.48 * rScale, 2.7 * rScale).applyAxisAngle(
       new THREE.Vector3(0, 1, 0),
       rRot
     );
@@ -1659,6 +1704,7 @@ export function createUnboxingExperience({
 
   let tapePeel = 0;
   let tapePeelTarget = 0;
+  let tapePullZ = 0;
   let tapeDetached = false;
   let tapeFlyVel = new THREE.Vector3();
   let flapsOpenProgress = 0;
@@ -1668,7 +1714,7 @@ export function createUnboxingExperience({
   let radioArc = null;
   let magArc = null;
   let magLandedAt = 0;
-  let boxDropY = 2.2;
+  let boxDropY = 1.5;
   let boxDropVel = 0;
   let boxDiscardT = 0;
 
@@ -1676,6 +1722,7 @@ export function createUnboxingExperience({
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.35);
+  const tapePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BH + 0.064));
   let activeDrag = null; // { type: "tape"|"radio"|"magazine"|"dial-volume"|"dial-tone"|"dial-tune", ... }
   let hoveredKey = null;
   let hoveredItem = null;
@@ -1692,27 +1739,14 @@ export function createUnboxingExperience({
     muteBtnEl.hidden = false;
     const muted = radioAudio.isMuted || !radioAudio.isPlaying;
     muteBtnEl.dataset.muted = muted ? "true" : "false";
-    muteBtnEl.setAttribute("aria-label", muted ? "Unmute radio music" : "Mute radio music");
+    muteBtnEl.setAttribute("aria-label", muted ? "Unmute audio" : "Mute audio");
+    muteBtnEl.title = muted ? "Unmute" : "Mute";
     muteBtnEl.innerHTML = muted
-      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg><span>Muted</span>`
-      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Sound On</span>`;
+      ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`
+      : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
   }
 
-  function updateControlReadout(overrideText = "") {
-    if (!radioZoomHudEl) return;
-    const ctrlEl = radioZoomHudEl.querySelector("#radio-zoom-control");
-    if (!ctrlEl) return;
-    if (overrideText) {
-      ctrlEl.textContent = overrideText;
-      return;
-    }
-    const volPct = Math.round((radioAudio.isMuted ? 0 : radioAudio.volume) * 100);
-    const toneKhz = (radioAudio.toneHz / 1000).toFixed(1);
-    const bassTxt = radioAudio.bassBoost ? "BASS +7dB" : "BASS FLAT";
-    ctrlEl.textContent = `VOL ${volPct}% · TONE ${toneKhz}kHz · ${bassTxt}`;
-  }
-
-  function syncRadioVisuals(readoutOverride = "") {
+  function syncRadioVisuals() {
     const active = radioAudio.isPlaying && !radioAudio.isMuted;
     // Latch Play/Pause keycap physically down when playing
     radioButtons.play.targetPress = radioAudio.isPlaying ? 0.072 : 0;
@@ -1731,16 +1765,6 @@ export function createUnboxingExperience({
     }
 
     updateMuteButton();
-
-    if (radioZoomHudEl) {
-      const st = radioAudio.currentStation;
-      const stationEl = radioZoomHudEl.querySelector("#radio-zoom-station");
-      if (stationEl) {
-        stationEl.textContent = `${st.freq} · ${st.name}${radioAudio.isPlaying ? (radioAudio.isMuted ? " (Muted)" : " · ON AIR") : " · STANDBY"}`;
-      }
-      updateControlReadout(readoutOverride);
-    }
-
     return active;
   }
 
@@ -1783,13 +1807,13 @@ export function createUnboxingExperience({
     stageEl.dataset.mode = mode;
 
     if (mode === "book") {
-      camPosTarget.set(0, 7.55, 5.25);
-      camLookTarget.set(0, 0.35, 0.12);
+      camPosTarget.copy(DESK_CAM_POS);
+      camLookTarget.copy(DESK_CAM_LOOK);
       setHint("");
       if (radioHitEl) radioHitEl.hidden = false;
     } else {
-      camPosTarget.set(0, 8.15, 4.1);
-      camLookTarget.set(-0.2, 0.45, 0.05);
+      camPosTarget.copy(OPEN_CAM_POS);
+      camLookTarget.copy(OPEN_CAM_LOOK);
       setHint(
         radioAudio.isPlaying
           ? "Now drag or click your magazine to place it down on the table"
@@ -1914,17 +1938,18 @@ export function createUnboxingExperience({
     if (phase !== "sealed") return;
     phase = "opening";
     tapePeelTarget = 1.05;
+    tapePullZ = 0;
     radioAudio.playTapeRip();
 
     window.setTimeout(() => {
       tapeDetached = true;
-      tapeFlyVel.set(3.2, 2.6, -1.1);
+      tapeFlyVel.set(3.2, 2.4, -1.0);
       radioAudio.playCardboardOpen();
       phase = "open";
-      camPosTarget.set(0, 8.15, 4.1);
-      camLookTarget.set(-0.2, 0.45, 0.05);
+      camPosTarget.copy(OPEN_CAM_POS);
+      camLookTarget.copy(OPEN_CAM_LOOK);
       setHint("Drag or click the 3D radio to place it on the left side of the table");
-    }, 340);
+    }, 240);
   }
 
   // ---- Place 3D Radio Physically onto Left Side of Table ----
@@ -1979,12 +2004,12 @@ export function createUnboxingExperience({
       t: 0,
       dur: 0.78,
       startPos: magGroup.position.clone(),
-      endPos: new THREE.Vector3(0, 0.02, 0.12),
+      endPos: new THREE.Vector3(0, 0.01, 0.08),
       startRotY: magGroup.rotation.y,
       endRotY: 0,
       startScale: magGroup.scale.x,
       endScale: targetScale,
-      peakY: Math.max(magGroup.position.y + 0.6, 2.65),
+      peakY: Math.max(magGroup.position.y + 0.6, 2.55),
     };
     setHint("Placing magazine on the table...");
   }
@@ -2085,7 +2110,19 @@ export function createUnboxingExperience({
 
     if (hit.type === "tape" && phase === "sealed") {
       e.preventDefault();
-      activeDrag = { type: "tape", startX: e.clientX, startY: e.clientY, moved: false };
+      const hitPt = new THREE.Vector3();
+      raycaster.ray.intersectPlane(tapePlane, hitPt);
+      activeDrag = {
+        type: "tape",
+        startX: e.clientX,
+        startY: e.clientY,
+        startWorldX: hitPt.x,
+        startWorldZ: hitPt.z,
+        startPeel: tapePeelTarget,
+        lastPeel: tapePeelTarget,
+        lastSfxMs: 0,
+        moved: false,
+      };
       renderer.domElement.style.cursor = "grabbing";
       return;
     }
@@ -2152,7 +2189,7 @@ export function createUnboxingExperience({
             radioAudio.playKnobTick();
             lastDialTickMs = now;
           }
-          syncRadioVisuals(`VOLUME · ${Math.round(radioAudio.volume * 100)}%`);
+          syncRadioVisuals();
         } else if (activeDrag.type === "dial-tone") {
           radioAudio.setTone(nextVal);
           toneKnobAngle = normToDialAngle(radioAudio.tone);
@@ -2160,7 +2197,7 @@ export function createUnboxingExperience({
             radioAudio.playKnobTick();
             lastDialTickMs = now;
           }
-          syncRadioVisuals(`TONE · ${(radioAudio.toneHz / 1000).toFixed(1)}kHz`);
+          syncRadioVisuals();
         } else if (activeDrag.type === "dial-tune") {
           tuneNeedleNorm = nextVal;
           tuneKnobAngle = activeDrag.startWheelAngle - delta * 6.5;
@@ -2168,20 +2205,35 @@ export function createUnboxingExperience({
             radioAudio.playRadioTuneStatic(true);
             lastDialTickMs = now;
           }
-          const mhz = (88 + tuneNeedleNorm * 20).toFixed(1);
-          updateControlReadout(`TUNING · ${mhz} FM (release to lock)`);
         }
         return;
       }
 
       if (activeDrag.type === "tape" && phase === "sealed") {
-        // Drag right (or down-right) to peel the 3D tape along the cardboard seam
-        const prog = Math.max(0, Math.min(1, (dx + dy * 0.45) / 260));
-        tapePeelTarget = prog;
-        if (prog >= 0.62) {
-          activeDrag = null;
-          renderer.domElement.style.cursor = "default";
-          finishTapeAndOpenBox();
+        // True manual 1:1 physical peeling tracked directly to the user's cursor across the 3D seam
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(tapePlane, hitPt)) {
+          const deltaWorldX = hitPt.x - activeDrag.startWorldX;
+          const nextPeel = Math.max(0, Math.min(1, activeDrag.startPeel + deltaWorldX / (BW + 0.15)));
+          const deltaPeel = nextPeel - activeDrag.lastPeel;
+          tapePeelTarget = nextPeel;
+          tapePullZ = THREE.MathUtils.clamp((hitPt.z - activeDrag.startWorldZ) * 0.45, -0.42, 0.42);
+
+          // Real-time sticky tape crackle proportional to actual manual peel speed
+          const now = performance.now();
+          if (deltaPeel > 0.012 && now - activeDrag.lastSfxMs > 48) {
+            radioAudio.playTapePeelStep(Math.min(1, deltaPeel * 14));
+            activeDrag.lastSfxMs = now;
+            activeDrag.lastPeel = nextPeel;
+          } else if (deltaPeel < -0.02) {
+            activeDrag.lastPeel = nextPeel;
+          }
+
+          if (tapePeelTarget >= 0.94) {
+            activeDrag = null;
+            renderer.domElement.style.cursor = "default";
+            finishTapeAndOpenBox();
+          }
         }
         return;
       }
@@ -2243,8 +2295,12 @@ export function createUnboxingExperience({
     }
 
     if (drag.type === "tape") {
-      if (!drag.moved || tapePeelTarget >= 0.45) {
+      tapePullZ = 0;
+      if (tapePeelTarget >= 0.92) {
         finishTapeAndOpenBox();
+      } else if (tapePeelTarget > 0.08) {
+        // Stays peeled partway (slight elastic settle-back) so the user keeps full manual control!
+        tapePeelTarget = Math.max(0.08, tapePeelTarget - 0.04);
       } else {
         tapePeelTarget = 0;
       }
@@ -2398,9 +2454,9 @@ export function createUnboxingExperience({
 
     // 3. 3D Tape peeling & flying away
     if (!tapeDetached) {
-      tapePeel += (tapePeelTarget - tapePeel) * Math.min(1, dt * 12);
+      tapePeel += (tapePeelTarget - tapePeel) * Math.min(1, dt * 18);
       const lift = hoveredItem === "tape" ? 1 : 0;
-      updateTapeVertices(tapePeel, lift);
+      updateTapeVertices(tapePeel, lift, tapePullZ);
     } else if (tapeMesh.visible) {
       tapeFlyVel.y -= 11 * dt;
       tapeMesh.position.addScaledVector(tapeFlyVel, dt);
@@ -2471,6 +2527,7 @@ export function createUnboxingExperience({
         radioGroup.position.copy(radioArc.endPos);
         radioGroup.rotation.y = radioArc.endRotY;
         radioGroup.scale.setScalar(radioArc.endScale);
+        radioContactShadow.visible = true;
         radioArc = null;
         radioState = "on-desk";
         radioAudio.playDeskThump(true);
@@ -2498,16 +2555,17 @@ export function createUnboxingExperience({
         magGroup.position.copy(magArc.endPos);
         magGroup.rotation.y = 0;
         magGroup.scale.setScalar(magArc.endScale);
+        magContactShadow.visible = true;
         magArc = null;
         magState = "handed-off";
         magLandedAt = nowMs;
         radioAudio.playDeskThump(false);
 
-        // Return camera to clean desk reading framing & hand off to LeafThrough
+        // Return camera to flat grounded overhead reading view & hand off to LeafThrough
         mode = "book";
         stageEl.dataset.mode = "book";
-        camPosTarget.set(0, 7.55, 5.25);
-        camLookTarget.set(0, 0.35, 0.12);
+        camPosTarget.copy(DESK_CAM_POS);
+        camLookTarget.copy(DESK_CAM_LOOK);
         setHint("");
         if (radioHitEl && radioState === "on-desk") radioHitEl.hidden = false;
         if (onMagazineReady) onMagazineReady();
@@ -2533,7 +2591,7 @@ export function createUnboxingExperience({
       ((showMagGuide ? 0.65 + Math.sin(t * 4) * 0.18 : 0) - magLandingGuide.userData.mat.opacity) *
       Math.min(1, dt * 8);
 
-    // 10. 3D Radio physical animations (telescopic antenna, physical button travel, FM needle, speaker pulse)
+    // 10. 3D Radio physical animations (telescopic antenna, physical button travel, FM needle, VU meter)
     const targetAntenna = radioState === "on-desk" || radioState === "placing" ? 1.0 : 0.16;
     antennaExtension += (targetAntenna - antennaExtension) * Math.min(1, dt * 6);
     antennaPivot.scale.set(1, antennaExtension, 1);
@@ -2568,20 +2626,18 @@ export function createUnboxingExperience({
     vuNeedleAngle += (vuTargetAngle - vuNeedleAngle) * Math.min(1, dt * 14);
     vuNeedlePivot.rotation.z = vuNeedleAngle;
 
-    // Speaker pulse + warm glowing amber dual gauge + jewel LED when playing
+    // Warm glowing amber dual gauge + jewel LED + subtle woofer cone motion (ZERO cabinet shake!)
     const audible = radioAudio.isPlaying && !radioAudio.isMuted;
     if (audible) {
       const beat = Math.abs(Math.sin(t * (Math.PI / (st.bpmMs / 1000))));
-      speakerCone.position.z = 0.422 + beat * 0.015;
-      dustCap.position.z = 0.432 + beat * 0.015;
-      radioBodyPivot.scale.setScalar(1 + beat * 0.006);
-      dialMat.emissiveIntensity += (0.68 + beat * 0.14 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
+      speakerCone.position.z = 0.422 + beat * 0.01;
+      dustCap.position.z = 0.432 + beat * 0.01;
+      dialMat.emissiveIntensity += (0.68 + beat * 0.1 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
       ledMat.emissive.setHex(0x4ade80);
       ledMat.emissiveIntensity += (1.85 - ledMat.emissiveIntensity) * Math.min(1, dt * 10);
     } else {
       speakerCone.position.z += (0.422 - speakerCone.position.z) * Math.min(1, dt * 10);
       dustCap.position.z += (0.432 - dustCap.position.z) * Math.min(1, dt * 10);
-      radioBodyPivot.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 10));
       dialMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.3 : 0.12) - dialMat.emissiveIntensity) * Math.min(1, dt * 8);
       ledMat.emissive.setHex(radioAudio.isPlaying ? 0xf59e0b : 0x4ade80);
       ledMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.85 : 0.06) - ledMat.emissiveIntensity) * Math.min(1, dt * 8);
@@ -2613,14 +2669,15 @@ export function createUnboxingExperience({
         radioGroup.position.copy(rest.pos);
         radioGroup.rotation.set(0, rest.rotY, 0);
         radioGroup.scale.setScalar(rest.scale);
+        radioContactShadow.visible = true;
         radioState = "on-desk";
         antennaExtension = 1.0;
       }
 
       mode = "book";
       stageEl.dataset.mode = "book";
-      camPosTarget.set(0, 7.55, 5.25);
-      camLookTarget.set(0, 0.35, 0.12);
+      camPosTarget.copy(DESK_CAM_POS);
+      camLookTarget.copy(DESK_CAM_LOOK);
       setHint("");
       syncRadioVisuals();
       if (radioHitEl) radioHitEl.hidden = false;

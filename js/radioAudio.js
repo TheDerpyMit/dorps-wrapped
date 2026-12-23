@@ -411,6 +411,29 @@ export class DorpsRadioAudio {
     src.start();
   }
 
+  playTapePeelStep(intensity = 0.6) {
+    if (this.isMuted || !this._ensureContext()) return;
+    const clamped = Math.max(0.15, Math.min(1, intensity));
+    const dur = 0.055;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / len;
+      const env = Math.sin(t * Math.PI) * (0.55 + 0.45 * Math.sin(t * 48));
+      data[i] = (Math.random() * 2 - 1) * 0.24 * clamped * env;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2600 + clamped * 1400;
+    bp.Q.value = 1.25;
+    src.connect(bp);
+    bp.connect(this.sfxGain);
+    src.start();
+  }
+
   playTapeRip() {
     if (this.isMuted || !this._ensureContext()) return;
     const dur = 0.34;
