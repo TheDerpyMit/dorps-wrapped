@@ -339,157 +339,278 @@ export class DorpsRadioAudio {
     this.sfxGain.gain.setTargetAtTime(sfxTarget, now, 0.04);
   }
 
-  // ---- Tactile 3D Foley Sound Effects ----
+  // ---- Realistic Mechanical & Acoustic Foley Engine (No Synth Pop/Beep Oscillators!) ----
 
+  _getNoiseBuffer() {
+    if (this._noiseBuf && this._noiseBuf.sampleRate === this.ctx.sampleRate) {
+      return this._noiseBuf;
+    }
+    const len = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this._noiseBuf = buf;
+    return buf;
+  }
+
+  _triggerFilteredNoise({
+    delay = 0,
+    duration = 0.02,
+    filterType = "bandpass",
+    freq = 2400,
+    freqEnd = null,
+    q = 1.4,
+    gain = 0.25,
+    attack = 0.001,
+  }) {
+    const start = this.ctx.currentTime + delay;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._getNoiseBuffer();
+    const offset = Math.random() * Math.max(0.1, this._noiseBuf.duration - duration - 0.05);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(freq, start);
+    if (freqEnd !== null) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), start + duration);
+    }
+    filter.Q.value = q;
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.linearRampToValueAtTime(gain, start + attack);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(this.sfxGain);
+    src.start(start, offset, duration + 0.02);
+  }
+
+  /** Chunky vintage cassette-deck push keycap (plastic contact + mechanical latch clunk) */
   playButtonClick(pressedDown = true) {
     if (this.isMuted || !this._ensureContext()) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(pressedDown ? 1350 : 980, now);
-    osc.frequency.exponentialRampToValueAtTime(pressedDown ? 260 : 420, now + 0.032);
-    env.gain.setValueAtTime(0.24, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
-    osc.connect(env);
-    env.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.045);
+    // Initial plastic keycap hit
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.016,
+      filterType: "bandpass",
+      freq: pressedDown ? 1950 : 1450,
+      q: 1.6,
+      gain: 0.34,
+      attack: 0.0008,
+    });
+    // Damped walnut/chassis body resonance
+    this._triggerFilteredNoise({
+      delay: 0.002,
+      duration: 0.032,
+      filterType: "lowpass",
+      freq: 260,
+      q: 0.8,
+      gain: 0.42,
+      attack: 0.0015,
+    });
+    // Secondary mechanical spring latch catch (15ms later)
+    this._triggerFilteredNoise({
+      delay: 0.015,
+      duration: 0.014,
+      filterType: "bandpass",
+      freq: pressedDown ? 3200 : 2300,
+      q: 2.2,
+      gain: pressedDown ? 0.28 : 0.18,
+      attack: 0.0006,
+    });
   }
 
+  /** Crisp spring-loaded metal bat-handle toggle switch (pre-click + sharp metallic snap) */
   playSwitchFlip(on = true) {
     if (this.isMuted || !this._ensureContext()) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(on ? 2200 : 1650, now);
-    osc.frequency.exponentialRampToValueAtTime(on ? 680 : 420, now + 0.024);
-    env.gain.setValueAtTime(0.16, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
-    osc.connect(env);
-    env.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.035);
+    // Tiny metal lever pre-release tick
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.007,
+      filterType: "highpass",
+      freq: 4200,
+      q: 1.0,
+      gain: 0.14,
+      attack: 0.0005,
+    });
+    // Main spring-loaded steel snap (9ms later)
+    this._triggerFilteredNoise({
+      delay: 0.009,
+      duration: 0.013,
+      filterType: "bandpass",
+      freq: on ? 3850 : 3100,
+      q: 2.8,
+      gain: 0.45,
+      attack: 0.0005,
+    });
+    // High metallic ring transient
+    this._triggerFilteredNoise({
+      delay: 0.009,
+      duration: 0.018,
+      filterType: "highpass",
+      freq: 6400,
+      q: 0.9,
+      gain: 0.24,
+      attack: 0.0004,
+    });
+    // Solid faceplate mechanical impact thump
+    this._triggerFilteredNoise({
+      delay: 0.01,
+      duration: 0.024,
+      filterType: "lowpass",
+      freq: 340,
+      q: 0.9,
+      gain: 0.34,
+      attack: 0.001,
+    });
   }
 
+  /** Weighted knurled aluminum rotary dial (dry tactile micro-detent + greased pot brush) */
   playKnobTick() {
     if (this.isMuted || !this._ensureContext()) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(1750, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.015);
-    env.gain.setValueAtTime(0.085, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
-    osc.connect(env);
-    env.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.022);
+    const jitter = 0.92 + Math.random() * 0.16;
+    // Crisp dry mechanical detent click
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.009,
+      filterType: "bandpass",
+      freq: 2550 * jitter,
+      q: 2.6,
+      gain: 0.22,
+      attack: 0.0005,
+    });
+    // Subtle velvety damped shaft friction whisper
+    this._triggerFilteredNoise({
+      delay: 0.002,
+      duration: 0.024,
+      filterType: "bandpass",
+      freq: 920 * jitter,
+      q: 1.1,
+      gain: 0.075,
+      attack: 0.003,
+    });
   }
 
+  /** Analog FM inter-station static burst while scrubbing the tuning flywheel */
   playRadioTuneStatic(short = false) {
     if (this.isMuted || !this._ensureContext()) return;
-    const dur = short ? 0.09 : 0.22;
-    const len = Math.floor(this.ctx.sampleRate * dur);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const env = Math.sin((i / len) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * (short ? 0.18 : 0.28) * env;
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(1100, this.ctx.currentTime);
-    bp.frequency.exponentialRampToValueAtTime(2900, this.ctx.currentTime + dur);
-    bp.Q.value = 1.6;
-    src.connect(bp);
-    bp.connect(this.sfxGain);
-    src.start();
+    const dur = short ? 0.085 : 0.22;
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: dur,
+      filterType: "bandpass",
+      freq: short ? 1850 : 1250,
+      freqEnd: short ? 2750 : 3200,
+      q: 1.4,
+      gain: short ? 0.16 : 0.24,
+      attack: 0.012,
+    });
   }
 
+  /** Real-time sticky BOPP packing tape micro-tear crackle proportional to manual pull speed */
   playTapePeelStep(intensity = 0.6) {
     if (this.isMuted || !this._ensureContext()) return;
-    const clamped = Math.max(0.15, Math.min(1, intensity));
-    const dur = 0.055;
-    const len = Math.floor(this.ctx.sampleRate * dur);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const t = i / len;
-      const env = Math.sin(t * Math.PI) * (0.55 + 0.45 * Math.sin(t * 48));
-      data[i] = (Math.random() * 2 - 1) * 0.24 * clamped * env;
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 2600 + clamped * 1400;
-    bp.Q.value = 1.25;
-    src.connect(bp);
-    bp.connect(this.sfxGain);
-    src.start();
+    const clamped = Math.max(0.18, Math.min(1, intensity));
+    const jitter = 0.88 + Math.random() * 0.28;
+    // Crisp adhesive micro-crackles
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.048,
+      filterType: "bandpass",
+      freq: (3100 + clamped * 1500) * jitter,
+      freqEnd: (4400 + clamped * 1200) * jitter,
+      q: 1.5,
+      gain: 0.2 * clamped,
+      attack: 0.004,
+    });
+    // Paper-fiber lift undertone
+    this._triggerFilteredNoise({
+      delay: 0.006,
+      duration: 0.036,
+      filterType: "bandpass",
+      freq: 1450 * jitter,
+      q: 1.1,
+      gain: 0.1 * clamped,
+      attack: 0.005,
+    });
   }
 
+  /** Final crisp snap as the last bit of packing tape clears the box edge */
   playTapeRip() {
     if (this.isMuted || !this._ensureContext()) return;
-    const dur = 0.34;
-    const len = Math.floor(this.ctx.sampleRate * dur);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const t = i / len;
-      const env = Math.sin(t * Math.PI) * (0.65 + 0.35 * Math.sin(t * 75));
-      data[i] = (Math.random() * 2 - 1) * 0.32 * env;
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = "bandpass";
-    hp.frequency.setValueAtTime(2400, this.ctx.currentTime);
-    hp.frequency.linearRampToValueAtTime(3800, this.ctx.currentTime + dur);
-    hp.Q.value = 0.9;
-    src.connect(hp);
-    hp.connect(this.sfxGain);
-    src.start();
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.18,
+      filterType: "bandpass",
+      freq: 2900,
+      freqEnd: 5200,
+      q: 1.1,
+      gain: 0.26,
+      attack: 0.008,
+    });
+    this._triggerFilteredNoise({
+      delay: 0.06,
+      duration: 0.08,
+      filterType: "highpass",
+      freq: 4600,
+      q: 0.8,
+      gain: 0.16,
+      attack: 0.004,
+    });
   }
 
+  /** Dry corrugated kraft cardboard flaps rubbing & folding open */
   playCardboardOpen() {
     if (this.isMuted || !this._ensureContext()) return;
-    const dur = 0.28;
-    const len = Math.floor(this.ctx.sampleRate * dur);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const env = Math.pow(1 - i / len, 1.4);
-      data[i] = (Math.random() * 2 - 1) * 0.24 * env;
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 520;
-    src.connect(lp);
-    lp.connect(this.sfxGain);
-    src.start();
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.24,
+      filterType: "bandpass",
+      freq: 520,
+      freqEnd: 340,
+      q: 0.9,
+      gain: 0.28,
+      attack: 0.02,
+    });
+    this._triggerFilteredNoise({
+      delay: 0.03,
+      duration: 0.18,
+      filterType: "bandpass",
+      freq: 1350,
+      freqEnd: 920,
+      q: 1.2,
+      gain: 0.14,
+      attack: 0.025,
+    });
   }
 
+  /** Solid damped thud of wooden radio cabinet or thick magazine landing flat on cutting mat */
   playDeskThump(heavy = true) {
     if (this.isMuted || !this._ensureContext()) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(heavy ? 128 : 165, now);
-    osc.frequency.exponentialRampToValueAtTime(heavy ? 44 : 68, now + 0.11);
-    env.gain.setValueAtTime(heavy ? 0.34 : 0.22, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    osc.connect(env);
-    env.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.16);
+    // Deep damped cutting-mat thud (pure filtered noise impact, zero boingy sine wave)
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: heavy ? 0.095 : 0.068,
+      filterType: "lowpass",
+      freq: heavy ? 175 : 240,
+      freqEnd: heavy ? 72 : 110,
+      q: 0.9,
+      gain: heavy ? 0.58 : 0.36,
+      attack: 0.002,
+    });
+    // Crisp surface contact slap (rubber feet / thick paper cover)
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: heavy ? 0.024 : 0.032,
+      filterType: "bandpass",
+      freq: heavy ? 680 : 1150,
+      q: 1.1,
+      gain: heavy ? 0.24 : 0.22,
+      attack: 0.001,
+    });
   }
 }

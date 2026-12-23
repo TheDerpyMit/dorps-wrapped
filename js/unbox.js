@@ -16,8 +16,8 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=22";
-import { RADIO_STATIONS } from "./radioAudio.js?v=22";
+import { CONFIG } from "../data/members.js?v=23";
+import { RADIO_STATIONS } from "./radioAudio.js?v=23";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -764,14 +764,12 @@ export function createUnboxingExperience({
   tableFloor.receiveShadow = true;
   scene.add(tableFloor);
 
-  // Soft ambient-occlusion contact shadow helper so every 3D object feels physically seated on the mat
+  // Soft ambient-occlusion contact shadow helper (uses polygonOffset so it never Z-fights with floor/bases)
   function makeContactShadow(w, d, opacity = 0.46) {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext("2d");
-    const cx = 128;
-    const cy = 128;
     ctx.clearRect(0, 0, 256, 256);
     ctx.filter = "blur(18px)";
     ctx.fillStyle = `rgba(4, 14, 8, ${opacity})`;
@@ -785,10 +783,13 @@ export function createUnboxingExperience({
       map: tex,
       transparent: true,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.y = 0.006;
+    mesh.position.y = 0.003;
     return mesh;
   }
 
@@ -844,6 +845,7 @@ export function createUnboxingExperience({
   const BH = 1.85;
   const BD = 3.1;
   const WT = 0.105;
+  const BOX_BASE_Y = 0.01; // Clean clearance above contact shadow plane (y = 0.003)
 
   const kraftOuterTex = makeCardboardTexture("#c89d6b", "#ab7d4c", false);
   const kraftInnerTex = makeCardboardTexture("#9c7246", "#7d5832", false);
@@ -879,38 +881,40 @@ export function createUnboxingExperience({
     return m;
   };
 
-  // Bottom slab & 4 thick corrugated outer/inner walls
-  addBoxWall(BW, WT, BD, 0, WT / 2, 0, [edgeMat, edgeMat, innerMat, outerMat, edgeMat, edgeMat]);
-  addBoxWall(WT, BH, BD, -BW / 2 + WT / 2, BH / 2, 0, [innerMat, outerMat, edgeMat, edgeMat, outerMat, outerMat]);
-  addBoxWall(WT, BH, BD, +BW / 2 - WT / 2, BH / 2, 0, [outerMat, innerMat, edgeMat, edgeMat, outerMat, outerMat]);
-  addBoxWall(BW - WT * 2, BH, WT, 0, BH / 2, -BD / 2 + WT / 2, [edgeMat, edgeMat, edgeMat, edgeMat, innerMat, outerMat]);
-  addBoxWall(BW - WT * 2, BH, WT, 0, BH / 2, +BD / 2 - WT / 2, [edgeMat, edgeMat, edgeMat, edgeMat, outerMat, innerMat]);
+  // Bottom slab (y = BOX_BASE_Y .. BOX_BASE_Y + WT) & 4 non-overlapping corrugated walls above it
+  const wallH = BH - WT - BOX_BASE_Y;
+  const wallMidY = BOX_BASE_Y + WT + wallH / 2;
+  addBoxWall(BW, WT, BD, 0, BOX_BASE_Y + WT / 2, 0, [edgeMat, edgeMat, innerMat, outerMat, edgeMat, edgeMat]);
+  addBoxWall(WT, wallH, BD, -BW / 2 + WT / 2, wallMidY, 0, [innerMat, outerMat, edgeMat, edgeMat, outerMat, outerMat]);
+  addBoxWall(WT, wallH, BD, +BW / 2 - WT / 2, wallMidY, 0, [outerMat, innerMat, edgeMat, edgeMat, outerMat, outerMat]);
+  addBoxWall(BW - WT * 2 - 0.004, wallH, WT, 0, wallMidY, -BD / 2 + WT / 2, [edgeMat, edgeMat, edgeMat, edgeMat, innerMat, outerMat]);
+  addBoxWall(BW - WT * 2 - 0.004, wallH, WT, 0, wallMidY, +BD / 2 - WT / 2, [edgeMat, edgeMat, edgeMat, edgeMat, outerMat, innerMat]);
 
-  // Crinkled kraft packing paper bed inside the bottom of the box
-  const tissueGeo = new THREE.PlaneGeometry(BW - 0.24, BD - 0.24, 14, 10);
+  // Crinkled kraft packing paper bed sitting cleanly above the bottom slab (zero intersection)
+  const tissueGeo = new THREE.PlaneGeometry(BW - WT * 2 - 0.14, BD - WT * 2 - 0.14, 14, 10);
   tissueGeo.rotateX(-Math.PI / 2);
   const tPos = tissueGeo.attributes.position;
   for (let i = 0; i < tPos.count; i++) {
     const px = tPos.getX(i);
     const pz = tPos.getZ(i);
-    tPos.setY(i, Math.sin(px * 3.1 + pz * 2.4) * 0.045 + Math.cos(px * 5.2 - pz * 4.1) * 0.025);
+    tPos.setY(i, Math.sin(px * 3.1 + pz * 2.4) * 0.026 + Math.cos(px * 5.2 - pz * 4.1) * 0.014);
   }
   tissueGeo.computeVertexNormals();
   const tissueMesh = new THREE.Mesh(
     tissueGeo,
     new THREE.MeshStandardMaterial({ color: 0xe4d4b7, roughness: 0.96, side: THREE.DoubleSide })
   );
-  tissueMesh.position.set(0, 0.14, 0);
+  tissueMesh.position.set(0, BOX_BASE_Y + WT + 0.065, 0);
   tissueMesh.receiveShadow = true;
   boxGroup.add(tissueMesh);
 
-  // Left & Right inner dust flaps
-  const dustFlapW = 1.38;
-  const dustFlapD = BD - 0.22;
+  // Left & Right inner dust flaps (inset cleanly below main flaps and between front/back walls)
+  const dustFlapW = 1.32;
+  const dustFlapD = BD - WT * 2 - 0.08;
   const leftDustPivot = new THREE.Group();
-  leftDustPivot.position.set(-BW / 2 + WT / 2, BH - 0.03, 0);
+  leftDustPivot.position.set(-BW / 2 + WT + 0.004, BH - 0.032, 0);
   const leftDustMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(dustFlapW, 0.048, dustFlapD),
+    new THREE.BoxGeometry(dustFlapW, 0.04, dustFlapD),
     [edgeMat, edgeMat, outerMat, innerMat, edgeMat, edgeMat]
   );
   leftDustMesh.position.set(dustFlapW / 2, 0, 0);
@@ -920,9 +924,9 @@ export function createUnboxingExperience({
   boxGroup.add(leftDustPivot);
 
   const rightDustPivot = new THREE.Group();
-  rightDustPivot.position.set(BW / 2 - WT / 2, BH - 0.03, 0);
+  rightDustPivot.position.set(BW / 2 - WT - 0.004, BH - 0.032, 0);
   const rightDustMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(dustFlapW, 0.048, dustFlapD),
+    new THREE.BoxGeometry(dustFlapW, 0.04, dustFlapD),
     [edgeMat, edgeMat, outerMat, innerMat, edgeMat, edgeMat]
   );
   rightDustMesh.position.set(-dustFlapW / 2, 0, 0);
@@ -931,12 +935,12 @@ export function createUnboxingExperience({
   rightDustPivot.add(rightDustMesh);
   boxGroup.add(rightDustPivot);
 
-  // Back & Front main top flaps (meeting cleanly along z = 0)
-  const mainFlapD = BD / 2 - 0.02;
+  // Back & Front main top flaps (bottom sits cleanly at BH + 0.008, top at BH + 0.060 -> zero Z-fighting!)
+  const mainFlapD = BD / 2 - 0.024;
   const backFlapPivot = new THREE.Group();
-  backFlapPivot.position.set(0, BH + 0.025, -BD / 2 + WT / 2);
+  backFlapPivot.position.set(0, BH + 0.034, -BD / 2 + WT / 2);
   const backFlapMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(BW, 0.056, mainFlapD),
+    new THREE.BoxGeometry(BW, 0.052, mainFlapD),
     [edgeMat, edgeMat, backFlapTopMat, innerMat, edgeMat, edgeMat]
   );
   backFlapMesh.position.set(0, 0, mainFlapD / 2);
@@ -946,9 +950,9 @@ export function createUnboxingExperience({
   boxGroup.add(backFlapPivot);
 
   const frontFlapPivot = new THREE.Group();
-  frontFlapPivot.position.set(0, BH + 0.025, BD / 2 - WT / 2);
+  frontFlapPivot.position.set(0, BH + 0.034, BD / 2 - WT / 2);
   const frontFlapMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(BW, 0.056, mainFlapD),
+    new THREE.BoxGeometry(BW, 0.052, mainFlapD),
     [edgeMat, edgeMat, frontFlapTopMat, innerMat, edgeMat, edgeMat]
   );
   frontFlapMesh.position.set(0, 0, -mainFlapD / 2);
@@ -978,21 +982,21 @@ export function createUnboxingExperience({
   tapeMesh.userData.interact = "tape";
   boxGroup.add(tapeMesh);
 
-  // Generous invisible collider along the tape seam so grabbing/clicking is effortless
+  // Generous invisible collider along the tape seam so grabbing is effortless
   const tapeHitBox = new THREE.Mesh(
     new THREE.BoxGeometry(BW + 0.5, 0.45, 0.95),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  tapeHitBox.position.set(0, BH + 0.08, 0);
+  tapeHitBox.position.set(0, BH + 0.09, 0);
   tapeHitBox.userData.interact = "tape";
   boxGroup.add(tapeHitBox);
 
   function updateTapeVertices(peelProgress, hoverLift = 0, pullZ = 0) {
     const pos = tapeGeo.attributes.position;
     const peelS = peelProgress * (TAPE_LEN - 0.08);
-    const topY = BH + 0.064;
-    const leftX = -BW / 2 - 0.018;
-    const rightX = BW / 2 + 0.018;
+    const topY = BH + 0.072; // Clean 0.012 offset above main flaps (BH + 0.060)
+    const leftX = -BW / 2 - 0.024;
+    const rightX = BW / 2 + 0.024;
 
     const getPathPoint = (s) => {
       if (s < TAPE_SIDE) {
@@ -1065,57 +1069,57 @@ export function createUnboxingExperience({
     roughness: 0.3,
   });
 
-  // Four rubber feet so bottom rests flush at y = 0
+  // Four rubber feet so bottom rests flush cleanly above contact shadow plane
   [
-    [-0.76, 0.03, -0.28],
-    [0.76, 0.03, -0.28],
-    [-0.76, 0.03, 0.28],
-    [0.76, 0.03, 0.28],
+    [-0.76, 0.034, -0.28],
+    [0.76, 0.034, -0.28],
+    [-0.76, 0.034, 0.28],
+    [0.76, 0.034, 0.28],
   ].forEach(([fx, fy, fz]) => {
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.06, 16), rubberMat);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.056, 16), rubberMat);
     foot.position.set(fx, fy, fz);
     foot.castShadow = true;
     radioBodyPivot.add(foot);
   });
 
-  // Walnut wooden cabinet body (1.94 x 1.14 x 0.80, center y = 0.62, top y = 1.19)
+  // Walnut wooden cabinet body (1.94 x 1.14 x 0.80, y = 0.062..1.202, z = -0.40..+0.40)
   const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.94, 1.14, 0.8), woodMat);
-  cabinet.position.set(0, 0.62, 0);
+  cabinet.position.set(0, 0.632, 0);
   cabinet.castShadow = true;
   cabinet.receiveShadow = true;
   radioBodyPivot.add(cabinet);
 
-  // Recessed walnut front bezel frame bars + side cooling louver slots + brass corner screws
-  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.09), woodMat);
-  frameTop.position.set(0, 1.154, 0.42);
+  // Non-overlapping recessed walnut front bezel bars (strictly z = 0.402..0.462, L/R strictly between Top/Bot!)
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.06), woodMat);
+  frameTop.position.set(0, 1.166, 0.432);
   radioBodyPivot.add(frameTop);
-  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.09), woodMat);
-  frameBot.position.set(0, 0.086, 0.42);
+  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.06), woodMat);
+  frameBot.position.set(0, 0.098, 0.432);
   radioBodyPivot.add(frameBot);
-  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.14, 0.09), woodMat);
-  frameL.position.set(-0.93, 0.62, 0.42);
+  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.992, 0.06), woodMat);
+  frameL.position.set(-0.93, 0.632, 0.432);
   radioBodyPivot.add(frameL);
-  const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.14, 0.09), woodMat);
-  frameR.position.set(0.93, 0.62, 0.42);
+  const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.992, 0.06), woodMat);
+  frameR.position.set(0.93, 0.632, 0.432);
   radioBodyPivot.add(frameR);
 
-  // Side ventilation cooling slots & brass corner screws (adds true 3D craftsmanship from side angles)
+  // Side ventilation cooling slots & brass corner screws (strictly outside x = ±0.970)
   [-1, 1].forEach((sideSign) => {
     for (let i = -2; i <= 2; i++) {
-      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.032, 0.44), rubberMat);
-      vent.position.set(sideSign * 0.972, 0.62 + i * 0.11, -0.04);
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.032, 0.44), rubberMat);
+      vent.position.set(sideSign * 0.978, 0.632 + i * 0.11, -0.04);
       radioBodyPivot.add(vent);
     }
     [-0.38, 0.38].forEach((sy) => {
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 10), brassMat);
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.014, 10), brassMat);
       screw.rotation.z = Math.PI / 2;
-      screw.position.set(sideSign * 0.974, 0.62 + sy, 0.30);
+      screw.position.set(sideSign * 0.979, 0.632 + sy, 0.3);
       radioBodyPivot.add(screw);
     });
   });
 
-  // Silk-screened brushed champagne-aluminum front faceplate (1.78 x 1.00, front face at z = 0.41)
-  const faceplate = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.0, 0.04), [
+  // Silk-screened brushed champagne-aluminum front faceplate (strictly z = 0.402..0.412, front face at z = 0.412)
+  const faceplate = new THREE.Mesh(new THREE.BoxGeometry(1.776, 0.99, 0.01), [
     creamEdgeMat,
     creamEdgeMat,
     creamEdgeMat,
@@ -1123,111 +1127,111 @@ export function createUnboxingExperience({
     faceplateFrontMat,
     creamEdgeMat,
   ]);
-  faceplate.position.set(0, 0.62, 0.39);
+  faceplate.position.set(0, 0.632, 0.407);
   faceplate.receiveShadow = true;
   radioBodyPivot.add(faceplate);
 
   // ---- Left Side: Recessed Acoustic Woven Speaker Grille + Woofer + Brass Badge ----
   const spkX = -0.46;
-  const spkY = 0.69;
+  const spkY = 0.702;
   const spkW = 0.74;
   const spkH = 0.7;
 
-  // Machined chrome speaker surround frame
-  const spkBezel = new THREE.Mesh(new THREE.BoxGeometry(spkW + 0.04, spkH + 0.04, 0.024), brushedAlumMat);
-  spkBezel.position.set(spkX, spkY, 0.412);
+  // Machined chrome speaker surround frame (z = 0.414..0.428)
+  const spkBezel = new THREE.Mesh(new THREE.BoxGeometry(spkW + 0.04, spkH + 0.04, 0.014), brushedAlumMat);
+  spkBezel.position.set(spkX, spkY, 0.421);
   radioBodyPivot.add(spkBezel);
 
-  // Woven acoustic mesh cloth panel
+  // Woven acoustic mesh cloth panel (strictly in front of spkBezel: z = 0.429..0.435)
   const speakerClothMat = new THREE.MeshStandardMaterial({
     map: makeSpeakerClothTexture(),
     roughness: 0.88,
     metalness: 0.08,
   });
-  const grilleCloth = new THREE.Mesh(new THREE.BoxGeometry(spkW, spkH, 0.026), speakerClothMat);
-  grilleCloth.position.set(spkX, spkY, 0.415);
+  const grilleCloth = new THREE.Mesh(new THREE.BoxGeometry(spkW, spkH, 0.006), speakerClothMat);
+  grilleCloth.position.set(spkX, spkY, 0.432);
   radioBodyPivot.add(grilleCloth);
 
-  // Breathing woofer cone & chrome dust cap subtly visible behind horizontal louvers
+  // Subtle woofer cone & dust cap cleanly behind chrome louvers (z = 0.436..0.448)
   const speakerCone = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.09, 0.032, 24),
+    new THREE.CylinderGeometry(0.24, 0.09, 0.012, 24),
     new THREE.MeshStandardMaterial({ color: 0x292522, roughness: 0.78, metalness: 0.14 })
   );
   speakerCone.rotation.x = Math.PI / 2;
-  speakerCone.position.set(spkX, spkY, 0.422);
+  speakerCone.position.set(spkX, spkY, 0.44);
   radioBodyPivot.add(speakerCone);
 
   const dustCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), gunmetalMat);
-  dustCap.scale.set(1, 1, 0.45);
-  dustCap.position.set(spkX, spkY, 0.432);
+  dustCap.scale.set(1, 1, 0.35);
+  dustCap.position.set(spkX, spkY, 0.445);
   radioBodyPivot.add(dustCap);
 
-  // Precision horizontal brushed-chrome acoustic louvers
+  // Precision horizontal brushed-chrome acoustic louvers (z = 0.449..0.461)
   for (let i = -3; i <= 3; i++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(spkW - 0.03, 0.018, 0.018), chromeMat);
-    slat.position.set(spkX, spkY + i * 0.088, 0.434);
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(spkW - 0.03, 0.018, 0.012), chromeMat);
+    slat.position.set(spkX, spkY + i * 0.088, 0.455);
     radioBodyPivot.add(slat);
   }
 
-  // 4 tiny corner mounting hex screws on speaker bezel
+  // 4 tiny corner mounting hex screws on speaker bezel (cleanly proud of cloth/bezel)
   [
     [-spkW / 2 + 0.03, spkH / 2 - 0.03],
     [spkW / 2 - 0.03, spkH / 2 - 0.03],
     [-spkW / 2 + 0.03, -spkH / 2 + 0.03],
     [spkW / 2 - 0.03, -spkH / 2 + 0.03],
   ].forEach(([ox, oy]) => {
-    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.016, 6), chromeMat);
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.014, 6), chromeMat);
     sc.rotation.x = Math.PI / 2;
-    sc.position.set(spkX + ox, spkY + oy, 0.432);
+    sc.position.set(spkX + ox, spkY + oy, 0.442);
     radioBodyPivot.add(sc);
   });
 
-  // Riveted brushed-brass LE DORPS badge on lower-right of speaker grille
+  // Riveted brushed-brass LE DORPS badge cleanly proud of louvers (z = 0.462..0.474)
   const brassBadge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.24, 0.068, 0.018),
+    new THREE.BoxGeometry(0.24, 0.068, 0.012),
     new THREE.MeshStandardMaterial({ map: makeBrassBadgeTexture(), roughness: 0.34, metalness: 0.7 })
   );
-  brassBadge.position.set(spkX + 0.21, spkY - 0.27, 0.442);
+  brassBadge.position.set(spkX + 0.21, spkY - 0.27, 0.468);
   radioBodyPivot.add(brassBadge);
 
   // ---- Lower-Left Hardware Bay: 3.5mm PHONES Jack + POWER & BASS Metallic Toggle Switches ----
-  // 3.5mm Headphone Jack at x = -0.74, y = 0.215
-  const jackHex = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.03, 6), chromeMat);
+  const jackHex = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.024, 6), chromeMat);
   jackHex.rotation.x = Math.PI / 2;
-  jackHex.position.set(-0.74, 0.215, 0.422);
+  jackHex.position.set(-0.74, 0.227, 0.426);
   radioBodyPivot.add(jackHex);
-  const jackBore = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.034, 14), rubberMat);
+  const jackBore = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 14), rubberMat);
   jackBore.rotation.x = Math.PI / 2;
-  jackBore.position.set(-0.74, 0.215, 0.424);
+  jackBore.position.set(-0.74, 0.227, 0.436);
   radioBodyPivot.add(jackBore);
 
   // Reusable physical chrome bat-handle toggle switch builder
   function buildToggleSwitch(x, y, action, label) {
     const baseGroup = new THREE.Group();
-    baseGroup.position.set(x, y, 0.415);
+    baseGroup.position.set(x, y, 0.414);
 
-    const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.014, 18), brushedAlumMat);
+    const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.01, 18), brushedAlumMat);
     washer.rotation.x = Math.PI / 2;
+    washer.position.z = 0.005;
     washer.userData.radioAction = action;
     washer.userData.radioLabel = label;
     baseGroup.add(washer);
 
-    const hexNut = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.028, 6), chromeMat);
+    const hexNut = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.018, 6), chromeMat);
     hexNut.rotation.x = Math.PI / 2;
-    hexNut.position.z = 0.014;
+    hexNut.position.z = 0.019;
     hexNut.userData.radioAction = action;
     hexNut.userData.radioLabel = label;
     baseGroup.add(hexNut);
 
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.036, 14), gunmetalMat);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.018, 14), gunmetalMat);
     collar.rotation.x = Math.PI / 2;
-    collar.position.z = 0.024;
+    collar.position.z = 0.036;
     collar.userData.radioAction = action;
     collar.userData.radioLabel = label;
     baseGroup.add(collar);
 
     const leverPivot = new THREE.Group();
-    leverPivot.position.set(0, 0, 0.032);
+    leverPivot.position.set(0, 0, 0.042);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.115, 14), chromeMat);
     stem.rotation.x = Math.PI / 2;
     stem.position.z = 0.056;
@@ -1258,21 +1262,23 @@ export function createUnboxingExperience({
     return leverPivot;
   }
 
-  const powerSwitchPivot = buildToggleSwitch(-0.48, 0.215, "power", "Power Switch");
-  const bassSwitchPivot = buildToggleSwitch(-0.22, 0.215, "bass", "Bass Boost Switch");
+  const powerSwitchPivot = buildToggleSwitch(-0.48, 0.227, "power", "Power Switch");
+  const bassSwitchPivot = buildToggleSwitch(-0.22, 0.227, "bass", "Bass Boost Switch");
   let powerSwitchAngle = 0.48; // DOWN = OFF/STANDBY, -0.48 = UP/ON
   let bassSwitchAngle = 0.48;  // DOWN = FLAT, -0.48 = UP/BOOST
 
-  // ---- Upper-Right: Recessed Dual-Gauge Illuminated Glass Display (FM Scale + Live VU Meter) ----
+  // ---- Upper-Right: Recessed Dual-Gauge Illuminated Glass Display (strictly layered in Z) ----
   const dialX = 0.44;
-  const dialY = 0.86;
+  const dialY = 0.872;
   const dialW = 0.78;
   const dialH = 0.34;
 
-  const dialBezel = new THREE.Mesh(new THREE.BoxGeometry(dialW + 0.036, dialH + 0.036, 0.034), gunmetalMat);
-  dialBezel.position.set(dialX, dialY, 0.412);
+  // Bezel (z = 0.414..0.428)
+  const dialBezel = new THREE.Mesh(new THREE.BoxGeometry(dialW + 0.036, dialH + 0.036, 0.014), gunmetalMat);
+  dialBezel.position.set(dialX, dialY, 0.421);
   radioBodyPivot.add(dialBezel);
 
+  // Backlit Dial Plate (z = 0.429..0.437, cleanly proud of bezel)
   const dialTex = makeDialTexture();
   const dialMat = new THREE.MeshStandardMaterial({
     map: dialTex,
@@ -1282,35 +1288,36 @@ export function createUnboxingExperience({
     roughness: 0.28,
     metalness: 0.05,
   });
-  const dialPlate = new THREE.Mesh(new THREE.BoxGeometry(dialW, dialH, 0.026), dialMat);
-  dialPlate.position.set(dialX, dialY, 0.418);
+  const dialPlate = new THREE.Mesh(new THREE.BoxGeometry(dialW, dialH, 0.008), dialMat);
+  dialPlate.position.set(dialX, dialY, 0.433);
   radioBodyPivot.add(dialPlate);
 
-  // Moving red FM needle (aligned strictly across left 68% FM MHz tick rail)
+  // Moving red FM needle (z = 0.441..0.451)
   const needleMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.018, 0.135, 0.016),
+    new THREE.BoxGeometry(0.018, 0.135, 0.01),
     new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.42 })
   );
-  needleMesh.position.set(0.24, 0.836, 0.436);
+  needleMesh.position.set(0.24, 0.848, 0.446);
   radioBodyPivot.add(needleMesh);
 
-  // Live bouncing physical 3D Analog VU Meter Needle (pivoted at bottom center of right VU bay)
+  // Live bouncing physical 3D Analog VU Meter Needle (z = 0.446)
   const vuNeedlePivot = new THREE.Group();
-  vuNeedlePivot.position.set(0.71, 0.728, 0.435);
+  vuNeedlePivot.position.set(0.71, 0.74, 0.446);
   const vuNeedleBar = new THREE.Mesh(
-    new THREE.BoxGeometry(0.01, 0.175, 0.01),
+    new THREE.BoxGeometry(0.01, 0.175, 0.008),
     new THREE.MeshBasicMaterial({ color: 0x1a1512 })
   );
   vuNeedleBar.position.y = 0.092;
   vuNeedlePivot.add(vuNeedleBar);
-  const vuCap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.014, 14), darkMetalMat);
+  const vuCap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 14), darkMetalMat);
   vuCap.rotation.x = Math.PI / 2;
+  vuCap.position.z = 0.004;
   vuNeedlePivot.add(vuCap);
   vuNeedlePivot.rotation.z = 0.66; // Resting at -20 dB left
   radioBodyPivot.add(vuNeedlePivot);
   let vuNeedleAngle = 0.66;
 
-  // Glossy protective glass window over dual gauge
+  // Glossy protective glass window cleanly in front of both needles (z = 0.460)
   const dialGlass = new THREE.Mesh(
     new THREE.PlaneGeometry(dialW, dialH),
     new THREE.MeshPhysicalMaterial({
@@ -1321,13 +1328,13 @@ export function createUnboxingExperience({
       metalness: 0.1,
     })
   );
-  dialGlass.position.set(dialX, dialY, 0.448);
+  dialGlass.position.set(dialX, dialY, 0.46);
   radioBodyPivot.add(dialGlass);
 
-  // Chrome-ringed Jewel Power / Stereo LED
-  const ledCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.022, 16), chromeMat);
+  // Chrome-ringed Jewel Power / Stereo LED (cleanly layered on faceplate z = 0.414)
+  const ledCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.018, 16), chromeMat);
   ledCollar.rotation.x = Math.PI / 2;
-  ledCollar.position.set(0.785, 1.068, 0.415);
+  ledCollar.position.set(0.785, 1.08, 0.423);
   radioBodyPivot.add(ledCollar);
 
   const ledMat = new THREE.MeshStandardMaterial({
@@ -1337,91 +1344,91 @@ export function createUnboxingExperience({
     roughness: 0.2,
   });
   const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 14), ledMat);
-  ledMesh.position.set(0.785, 1.068, 0.424);
+  ledMesh.position.set(0.785, 1.08, 0.432);
   radioBodyPivot.add(ledMesh);
 
-  // ---- Lower-Right: 3 Machined Knurled Physical 3D Rotary Dials (VOLUME, TONE, TUNING) ----
+  // ---- Lower-Right: 3 Machined Knurled Physical 3D Rotary Dials (strictly non-overlapping in Z) ----
   function buildKnurledDial({ x, y, radius, depth, ridgeCount, isFlywheel, action, label }) {
     const g = new THREE.Group();
-    g.position.set(x, y, 0.415);
+    g.position.set(x, y, 0.414);
 
-    // Base collar flange flush against faceplate
+    // Base collar flange flush on faceplate (z = 0..0.022)
     const flange = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius * 1.07, radius * 1.12, 0.028, 28),
+      new THREE.CylinderGeometry(radius * 1.07, radius * 1.12, 0.022, 28),
       gunmetalMat
     );
     flange.rotation.x = Math.PI / 2;
-    flange.position.z = 0.014;
+    flange.position.z = 0.011;
     g.add(flange);
 
-    // Main knurled barrel body
+    // Main knurled barrel body (z = 0.023..0.023 + depth)
     const barrel = new THREE.Mesh(
       new THREE.CylinderGeometry(radius * 0.96, radius, depth, 28),
       isFlywheel ? brushedAlumMat : darkMetalMat
     );
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.z = depth * 0.5 + 0.016;
+    barrel.position.z = 0.023 + depth * 0.5;
     barrel.castShadow = true;
     barrel.receiveShadow = true;
     g.add(barrel);
 
-    // Real 3D machined knurling ribs arrayed around the cylinder circumference
+    // Real 3D machined knurling ribs protruding cleanly outside barrel radius
     const ribMat = isFlywheel ? chromeMat : gunmetalMat;
     for (let i = 0; i < ridgeCount; i++) {
       const ang = (i / ridgeCount) * Math.PI * 2;
       const rib = new THREE.Mesh(
-        new THREE.BoxGeometry(0.012, 0.014, depth * 0.86),
+        new THREE.BoxGeometry(0.012, 0.014, depth * 0.84),
         ribMat
       );
       rib.position.set(
-        Math.cos(ang) * radius * 0.99,
-        Math.sin(ang) * radius * 0.99,
-        depth * 0.5 + 0.016
+        Math.cos(ang) * radius * 1.015,
+        Math.sin(ang) * radius * 1.015,
+        0.023 + depth * 0.5
       );
       rib.rotation.z = ang;
       g.add(rib);
     }
 
-    // Spun-aluminum chamfered front cap
+    // Spun-aluminum chamfered front cap (z = 0.024 + depth .. 0.054 + depth)
     const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius * 0.78, radius * 0.92, 0.032, 28),
+      new THREE.CylinderGeometry(radius * 0.78, radius * 0.92, 0.03, 28),
       chromeMat
     );
     cap.rotation.x = Math.PI / 2;
-    cap.position.z = depth + 0.024;
+    cap.position.z = 0.039 + depth;
     cap.castShadow = true;
     g.add(cap);
 
     if (isFlywheel) {
-      // Recessed finger dimple crater on oversized flywheel tuning dial
+      // Recessed finger dimple crater cleanly proud of cap front (z = 0.055 + depth)
       const dimple = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 0.24, radius * 0.18, 0.02, 18),
+        new THREE.CylinderGeometry(radius * 0.24, radius * 0.18, 0.01, 18),
         gunmetalMat
       );
       dimple.rotation.x = Math.PI / 2;
-      dimple.position.set(0, radius * 0.44, depth + 0.034);
+      dimple.position.set(0, radius * 0.44, 0.059 + depth);
       g.add(dimple);
 
-      const fineMark = new THREE.Mesh(new THREE.BoxGeometry(0.016, radius * 0.36, 0.016), pointerOrangeMat);
-      fineMark.position.set(0, -radius * 0.44, depth + 0.038);
+      const fineMark = new THREE.Mesh(new THREE.BoxGeometry(0.016, radius * 0.36, 0.012), pointerOrangeMat);
+      fineMark.position.set(0, -radius * 0.44, 0.06 + depth);
       g.add(fineMark);
     } else {
-      // High-contrast orange indicator pointer line on Volume & Tone dials
+      // High-contrast orange indicator pointer line cleanly proud of cap front
       const pointer = new THREE.Mesh(
-        new THREE.BoxGeometry(0.022, radius * 0.74, 0.02),
+        new THREE.BoxGeometry(0.022, radius * 0.74, 0.012),
         pointerOrangeMat
       );
-      pointer.position.set(0, radius * 0.35, depth + 0.036);
+      pointer.position.set(0, radius * 0.35, 0.06 + depth);
       g.add(pointer);
     }
 
     // Generous invisible collider cylinder so dragging/clicking the dial is effortless
     const hitCyl = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius * 1.24, radius * 1.24, depth + 0.08, 16),
+      new THREE.CylinderGeometry(radius * 1.24, radius * 1.24, depth + 0.09, 16),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     hitCyl.rotation.x = Math.PI / 2;
-    hitCyl.position.z = depth * 0.5 + 0.02;
+    hitCyl.position.z = depth * 0.5 + 0.03;
     g.add(hitCyl);
 
     g.traverse((obj) => {
@@ -1438,7 +1445,7 @@ export function createUnboxingExperience({
 
   const volKnob = buildKnurledDial({
     x: 0.16,
-    y: 0.43,
+    y: 0.442,
     radius: 0.102,
     depth: 0.115,
     ridgeCount: 18,
@@ -1449,7 +1456,7 @@ export function createUnboxingExperience({
 
   const toneKnob = buildKnurledDial({
     x: 0.44,
-    y: 0.43,
+    y: 0.442,
     radius: 0.102,
     depth: 0.115,
     ridgeCount: 18,
@@ -1460,7 +1467,7 @@ export function createUnboxingExperience({
 
   const tuneKnob = buildKnurledDial({
     x: 0.73,
-    y: 0.43,
+    y: 0.442,
     radius: 0.128,
     depth: 0.132,
     ridgeCount: 24,
@@ -1475,20 +1482,20 @@ export function createUnboxingExperience({
   let tuneKnobAngle = normToDialAngle(radioAudio.currentStation.needleNorm);
   let tuneNeedleNorm = radioAudio.currentStation.needleNorm;
 
-  // ---- Top Recessed Transport Deck + 3 Chunky Tactile 3D Keycaps ----
-  const deckTrough = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.055, 0.44), darkMetalMat);
-  deckTrough.position.set(0.02, 1.185, 0.05);
+  // ---- Top Recessed Transport Deck (strictly sitting ON cabinet top y = 1.202) ----
+  const deckTrough = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.032, 0.44), darkMetalMat);
+  deckTrough.position.set(0.02, 1.219, 0.05);
   radioBodyPivot.add(deckTrough);
 
-  // 4 tiny top deck screws
+  // 4 tiny top deck screws cleanly proud of deckTrough top (1.235)
   [
     [-0.7, -0.14],
     [0.74, -0.14],
     [-0.7, 0.24],
     [0.74, 0.24],
   ].forEach(([sx, sz]) => {
-    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 8), chromeMat);
-    sc.position.set(sx, 1.215, sz);
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.012, 8), chromeMat);
+    sc.position.set(sx, 1.242, sz);
     radioBodyPivot.add(sc);
   });
 
@@ -1513,10 +1520,10 @@ export function createUnboxingExperience({
       emissiveIntensity: 0,
     });
     const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(width, 0.16, 0.32),
+      new THREE.BoxGeometry(width, 0.14, 0.32),
       [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
     );
-    const restY = 1.255;
+    const restY = 1.298;
     mesh.position.set(x, restY, 0.05);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -1562,12 +1569,12 @@ export function createUnboxingExperience({
     }),
   };
 
-  // ---- Rear Brushed-Chrome Folding Carry Handle (resting neatly behind keycaps) ----
+  // ---- Rear Brushed-Chrome Folding Carry Handle (strictly sitting ON cabinet top y = 1.202) ----
   const handleGroup = new THREE.Group();
-  handleGroup.position.set(0, 1.18, -0.31);
+  handleGroup.position.set(0, 1.203, -0.31);
   [-0.74, 0.74].forEach((hx) => {
-    const lug = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.08, 0.075), brushedAlumMat);
-    lug.position.set(hx, 0.035, 0);
+    const lug = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.072, 0.075), brushedAlumMat);
+    lug.position.set(hx, 0.036, 0);
     handleGroup.add(lug);
   });
   const handleRail = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.54, 14), chromeMat);
@@ -1582,13 +1589,13 @@ export function createUnboxingExperience({
   });
   radioBodyPivot.add(handleGroup);
 
-  // ---- 3-Section Stepped Telescopic Chrome Antenna + Swivel Knuckle ----
-  const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.05, 0.045, 14), brushedAlumMat);
-  antennaBase.position.set(0.85, 1.2, -0.26);
+  // ---- 3-Section Stepped Telescopic Chrome Antenna (base strictly ON cabinet top y = 1.202) ----
+  const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.05, 0.038, 14), brushedAlumMat);
+  antennaBase.position.set(0.85, 1.222, -0.26);
   radioBodyPivot.add(antennaBase);
 
   const antennaPivot = new THREE.Group();
-  antennaPivot.position.set(0.85, 1.21, -0.26);
+  antennaPivot.position.set(0.85, 1.24, -0.26);
   antennaPivot.rotation.z = -0.22;
   const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.46, 12), chromeMat);
   seg1.position.y = 0.23;
@@ -1617,9 +1624,9 @@ export function createUnboxingExperience({
   radioContactShadow.visible = false; // Enabled once placed on the cutting mat
   radioGroup.add(radioContactShadow);
 
-  // Start the 3D radio nestled flat inside the left side of the cardboard box
+  // Start the 3D radio nestled cleanly above the crinkled tissue bed inside the box
   radioGroup.scale.setScalar(0.8);
-  radioGroup.position.set(-0.98, 0.16, 0.04);
+  radioGroup.position.set(-0.98, BOX_BASE_Y + WT + 0.115, 0.04);
   radioGroup.rotation.set(0, 0.08, 0);
   boxGroup.add(radioGroup);
 
@@ -1636,12 +1643,12 @@ export function createUnboxingExperience({
   const magBackMat = new THREE.MeshStandardMaterial({ color: 0x192744, roughness: 0.5, metalness: 0.06 });
   const magPagesMat = new THREE.MeshStandardMaterial({ map: pageEdgeTex, roughness: 0.85, metalness: 0.0 });
 
-  // Flat-lying 3D magazine mesh with real thickness (1.62 x 0.18 x 2.18 -> exact 1024/1380 aspect!)
+  // Flat-lying 3D magazine mesh with real thickness (cleanly above y = 0.008)
   const magMesh = new THREE.Mesh(
     new THREE.BoxGeometry(1.62, 0.18, 2.18),
     [magPagesMat, magSpineMat, magCoverMat, magBackMat, magPagesMat, magPagesMat]
   );
-  magMesh.position.y = 0.09;
+  magMesh.position.y = 0.098;
   magMesh.castShadow = true;
   magMesh.receiveShadow = true;
   magMesh.userData.owner = "magazine";
@@ -1651,8 +1658,8 @@ export function createUnboxingExperience({
   magContactShadow.visible = false;
   magGroup.add(magContactShadow);
 
-  // Start magazine flat inside the right half of the cardboard box
-  magGroup.position.set(1.04, 0.18, 0.04);
+  // Start magazine flat cleanly above the tissue bed inside the right half of the box
+  magGroup.position.set(1.04, BOX_BASE_Y + WT + 0.12, 0.04);
   magGroup.rotation.set(0, -0.04, 0);
   boxGroup.add(magGroup);
 
@@ -2504,11 +2511,13 @@ export function createUnboxingExperience({
     // 6. Subtle hover lift on items inside the open box
     if (phase === "open") {
       if (radioState === "in-box") {
-        const targetY = hoveredItem === "radio-box" ? 0.36 : 0.16;
+        const baseY = BOX_BASE_Y + WT + 0.115;
+        const targetY = hoveredItem === "radio-box" ? baseY + 0.2 : baseY;
         radioGroup.position.y += (targetY - radioGroup.position.y) * Math.min(1, dt * 10);
       }
       if (magState === "in-box") {
-        const targetY = hoveredItem === "magazine" ? 0.38 : 0.18;
+        const baseY = BOX_BASE_Y + WT + 0.12;
+        const targetY = hoveredItem === "magazine" ? baseY + 0.2 : baseY;
         magGroup.position.y += (targetY - magGroup.position.y) * Math.min(1, dt * 10);
       }
     }
@@ -2630,14 +2639,14 @@ export function createUnboxingExperience({
     const audible = radioAudio.isPlaying && !radioAudio.isMuted;
     if (audible) {
       const beat = Math.abs(Math.sin(t * (Math.PI / (st.bpmMs / 1000))));
-      speakerCone.position.z = 0.422 + beat * 0.01;
-      dustCap.position.z = 0.432 + beat * 0.01;
+      speakerCone.position.z = 0.44 + beat * 0.005;
+      dustCap.position.z = 0.445 + beat * 0.005;
       dialMat.emissiveIntensity += (0.68 + beat * 0.1 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
       ledMat.emissive.setHex(0x4ade80);
       ledMat.emissiveIntensity += (1.85 - ledMat.emissiveIntensity) * Math.min(1, dt * 10);
     } else {
-      speakerCone.position.z += (0.422 - speakerCone.position.z) * Math.min(1, dt * 10);
-      dustCap.position.z += (0.432 - dustCap.position.z) * Math.min(1, dt * 10);
+      speakerCone.position.z += (0.44 - speakerCone.position.z) * Math.min(1, dt * 10);
+      dustCap.position.z += (0.445 - dustCap.position.z) * Math.min(1, dt * 10);
       dialMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.3 : 0.12) - dialMat.emissiveIntensity) * Math.min(1, dt * 8);
       ledMat.emissive.setHex(radioAudio.isPlaying ? 0xf59e0b : 0x4ade80);
       ledMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.85 : 0.06) - ledMat.emissiveIntensity) * Math.min(1, dt * 8);
