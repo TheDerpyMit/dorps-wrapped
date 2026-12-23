@@ -1128,9 +1128,9 @@ function drawFrontBosnia(ctx, member, year) {
     ctx.fill();
   }
 
-  // Deep navy frame shadow band for text readability
-  ctx.fillStyle = "rgba(14, 26, 68, 0.78)";
-  ctx.fillRect(0, 108, W, 168);
+  // Deep navy frame shadow band OVER triangle/stars for crisp text readability
+  ctx.fillStyle = "rgba(14, 26, 68, 0.9)";
+  ctx.fillRect(0, 108, W, 174);
 
   // Subtle embossed golden lily centerpiece
   ctx.save();
@@ -1297,12 +1297,22 @@ function drawFrontGTA6(ctx, member, year) {
   ctx.lineWidth = 4;
   ctx.strokeRect(56, 56, W - 112, H - 112);
 
-  // Subtle stylized "VI" behind title
+  // Bold Vice-style "VI" emblem over the sunset
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(255,255,255,0.22)";
-  ctx.font = `900 240px ${SANS}`;
+  ctx.font = `900 248px ${SANS}`;
+  ctx.shadowColor = "rgba(28, 6, 52, 0.85)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "#2b0c45";
+  ctx.strokeText("VI", W / 2, H * 0.56);
+  const viGrad = ctx.createLinearGradient(0, H * 0.56 - 100, 0, H * 0.56 + 100);
+  viGrad.addColorStop(0, "#fff8d6");
+  viGrad.addColorStop(0.55, "#ffffff");
+  viGrad.addColorStop(1, "#ff9ad6");
+  ctx.fillStyle = viGrad;
   ctx.fillText("VI", W / 2, H * 0.56);
   ctx.restore();
 
@@ -1396,8 +1406,8 @@ function drawFrontAndrey(ctx, member, year) {
 
 function drawFrontSky(ctx, member, year) {
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#3b92d8");
-  bg.addColorStop(0.58, "#8cc8f2");
+  bg.addColorStop(0, "#1f6fb8");
+  bg.addColorStop(0.54, "#7abef0");
   bg.addColorStop(1, "#e5f4ff");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
@@ -1425,11 +1435,12 @@ function drawFrontSky(ctx, member, year) {
 
   drawSpineShadow(ctx, false);
   drawFrontTypography(ctx, member, year, {
-    kicker: "#ffffff",
+    kicker: "#eef7ff",
     titleStart: "#ffffff",
     titleEnd: "#ffe8cc",
-    name: "#1e568a",
-    edition: "rgba(30,86,138,0.72)",
+    name: "#154470",
+    edition: "rgba(21,68,112,0.78)",
+    shadow: "rgba(18, 56, 102, 0.35)",
   });
 }
 
