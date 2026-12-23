@@ -784,9 +784,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "survival of the fittest fr",
-        "author": "dumpstermister (3 reactions)",
-        "date": "JAN 28"
+        "text": "nice guy, you've changed for the good mate.",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1052,9 +1052,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "stop sending me dick pictures.",
-        "author": "solaire.sun (3 reactions)",
-        "date": "FEB 13"
+        "text": "might be into men or smth i dont know bro",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1186,9 +1186,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "use help me CHANNEL",
-        "author": "dobrhebobr (3 reactions)",
-        "date": "OCT 27"
+        "text": "do the claude course thx <3",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1454,9 +1454,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "Or be in the same one",
-        "author": "spukled (6 reactions)",
-        "date": "DEC 03"
+        "text": "I AM NOT CHINEESE I SWEAR BRO IM NOT CHINE",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1588,9 +1588,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "Belgium PLEASE win",
-        "author": "coolofr (4 reactions)",
-        "date": "JUL 07"
+        "text": "very cool guy hes exceptionally nice",
+        "author": "Mit",
+        "date": ""
       }
     ],
     "personalNote": {
