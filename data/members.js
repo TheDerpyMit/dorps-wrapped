@@ -17,9 +17,6 @@ export const CONFIG = {
   // Paste your Discord Developer Portal Application Client ID here for live OAuth2
   discordClientId: "1123276510443348099",
   discordRedirectUri: typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
-  // Admin Discord IDs (Mit / itsmit & Niko / kaitochibu) — only these accounts see the member switcher & early unlock
-  adminDiscordId: "667692667395637250",
-  adminDiscordIds: ["667692667395637250", "1260721130906456140"],
   allowPreviewBypass: false,
 };
 

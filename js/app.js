@@ -1,24 +1,23 @@
 /**
  * Dorps Wrapped 26 — Main Application Controller
  * ----------------------------------------------
- * - Minimalistic countdown until Dec 25, 2026 + Discord-only auth (Mit admin bypass + switcher)
+ * - Minimalistic countdown until Dec 25, 2026 + Discord-only auth
  * - Interactive 3D cardboard parcel unboxing -> 3D pocket radio + music + bottom-left mute button
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, MEMBERS } from "../data/members.js?v=36";
-import { createCountdown } from "./countdown.js?v=36";
-import { buildPageCanvases } from "./pageCanvases.js?v=36";
-import { DorpsRadioAudio } from "./radioAudio.js?v=36";
-import { createUnboxingExperience } from "./unbox.js?v=36";
+import { CONFIG } from "../data/members.js?v=37";
+import { createCountdown } from "./countdown.js?v=37";
+import { buildPageCanvases } from "./pageCanvases.js?v=37";
+import { DorpsRadioAudio } from "./radioAudio.js?v=37";
+import { createUnboxingExperience } from "./unbox.js?v=37";
 import {
   isDiscordConfigured,
-  isAdminUser,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=36";
+} from "./auth.js?v=37";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -37,10 +36,6 @@ const els = {
   hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
   burntMiniText: document.getElementById("burnt-mini-text"),
   bookLoader: document.getElementById("book-loader"),
-
-  adminSwitcher: document.getElementById("admin-switcher"),
-  adminSelect: document.getElementById("admin-member-select"),
-  adminLogoutBtn: document.getElementById("admin-logout-btn"),
 
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
@@ -95,7 +90,6 @@ async function init() {
   let activeMember = null;
   let discordUser = null;
   let isLoggedIn = false;
-  let isAdmin = false;
   let isTimerDone = false;
   let currentMagazine = null;
   let currentUnbox = null;
@@ -114,17 +108,6 @@ async function init() {
       e.stopPropagation();
       if (activeMember) openPersonalNote(activeMember);
     });
-  }
-
-  function populateAdminSwitcher(selectedId) {
-    if (!els.adminSelect) return;
-    const sorted = Object.values(MEMBERS).sort((a, b) => b.messagesTotal - a.messagesTotal);
-    els.adminSelect.innerHTML = sorted
-      .map(
-        (m) =>
-          `<option value="${m.id}" ${m.id === selectedId ? "selected" : ""}>${m.nickname || m.name} (@${m.name})</option>`
-      )
-      .join("");
   }
 
   function showBookLoader() {
@@ -264,11 +247,6 @@ async function init() {
     els.gateScreen.hidden = true;
     els.magazineStage.hidden = true;
 
-    if (isAdmin && els.adminSwitcher) {
-      populateAdminSwitcher(member.id);
-      els.adminSwitcher.hidden = false;
-    }
-
     currentUnbox = createUnboxingExperience({
       stageEl: els.unboxStage,
       radioHitEl: els.radioHitZone,
@@ -284,28 +262,6 @@ async function init() {
         els.magazineStage.hidden = false;
         mountMemberBook(member);
       },
-    });
-  }
-
-  if (els.adminSelect) {
-    els.adminSelect.addEventListener("change", (e) => {
-      if (!isAdmin) return;
-      const next = MEMBERS[e.target.value];
-      if (next) {
-        if (currentUnbox) {
-          currentUnbox.skipToBook();
-        }
-        closePersonalNote();
-        els.magazineStage.hidden = false;
-        mountMemberBook(next);
-      }
-    });
-  }
-
-  if (els.adminLogoutBtn) {
-    els.adminLogoutBtn.addEventListener("click", () => {
-      clearDiscordUser();
-      window.location.href = window.location.pathname;
     });
   }
 
@@ -339,16 +295,13 @@ async function init() {
       return;
     }
 
-    if (isTimerDone || isAdmin) {
+    if (isTimerDone) {
       els.gateActionBtn.disabled = false;
       els.gateActionBtn.textContent = "View your Dorps Wrapped";
       els.gateActionBtn.classList.remove("is-discord");
       els.gateActionBtn.classList.add("is-ready");
-      els.gateStatus.textContent =
-        isAdmin && !isTimerDone
-          ? `Logged in as ${activeMember.nickname || activeMember.name} (Admin access).`
-          : "";
-      els.gateStatus.hidden = !els.gateStatus.textContent;
+      els.gateStatus.textContent = "";
+      els.gateStatus.hidden = true;
     } else {
       els.gateActionBtn.disabled = true;
       els.gateActionBtn.textContent = `Logged in as ${activeMember.nickname || activeMember.name}`;
@@ -395,7 +348,7 @@ async function init() {
       return;
     }
 
-    if (isTimerDone || isAdmin) {
+    if (isTimerDone) {
       startUnboxingFlow(activeMember);
     }
   });
@@ -403,7 +356,6 @@ async function init() {
   discordUser = await handleOAuthCallbackIfPresent();
   if (discordUser) {
     isLoggedIn = true;
-    isAdmin = isAdminUser(discordUser);
     activeMember = resolveMemberFromDiscordUser(discordUser);
   } else {
     activeMember = null;
