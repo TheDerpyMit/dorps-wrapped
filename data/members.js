@@ -1584,7 +1584,7 @@ export const MEMBERS = {
       },
       {
         "text": "really nice and genuine guy",
-        "author": "Mit",
+        "author": "noxoru",
         "date": ""
       },
       {
