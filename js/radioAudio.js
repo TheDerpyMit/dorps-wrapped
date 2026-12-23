@@ -1,7 +1,7 @@
 /**
  * Multi-Station Real MP3 Desk Radio + Realistic Mechanical Foley Engine (Web Audio API)
  * --------------------------------------------------------------------------------------
- * - 2 real MP3 stations switchable via the physical 3D Tuning flywheel or Tune keycap
+ * - 8 real audio stations switchable via the physical 3D Tuning flywheel or Tune keycap
  * - Live Web Audio EQ & dynamics wired directly to the 3D radio controls:
  *     VOLUME dial -> musicGain (0..1)
  *     TONE dial   -> low-pass radioFilter (850..12000 Hz)
@@ -13,18 +13,66 @@
 export const RADIO_STATIONS = [
   {
     id: "its-not-enough",
-    freq: "94.6 FM",
+    freq: "89.2 FM",
     name: "IT'S NOT ENOUGH",
     src: "./assets/audio/its-not-enough.mp3",
-    needleNorm: 0.3,
+    needleNorm: 0.1,
     bpmMs: 620,
   },
   {
     id: "calm",
-    freq: "103.4 FM",
+    freq: "91.8 FM",
     name: "CALM",
     src: "./assets/audio/calm.mp3",
-    needleNorm: 0.72,
+    needleNorm: 0.22,
+    bpmMs: 620,
+  },
+  {
+    id: "love-story",
+    freq: "94.4 FM",
+    name: "LOVE STORY",
+    src: "./assets/audio/1.ogg",
+    needleNorm: 0.34,
+    bpmMs: 620,
+  },
+  {
+    id: "september",
+    freq: "96.8 FM",
+    name: "SEPTEMBER",
+    src: "./assets/audio/2.ogg",
+    needleNorm: 0.46,
+    bpmMs: 620,
+  },
+  {
+    id: "let-down",
+    freq: "99.4 FM",
+    name: "LET DOWN",
+    src: "./assets/audio/3.ogg",
+    needleNorm: 0.58,
+    bpmMs: 620,
+  },
+  {
+    id: "about-you",
+    freq: "101.8 FM",
+    name: "ABOUT YOU",
+    src: "./assets/audio/4.ogg",
+    needleNorm: 0.7,
+    bpmMs: 620,
+  },
+  {
+    id: "sakura",
+    freq: "104.2 FM",
+    name: "SAKURA",
+    src: "./assets/audio/5.ogg",
+    needleNorm: 0.82,
+    bpmMs: 620,
+  },
+  {
+    id: "cipher",
+    freq: "106.8 FM",
+    name: "CIPHER",
+    src: "./assets/audio/6.ogg",
+    needleNorm: 0.94,
     bpmMs: 620,
   },
 ];
