@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=51";
-import { RADIO_STATIONS } from "./radioAudio.js?v=51";
-import { drawMemberFrontCover } from "./coverArt.js?v=51";
+import { CONFIG } from "../data/members.js?v=52";
+import { RADIO_STATIONS } from "./radioAudio.js?v=52";
+import { drawMemberFrontCover } from "./coverArt.js?v=52";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -1639,23 +1639,31 @@ export function createUnboxingExperience({
     };
   }
 
-  function getCameraForRadioZoom() {
+  let radioZoomFactor = 1.0;
+  const radioPanOffset = new THREE.Vector2(0, 0);
+
+  function getCameraForRadioZoom(zoom = 1.0, pan = radioPanOffset) {
     const rPos = radioGroup.position;
     const rRot = radioGroup.rotation.y;
     const rScale = radioGroup.scale.x || 0.86;
+    const yAxis = new THREE.Vector3(0, 1, 0);
     // Macro eye-level front close-up framing top keycaps AND every front dial, switch, FM & VU gauge
-    const localCam = new THREE.Vector3(0.0, 1.48 * rScale, 2.7 * rScale).applyAxisAngle(
-      new THREE.Vector3(0, 1, 0),
-      rRot
-    );
-    const localLook = new THREE.Vector3(0.0, 0.64 * rScale, 0.06 * rScale).applyAxisAngle(
-      new THREE.Vector3(0, 1, 0),
-      rRot
-    );
+    const localBaseLook = new THREE.Vector3(0.0, 0.64 * rScale, 0.06 * rScale);
+    const localBaseCam = new THREE.Vector3(0.0, 1.48 * rScale, 2.7 * rScale);
+    const localOffset = localBaseCam.clone().sub(localBaseLook).multiplyScalar(zoom);
+    const localPan = new THREE.Vector3(pan.x * rScale, pan.y * rScale, 0);
+    const localLook = localBaseLook.clone().add(localPan).applyAxisAngle(yAxis, rRot);
+    const localCam = localBaseLook.clone().add(localPan).add(localOffset).applyAxisAngle(yAxis, rRot);
     return {
       pos: rPos.clone().add(localCam),
       look: rPos.clone().add(localLook),
     };
+  }
+
+  function applyRadioZoomCameraTarget() {
+    const zoomCam = getCameraForRadioZoom(radioZoomFactor, radioPanOffset);
+    camPosTarget.copy(zoomCam.pos);
+    camLookTarget.copy(zoomCam.look);
   }
 
   // ============================================================================
@@ -1756,16 +1764,16 @@ export function createUnboxingExperience({
     if (radioState !== "on-desk" || mode === "radio-zoom") return;
     mode = "radio-zoom";
     stageEl.dataset.mode = "radio-zoom";
-    const zoomCam = getCameraForRadioZoom();
-    camPosTarget.copy(zoomCam.pos);
-    camLookTarget.copy(zoomCam.look);
+    radioZoomFactor = 1.0;
+    radioPanOffset.set(0, 0);
+    applyRadioZoomCameraTarget();
 
     if (radioHitEl) radioHitEl.hidden = true;
     if (radioZoomHudEl) {
       radioZoomHudEl.hidden = false;
       syncRadioVisuals();
     }
-    setHint("Drag or click the dials, flip toggle switches, or press top keys · Click outside to zoom out");
+    setHint("Scroll to zoom · Right-drag to pan · Click dials & switches · Click outside to exit");
     if (onCameraZoomChange) onCameraZoomChange(true);
   }
 
@@ -1773,6 +1781,8 @@ export function createUnboxingExperience({
     if (mode !== "radio-zoom") return;
     mode = magState === "handed-off" ? "book" : "unbox";
     stageEl.dataset.mode = mode;
+    radioZoomFactor = 1.0;
+    radioPanOffset.set(0, 0);
 
     if (mode === "book") {
       camPosTarget.copy(DESK_CAM_POS);
@@ -2097,6 +2107,19 @@ export function createUnboxingExperience({
     updatePointerNDC(e);
 
     if (mode === "radio-zoom") {
+      if (e.button === 2) {
+        e.preventDefault();
+        activeDrag = {
+          type: "radio-pan",
+          startX: e.clientX,
+          startY: e.clientY,
+          startPanX: radioPanOffset.x,
+          startPanY: radioPanOffset.y,
+          moved: false,
+        };
+        renderer.domElement.style.cursor = "grabbing";
+        return;
+      }
       const btn = findRadioActionHit();
       if (btn) {
         if (btn.isDial) {
@@ -2198,6 +2221,14 @@ export function createUnboxingExperience({
       const dx = e.clientX - activeDrag.startX;
       const dy = e.clientY - activeDrag.startY;
       if (Math.hypot(dx, dy) > 6) activeDrag.moved = true;
+
+      if (activeDrag.type === "radio-pan") {
+        const panScale = 0.0042 * radioZoomFactor;
+        radioPanOffset.x = THREE.MathUtils.clamp(activeDrag.startPanX - dx * panScale, -1.6, 1.6);
+        radioPanOffset.y = THREE.MathUtils.clamp(activeDrag.startPanY + dy * panScale, -1.0, 1.0);
+        applyRadioZoomCameraTarget();
+        return;
+      }
 
       // Physical 3D Rotary Dial Dragging (drag right or up to turn clockwise!)
       if (activeDrag.type === "dial-volume" || activeDrag.type === "dial-tone" || activeDrag.type === "dial-tune") {
@@ -2341,13 +2372,18 @@ export function createUnboxingExperience({
     }
   }
 
-  // Mouse wheel turns whichever physical 3D dial you are hovering in radio zoom mode!
+  // Mouse wheel turns whichever physical 3D dial you are hovering, OR zooms camera in/out!
   function onWheel(e) {
     if (mode !== "radio-zoom") return;
+    e.preventDefault();
     updatePointerNDC(e);
     const hit = findRadioActionHit();
-    if (!hit || !hit.isDial) return;
-    e.preventDefault();
+    if (!hit || !hit.isDial) {
+      const zoomStep = e.deltaY > 0 ? 0.14 : -0.14;
+      radioZoomFactor = THREE.MathUtils.clamp(radioZoomFactor + zoomStep, 0.55, 2.2);
+      applyRadioZoomCameraTarget();
+      return;
+    }
     const step = e.deltaY < 0 ? 0.08 : -0.08;
     if (hit.radioAction === "dial-volume") {
       radioAudio.setVolume(radioAudio.volume + step);
@@ -2370,6 +2406,10 @@ export function createUnboxingExperience({
     }
   }
 
+  function onContextMenu(e) {
+    if (mode === "radio-zoom") e.preventDefault();
+  }
+
   function onKeyDown(e) {
     if (e.key === "Escape" && mode === "radio-zoom") {
       exitRadioZoom();
@@ -2378,6 +2418,7 @@ export function createUnboxingExperience({
 
   renderer.domElement.addEventListener("pointerdown", onPointerDown);
   renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
+  renderer.domElement.addEventListener("contextmenu", onContextMenu);
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
   window.addEventListener("keydown", onKeyDown);
@@ -2782,6 +2823,7 @@ export function createUnboxingExperience({
       if (rafId) window.cancelAnimationFrame(rafId);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("wheel", onWheel);
+      renderer.domElement.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
