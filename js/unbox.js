@@ -16,9 +16,9 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=47";
-import { RADIO_STATIONS } from "./radioAudio.js?v=47";
-import { drawMemberFrontCover } from "./coverArt.js?v=47";
+import { CONFIG } from "../data/members.js?v=48";
+import { RADIO_STATIONS } from "./radioAudio.js?v=48";
+import { drawMemberFrontCover } from "./coverArt.js?v=48";
 
 // ============================================================================
 // Procedural High-Res Canvas Textures
@@ -1035,6 +1035,18 @@ export function createUnboxingExperience({
   cabinet.castShadow = true;
   cabinet.receiveShadow = true;
   radioBodyPivot.add(cabinet);
+
+  // Video-game-style selectable hover outline (BackSide inverted hull hugging the cabinet)
+  const cabinetOutlineMat = new THREE.MeshBasicMaterial({
+    color: 0xfff3cc,
+    side: THREE.BackSide,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const cabinetOutline = new THREE.Mesh(new THREE.BoxGeometry(2.04, 1.24, 0.9), cabinetOutlineMat);
+  cabinetOutline.position.set(0, 0.632, 0);
+  radioBodyPivot.add(cabinetOutline);
 
   // Non-overlapping recessed walnut front bezel bars (strictly z = 0.402..0.462, L/R strictly between Top/Bot!)
   const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.072, 0.06), woodMat);
@@ -2625,7 +2637,22 @@ export function createUnboxingExperience({
       ledMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.85 : 0.06) - ledMat.emissiveIntensity) * Math.min(1, dt * 8);
     }
 
-    // Keep book-mode clickable radio hotspot aligned with the 3D radio's exact screen rect
+    // Video-game-style 3D selectable highlight directly on the radio model
+    const wantsHighlight =
+      mode !== "radio-zoom" &&
+      (radioHitHovered ||
+        Boolean(deskRadioDrag) ||
+        hoveredItem === "radio-box" ||
+        hoveredItem === "radio-desk" ||
+        (activeDrag && activeDrag.type === "radio"));
+    radioHighlightLevel += ((wantsHighlight ? 1 : 0) - radioHighlightLevel) * Math.min(1, dt * 14);
+    cabinetOutlineMat.opacity = radioHighlightLevel * 0.88;
+    if (woodMat.emissive) {
+      woodMat.emissive.setHex(0xffe6a3);
+      woodMat.emissiveIntensity = radioHighlightLevel * 0.14;
+    }
+
+    // Keep book-mode clickable/draggable radio hotspot aligned with the 3D radio's exact screen rect
     syncRadioHitOverlay();
 
     renderer.render(scene, camera);

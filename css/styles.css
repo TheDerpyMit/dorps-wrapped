@@ -633,46 +633,19 @@ body.is-radio-zoomed .cutting-mat {
   text-overflow: ellipsis;
 }
 
-/* Transparent interactive hotspot aligned tightly over resting 3D radio cabinet in book mode */
+/* Invisible interactive drag/click surface aligned over the resting 3D radio (no box/tooltip) */
 .radio-hit-zone {
   position: fixed;
   z-index: 28;
   background: transparent;
-  border: 1.5px solid transparent;
+  border: none;
   outline: none;
-  border-radius: 14px;
-  cursor: zoom-in;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 6px;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+  touch-action: none;
 }
 
-.radio-hit-zone:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.radio-hit-tip {
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  color: #fff;
-  background: rgba(12, 24, 17, 0.82);
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.radio-hit-zone:hover .radio-hit-tip {
-  opacity: 1;
-  transform: translateY(0);
+.radio-hit-zone.is-dragging {
+  cursor: grabbing;
 }
 
 /* Minimal top-left HUD shown while zoomed into the 3D radio */
