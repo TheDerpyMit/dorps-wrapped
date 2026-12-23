@@ -8,7 +8,7 @@
  * When discordClientId is empty, the site runs seamlessly in Demo / Member-Picker mode.
  */
 
-import { CONFIG } from "../data/members.js?v=54";
+import { CONFIG } from "../data/members.js?v=55";
 
 const STORAGE_KEY = "dorps_wrapped_26_user";
 

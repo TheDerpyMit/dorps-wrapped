@@ -53,41 +53,51 @@ const FRAG_SRC = `
     vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
     vec2 m = (u_mouse - 0.5) * vec2(aspect, 1.0);
 
-    // Smooth radial ripple / magnetic warp around the cursor
+    // Clear fluid swirl & magnetic ripple chasing the cursor
     float dist = length(p - m);
-    float cursorPull = exp(-dist * dist * 4.2);
-    vec2 warpDir = (p - m) / (dist + 0.35);
-    vec2 warpedP = p - warpDir * cursorPull * 0.14;
+    float cursorPull = exp(-dist * dist * 3.8);
+    float ripple = sin(dist * 18.0 - u_time * 3.2) * exp(-dist * 3.2) * 0.045;
+    vec2 warpDir = (p - m) / (dist + 0.22);
+    vec2 warpedP = p - warpDir * (cursorPull * 0.24 - ripple);
 
-    float t = u_time * 0.18;
+    float t = u_time * 0.28;
 
-    // Gentle domain-warped fBM silk waves
+    // Flowing domain-warped fBM silk waves
     vec2 q = vec2(
-      fbm(warpedP * 1.45 + vec2(t, -t * 0.6)),
-      fbm(warpedP * 1.45 + vec2(-t * 0.7, t * 0.8) + 4.3)
+      fbm(warpedP * 1.55 + vec2(t, -t * 0.65)),
+      fbm(warpedP * 1.55 + vec2(-t * 0.72, t * 0.85) + 4.3)
     );
-    float n = fbm(warpedP * 1.65 + q * 1.35 + vec2(t * 0.4, t * 0.25));
+    vec2 r = vec2(
+      fbm(warpedP * 1.9 + q * 1.7 + vec2(1.7, 9.2) + t * 0.35),
+      fbm(warpedP * 1.9 + q * 1.7 + vec2(8.3, 2.8) - t * 0.28)
+    );
+    float f = fbm(warpedP * 1.65 + r * 1.6);
 
-    // Minimal pearlescent light palette matching #eaeaea
-    vec3 base      = vec3(0.922, 0.922, 0.926); // #ebebec
-    vec3 warmPearl = vec3(0.958, 0.946, 0.928); // soft ivory highlight
-    vec3 coolMist  = vec3(0.855, 0.878, 0.916); // cool silver-slate wave
-    vec3 sageTint  = vec3(0.872, 0.908, 0.892); // subtle mint/sage whisper
-    vec3 irisGlow  = vec3(0.755, 0.785, 0.965); // whisper of Discord-blue near cursor
+    // Crisp airy light palette with rich visible color flow
+    vec3 base       = vec3(0.915, 0.920, 0.945); // airy cool pearl
+    vec3 periwinkle = vec3(0.680, 0.735, 0.960); // visible Discord-ish blue wave
+    vec3 mintWave   = vec3(0.665, 0.855, 0.810); // soft seafoam/cutting-mat hint
+    vec3 warmCream  = vec3(0.985, 0.935, 0.880); // warm ivory sunlight crest
+    vec3 cursorIris = vec3(0.490, 0.545, 0.965); // vivid indigo-blue cursor aura
 
-    vec3 col = mix(coolMist, base, smoothstep(0.18, 0.68, n));
-    col = mix(col, warmPearl, smoothstep(0.54, 0.92, n));
-    col = mix(col, sageTint, smoothstep(0.22, 0.76, q.x) * 0.32);
+    vec3 col = mix(base, periwinkle, smoothstep(0.18, 0.72, f) * 0.72);
+    col = mix(col, mintWave, smoothstep(0.28, 0.82, q.x) * 0.52);
+    col = mix(col, warmCream, smoothstep(0.48, 0.92, r.y) * 0.62);
 
-    // Subtle soft iris halo following the cursor
-    col = mix(col, irisGlow, cursorPull * 0.26);
+    // Soft glowing topographic silk ridge highlights
+    float ridge = pow(1.0 - abs(sin((f * 6.5 + q.y * 2.2) * 3.14159)), 8.0);
+    col += vec3(0.065, 0.070, 0.095) * ridge;
 
-    // Delicate soft vignette so edges feel grounded
-    float vig = 1.0 - smoothstep(0.55, 1.35, length(p));
-    col *= 0.955 + 0.045 * vig;
+    // Prominent soft cursor-following iris bloom
+    col = mix(col, cursorIris, cursorPull * 0.42);
+    col += vec3(0.04, 0.045, 0.08) * exp(-dist * dist * 16.0);
+
+    // Subtle soft vignette so center digits stay razor-sharp
+    float vig = 1.0 - smoothstep(0.55, 1.38, length(p));
+    col *= 0.92 + 0.08 * vig;
 
     // Ultra-fine film grain to eliminate gradient banding
-    float grain = (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.016;
+    float grain = (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.018;
     col += grain;
 
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
