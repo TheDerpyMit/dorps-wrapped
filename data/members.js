@@ -650,9 +650,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "sleep my children it's very late",
-        "author": "itsmit (8 reactions)",
-        "date": "APR 19"
+        "text": "“yeah you’re done bro” mit mit… our favorite Indian. Sam is after him but he wil live",
+        "author": "Pedro",
+        "date": ""
       }
     ],
     "personalNote": {
@@ -1449,13 +1449,13 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "Or be in the same one",
-        "author": "spukled (6 reactions)",
-        "date": "DEC 03"
+        "text": "“senator im Singaporean” he joined us short ago, but everyone loves him!!1",
+        "author": "Pedro",
+        "date": ""
       },
       {
-        "text": "We gotta start fresh a new smp",
-        "author": "spukled (5 reactions)",
+        "text": "Or be in the same one",
+        "author": "spukled (6 reactions)",
         "date": "DEC 03"
       }
     ],
@@ -1722,9 +1722,9 @@ export const MEMBERS = {
         "date": ""
       },
       {
-        "text": "you can upload 20 mb files now",
-        "author": "slav_spacecore (5 reactions)",
-        "date": "AUG 04"
+        "text": "everyday he loses his head more, mysterious… but an awesome guy and dorp OG",
+        "author": "Pedro",
+        "date": ""
       }
     ],
     "personalNote": {
