@@ -1,7 +1,7 @@
 /**
  * Multi-Station Real MP3 Desk Radio + Realistic Mechanical Foley Engine (Web Audio API)
  * --------------------------------------------------------------------------------------
- * - 5 real MP3 stations switchable via the physical 3D Tuning flywheel or Tune keycap
+ * - 2 real MP3 stations switchable via the physical 3D Tuning flywheel or Tune keycap
  * - Live Web Audio EQ & dynamics wired directly to the 3D radio controls:
  *     VOLUME dial -> musicGain (0..1)
  *     TONE dial   -> low-pass radioFilter (850..12000 Hz)
@@ -13,42 +13,18 @@
 export const RADIO_STATIONS = [
   {
     id: "its-not-enough",
-    freq: "91.4 FM",
+    freq: "94.6 FM",
     name: "IT'S NOT ENOUGH",
     src: "./assets/audio/its-not-enough.mp3",
-    needleNorm: 0.17,
+    needleNorm: 0.3,
     bpmMs: 620,
   },
   {
     id: "calm",
-    freq: "96.2 FM",
+    freq: "103.4 FM",
     name: "CALM",
     src: "./assets/audio/calm.mp3",
-    needleNorm: 0.37,
-    bpmMs: 620,
-  },
-  {
-    id: "sakura-extended",
-    freq: "100.6 FM",
-    name: "SAKURA",
-    src: "./assets/audio/sakura-extended.mp3",
-    needleNorm: 0.56,
-    bpmMs: 620,
-  },
-  {
-    id: "september",
-    freq: "103.8 FM",
-    name: "SEPTEMBER",
-    src: "./assets/audio/september.mp3",
-    needleNorm: 0.74,
-    bpmMs: 620,
-  },
-  {
-    id: "walking-on-sunshine",
-    freq: "106.8 FM",
-    name: "WALKING ON SUNSHINE",
-    src: "./assets/audio/walking-on-sunshine.mp3",
-    needleNorm: 0.91,
+    needleNorm: 0.72,
     bpmMs: 620,
   },
 ];
