@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG } from "../data/members.js?v=58";
+import { CONFIG } from "../data/members.js?v=71";
 import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=70";
 
 let SERVER_STATS = { leaderboard: [] };
@@ -863,7 +863,142 @@ function renderSpread05Right(member) {
 }
 
 // ============================================================================
-// Page 11 & 12: Exit 2026 Summary + Tucked Note Cue
+// Bonus Spread: Unfiltered #general Archive (6 Funniest Messages on One Page)
+// ============================================================================
+
+function renderUnfilteredIntro(member) {
+  const { canvas, ctx } = makeCanvas();
+  drawPaperBase(ctx, "#14161c", "left");
+  drawPageTag(ctx, "№ 05B", "UNFILTERED", true);
+
+  // Subtle archive ledger horizontal lines
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  ctx.lineWidth = 1.5;
+  for (let y = 180; y < H - 140; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(76, y);
+    ctx.lineTo(W - 76, y);
+    ctx.stroke();
+  }
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 84px ${SANS}`;
+  ctx.fillText("No filter.", 76, 405);
+  ctx.fillStyle = "#f25c54";
+  ctx.fillText("No context.", 76, 496);
+
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = `500 30px ${SANS}`;
+  wrapText(
+    ctx,
+    `Pulled straight from 467,953 messages in #general — six real, unedited, deeply questionable classics sent by ${member.nickname || member.name}.`,
+    76,
+    592,
+    W - 152,
+    44,
+    4
+  );
+
+  // Tilted red archive rubber stamp
+  ctx.save();
+  ctx.translate(W / 2 - 40, 920);
+  ctx.rotate(-0.11);
+  ctx.strokeStyle = "#f25c54";
+  ctx.lineWidth = 8;
+  roundRect(ctx, -230, -76, 460, 152, 12);
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  roundRect(ctx, -214, -60, 428, 120, 8);
+  ctx.stroke();
+
+  ctx.fillStyle = "#f25c54";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `800 42px ${MONO}`;
+  ctx.fillText("EXHIBITS 01–06", 0, -14);
+  ctx.font = `600 20px ${MONO}`;
+  ctx.fillText("VERIFIED #GENERAL LOGS", 0, 32);
+  ctx.restore();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(255,255,255,0.52)";
+  ctx.font = `600 18px ${MONO}`;
+  ctx.fillText(`TOTAL SENT: ${fmt(member.messagesTotal)} MESSAGES`, 76, H - 118);
+
+  return canvas;
+}
+
+function renderFunnyMessagesPage(member) {
+  const { canvas, ctx } = makeCanvas();
+  drawPaperBase(ctx, "#f5f1e7", "right");
+  drawPerforatedWatermark(ctx);
+
+  const nick = member.nickname || member.name;
+  const msgs = Array.isArray(member.funnyMessages) ? member.funnyMessages.slice(0, 6) : [];
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#181a1f";
+  ctx.font = `800 46px ${SANS}`;
+  ctx.fillText(`${nick}’s 6 Most`, 76, 126);
+  ctx.fillStyle = "#c93d35";
+  ctx.fillText("Unhinged Messages.", 76, 178);
+
+  ctx.fillStyle = "#62656e";
+  ctx.font = `600 16px ${MONO}`;
+  ctx.fillText("STRAIGHT FROM #GENERAL · UNEDITED & UNFILTERED", 76, 214);
+
+  // Clean 6 stacked receipt cards fitting comfortably on one single page
+  const startY = 248;
+  const gap = 18;
+  const cardH = 160;
+  const cardW = W - 152;
+
+  msgs.forEach((m, idx) => {
+    const y = startY + idx * (cardH + gap);
+    const num = String(idx + 1).padStart(2, "0");
+
+    // Soft card shadow + crisp cream-white receipt card
+    ctx.save();
+    ctx.shadowColor = "rgba(18, 22, 30, 0.08)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = "#ffffff";
+    roundRect(ctx, 76, y, cardW, cardH, 14);
+    ctx.fill();
+    ctx.restore();
+
+    // Accent bar alternating crimson / slate-blue
+    ctx.fillStyle = idx % 2 === 0 ? "#c93d35" : "#222938";
+    roundRect(ctx, 76, y, 10, cardH, [14, 0, 0, 14]);
+    ctx.fill();
+
+    // Top-left exhibit badge & top-right date
+    ctx.textAlign = "left";
+    ctx.fillStyle = idx % 2 === 0 ? "#c93d35" : "#384fd6";
+    ctx.font = `700 16px ${MONO}`;
+    ctx.fillText(`#${num}`, 108, y + 32);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#7a7f8a";
+    ctx.font = `600 15px ${MONO}`;
+    ctx.fillText(m.date || "2026", 76 + cardW - 22, y + 32);
+
+    // Actual verbatim message text (auto-sizes slightly for longer lines)
+    const txt = `“${m.text || ""}”`;
+    const fontPx = txt.length > 95 ? 22 : txt.length > 68 ? 25 : 28;
+    const lineH = Math.round(fontPx * 1.28);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#181a1f";
+    ctx.font = `600 ${fontPx}px ${SANS}`;
+    wrapText(ctx, txt, 108, y + 72, cardW - 58, lineH, 3);
+  });
+
+  return canvas;
+}
+
+// ============================================================================
+// Page 13 & 14: Exit 2026 Summary + Tucked Note Cue
 // ============================================================================
 
 function renderSpread06Left(member) {
@@ -1015,6 +1150,8 @@ export async function buildPageCanvases(member, serverStats, customEmojiUrls) {
     { src: renderSpread04Right(member), alt: `Le Dorps Server activity leaderboard` },
     { src: renderSpread05Left(member), alt: `Weekly rhythm and peak activity hours` },
     { src: renderSpread05Right(member), alt: `Quotes from Le Dorps friends` },
+    { src: renderUnfilteredIntro(member), alt: `Unfiltered #general archive cover for ${member.name}` },
+    { src: renderFunnyMessagesPage(member), alt: `6 funniest unfiltered messages from ${member.name}` },
     { src: renderSpread06Left(member), alt: `Year by the numbers recap` },
     { src: renderSpread06Right(member), alt: `Ready for 2027 and tucked-in note cue` },
     { src: renderBackCover(member), alt: `Dorps Wrapped 26 back cover for ${member.name}` },
