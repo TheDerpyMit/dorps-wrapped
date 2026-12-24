@@ -10,7 +10,7 @@ import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=58";
 import { createCountdown } from "./countdown.js?v=58";
 import { buildPageCanvases } from "./pageCanvases.js?v=58";
 import { DorpsRadioAudio } from "./radioAudio.js?v=58";
-import { createUnboxingExperience } from "./unbox.js?v=58";
+import { createUnboxingExperience } from "./unbox.js?v=59";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";
 import {
@@ -30,6 +30,7 @@ const els = {
   gateScreen: document.getElementById("gate-screen"),
   unboxStage: document.getElementById("unbox-stage"),
   radioHitZone: document.getElementById("radio-hit-zone"),
+  usbHitZone: document.getElementById("usb-hit-zone"),
   radioZoomHud: document.getElementById("radio-zoom-hud"),
   muteBtn: document.getElementById("mute-btn"),
 
@@ -117,6 +118,9 @@ async function init() {
   let cooldownUntil = 0;
   let cooldownInterval = null;
   let currentMagazine = null;
+  let currentPages = null;
+  let currentPagesMemberId = null;
+  let isSavingPdf = false;
   let currentUnbox = null;
   let stageClickBound = false;
   let renderSeq = 0;
@@ -196,6 +200,9 @@ async function init() {
 
     if (seq !== renderSeq) return;
 
+    currentPages = pages;
+    currentPagesMemberId = member.id;
+
     const lastPageIndex = pages.length - 1;
     function syncNoteLayer(visiblePages) {
       if (!els.hiddenNoteBtn) return;
@@ -272,6 +279,67 @@ async function init() {
     });
   }
 
+  async function saveMemberBookletPdf(member) {
+    if (!member || isSavingPdf) return;
+    isSavingPdf = true;
+    currentUnbox?.setUsbSaving?.(true, "Saving booklet PDF...");
+
+    try {
+      const [{ jsPDF }, pages] = await Promise.all([
+        import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.es.min.js"),
+        currentPages && currentPagesMemberId === member.id
+          ? Promise.resolve(currentPages)
+          : (async () => {
+              if (document.fonts && document.fonts.ready) {
+                try {
+                  await Promise.race([
+                    document.fonts.ready,
+                    new Promise((r) => window.setTimeout(r, 1500)),
+                  ]);
+                } catch {
+                  // Fallback safely
+                }
+              }
+              return buildPageCanvases(
+                member,
+                unlockedVault?.SERVER_STATS,
+                unlockedVault?.CUSTOM_EMOJI_URLS
+              );
+            })(),
+      ]);
+
+      // Match exact 1024x1380 booklet aspect ratio (full-bleed, zero borders)
+      const pageW = 512;
+      const pageH = 690;
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "pt",
+        format: [pageW, pageH],
+        compress: true,
+      });
+
+      pages.forEach((canvas, idx) => {
+        if (idx > 0) pdf.addPage([pageW, pageH], "portrait");
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        pdf.addImage(imgData, "JPEG", 0, 0, pageW, pageH, undefined, "FAST");
+      });
+
+      const rawName = String(member.nickname || member.name || "member");
+      const safeSlug = rawName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "member";
+      const fileName = `Dorps-Wrapped-26-${safeSlug}.pdf`;
+      pdf.save(fileName);
+      currentUnbox?.setUsbSaving?.(false, `Saved ${fileName}`, 2800);
+    } catch (err) {
+      console.error("Failed to save booklet PDF:", err);
+      currentUnbox?.setUsbSaving?.(false, "Could not save PDF. Try again.", 2800);
+    } finally {
+      isSavingPdf = false;
+    }
+  }
+
   function startUnboxingFlow(member) {
     els.magazineStage.hidden = true;
 
@@ -295,11 +363,15 @@ async function init() {
       currentUnbox = createUnboxingExperience({
         stageEl: els.unboxStage,
         radioHitEl: els.radioHitZone,
+        usbHitEl: els.usbHitZone,
         radioZoomHudEl: els.radioZoomHud,
         muteBtnEl: els.muteBtn,
         member,
         radioAudio,
         waitForStartThrow: true,
+        onUsbClick: () => {
+          if (activeMember) saveMemberBookletPdf(activeMember);
+        },
         onSceneReady: () => {
           // Reveal the green cutting-mat grid, fade out the loader, then throw the box in!
           els.gateScreen.classList.add("is-leaving");

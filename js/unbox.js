@@ -189,7 +189,7 @@ function makeFrontFlapTexture() {
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.fillText("↑↑ THIS SIDE UP", 0, 0);
   ctx.font = '600 16px "JetBrains Mono", monospace';
-  ctx.fillText("CONTAINS: 1x RADIO · 1x JOURNAL", 0, 32);
+  ctx.fillText("CONTAINS: 1x RADIO · 1x USB · 1x JOURNAL", 0, 32);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
@@ -621,6 +621,53 @@ function makePageEdgesTexture() {
   return tex;
 }
 
+function makeUsbLabelTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  // Warm cream/champagne brushed aluminum top plate matching the vintage radio faceplate
+  const grad = ctx.createLinearGradient(0, 0, 512, 256);
+  grad.addColorStop(0, "#f2eadb");
+  grad.addColorStop(0.55, "#e6dcc8");
+  grad.addColorStop(1, "#d8ccb4");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  for (let y = 0; y < 256; y += 2) {
+    ctx.fillStyle = y % 4 === 0 ? "rgba(255,255,255,0.14)" : "rgba(62,48,34,0.04)";
+    ctx.fillRect(0, y, 512, 1);
+  }
+
+  // Subtle walnut accent band along left edge (matching radio cabinet)
+  ctx.fillStyle = "#5e351a";
+  ctx.fillRect(0, 0, 86, 256);
+
+  // Subtle coral PDF badge on the right side
+  ctx.fillStyle = "#c9463d";
+  ctx.fillRect(368, 86, 114, 84);
+  ctx.fillStyle = "#fff7ec";
+  ctx.font = '800 40px "JetBrains Mono", monospace';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("PDF", 425, 130);
+
+  // Crisp engraved model title
+  ctx.fillStyle = "#221f1b";
+  ctx.textAlign = "left";
+  ctx.font = '800 44px "JetBrains Mono", monospace';
+  ctx.fillText("DORPS", 112, 104);
+  ctx.fillStyle = "#6c5f50";
+  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillText("WRAPPED ’26", 112, 158);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 // ============================================================================
 // Main 3D Physical Desk Scene Controller
 // ============================================================================
@@ -628,12 +675,14 @@ function makePageEdgesTexture() {
 export function createUnboxingExperience({
   stageEl,
   radioHitEl,
+  usbHitEl = null,
   radioZoomHudEl,
   muteBtnEl,
   member,
   radioAudio,
   onMagazineReady,
   onCameraZoomChange,
+  onUsbClick = null,
   waitForStartThrow = false,
   onSceneReady = null,
 }) {
@@ -1623,6 +1672,126 @@ export function createUnboxingExperience({
   boxGroup.add(magGroup);
 
   // ============================================================================
+  // 4. REAL 3D PEN DRIVE (USB FLASH DRIVE) — DRAG ANYWHERE, CLICK TO SAVE PDF
+  // ============================================================================
+
+  const usbGroup = new THREE.Group();
+  const usbBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x262932,
+    roughness: 0.38,
+    metalness: 0.55,
+  });
+  const usbLabelMat = new THREE.MeshStandardMaterial({
+    map: makeUsbLabelTexture(),
+    roughness: 0.3,
+    metalness: 0.24,
+  });
+  const usbLedMat = new THREE.MeshStandardMaterial({
+    color: 0x1d3b27,
+    emissive: 0x4ade80,
+    emissiveIntensity: 0.18,
+    roughness: 0.2,
+  });
+  const usbOutlineMat = new THREE.MeshBasicMaterial({
+    color: 0xfff3cc,
+    side: THREE.BackSide,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+
+  // Main flat rectangular chassis sitting cleanly above contact shadow plane
+  const usbBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 0.18, 0.44),
+    [usbBodyMat, usbBodyMat, usbLabelMat, usbBodyMat, usbBodyMat, usbBodyMat]
+  );
+  usbBody.position.set(-0.08, 0.105, 0);
+  usbBody.castShadow = true;
+  usbBody.receiveShadow = true;
+  usbGroup.add(usbBody);
+
+  // Inverted-hull selectable hover outline matching the radio
+  const usbOutline = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.25, 0.52), usbOutlineMat);
+  usbOutline.position.set(-0.08, 0.105, 0);
+  usbGroup.add(usbOutline);
+
+  // Walnut end collar strip matching the vintage radio cabinet
+  const usbEndCap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.188, 0.452), woodMat);
+  usbEndCap.position.set(-0.5, 0.105, 0);
+  usbEndCap.castShadow = true;
+  usbGroup.add(usbEndCap);
+
+  // Brushed chrome bezel collar right behind the USB-A plug
+  const usbCollar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.38), brushedAlumMat);
+  usbCollar.position.set(0.39, 0.102, 0);
+  usbCollar.castShadow = true;
+  usbGroup.add(usbCollar);
+
+  // Shiny chrome USB-A connector plug extending along +X
+  const usbPlug = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.3), chromeMat);
+  usbPlug.position.set(0.59, 0.098, 0);
+  usbPlug.castShadow = true;
+  usbPlug.receiveShadow = true;
+  usbGroup.add(usbPlug);
+
+  // Classic dual rectangular punch holes on top of the USB-A metal shield
+  [-0.072, 0.072].forEach((hz) => {
+    const hole = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.008, 0.068), rubberMat);
+    hole.position.set(0.61, 0.155, hz);
+    usbGroup.add(hole);
+  });
+
+  // Recessed interior dark cavity + classic white USB tongue visible from plug end
+  const usbPlugEnd = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.086, 0.26), rubberMat);
+  usbPlugEnd.position.set(0.77, 0.098, 0);
+  usbGroup.add(usbPlugEnd);
+  const usbTongue = new THREE.Mesh(
+    new THREE.BoxGeometry(0.018, 0.03, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.55 })
+  );
+  usbTongue.position.set(0.775, 0.112, 0);
+  usbGroup.add(usbTongue);
+
+  // Tiny recessed status jewel LED on top near the walnut end cap
+  const usbLedMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.018, 12), usbLedMat);
+  usbLedMesh.position.set(-0.36, 0.201, 0.11);
+  usbGroup.add(usbLedMesh);
+
+  // Brushed metal lanyard loop ring on the back end (-X)
+  const usbRing = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 10, 22), chromeMat);
+  usbRing.rotation.x = Math.PI / 2;
+  usbRing.position.set(-0.62, 0.095, 0);
+  usbRing.castShadow = true;
+  usbGroup.add(usbRing);
+
+  // Generous invisible collider box so grabbing & clicking the pen drive is effortless
+  const usbHitCollider = new THREE.Mesh(
+    new THREE.BoxGeometry(1.62, 0.54, 0.82),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  usbHitCollider.position.set(0.06, 0.16, 0);
+  usbGroup.add(usbHitCollider);
+
+  // Tag all child meshes of usbGroup with owner = "usb"
+  usbGroup.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.userData.owner = "usb";
+    }
+  });
+
+  // Contact AO shadow directly underneath the pen drive (enabled once on the desk)
+  const usbContactShadow = makeContactShadow(1.68, 0.84, 0.44);
+  usbContactShadow.visible = false;
+  usbGroup.add(usbContactShadow);
+
+  // Start nestled cleanly in front of the radio on the left half of the box
+  const USB_BOX_POS = new THREE.Vector3(-0.96, BOX_BASE_Y + WT + 0.085, 0.88);
+  usbGroup.position.copy(USB_BOX_POS);
+  usbGroup.rotation.set(0, 0.2, 0);
+  usbGroup.scale.setScalar(0.95);
+  boxGroup.add(usbGroup);
+
+  // ============================================================================
   // Responsive Desk Coordinates & Camera Targets
   // ============================================================================
 
@@ -1636,6 +1805,28 @@ export function createUnboxingExperience({
       pos: new THREE.Vector3(x, 0, z),
       rotY: 0.12,
       scale: aspect < 1.25 ? 0.74 : 0.86,
+    };
+  }
+
+  function getUsbDeskPlacement() {
+    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    // Default neat spot on the right side of the cutting mat (user can drag it anywhere!)
+    const z = 1.05;
+    const estHalfW = 3.55 * aspect;
+    const x = Math.min(5.05, Math.max(3.3, estHalfW * 0.76));
+    return {
+      pos: new THREE.Vector3(x, 0, z),
+      rotY: -0.35,
+      scale: aspect < 1.25 ? 0.92 : 1.08,
+    };
+  }
+
+  function clampUsbToDesk(x, z) {
+    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const maxX = Math.max(3.5, Math.min(5.6, 3.55 * aspect - 0.52));
+    return {
+      x: THREE.MathUtils.clamp(x, -maxX, maxX),
+      z: THREE.MathUtils.clamp(z, -2.8, 2.65),
     };
   }
 
@@ -1673,6 +1864,7 @@ export function createUnboxingExperience({
   let phase = "sealed"; // "sealed" -> "opening" -> "open" -> "book"
   let mode = "unbox";   // "unbox" | "radio-zoom" | "book"
   let radioState = "in-box"; // "in-box" | "dragging" | "placing" | "on-desk"
+  let usbState = "in-box";   // "in-box" | "dragging" | "placing" | "on-desk"
   let magState = "in-box";   // "in-box" | "dragging" | "placing" | "handed-off"
   let boxState = "dropping"; // "dropping" | "settled" | "discarding" | "gone"
 
@@ -1686,6 +1878,7 @@ export function createUnboxingExperience({
 
   // Smooth parabolic placement animations
   let radioArc = null;
+  let usbArc = null;
   let magArc = null;
   let magLandedAt = 0;
   let boxDropY = 4.6;
@@ -1694,12 +1887,16 @@ export function createUnboxingExperience({
   let boxThrowThudPlayed = false;
   let boxDiscardT = 0;
 
+  let usbSaving = false;
+  let usbStatusText = "";
+  let usbStatusClearTimer = null;
+
   // Pointer & drag tracking
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.35);
   const tapePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BH + 0.064));
-  let activeDrag = null; // { type: "tape"|"radio"|"magazine"|"dial-volume"|"dial-tone"|"dial-tune", ... }
+  let activeDrag = null; // { type: "tape"|"radio"|"usb"|"magazine"|"dial-volume"|"dial-tone"|"dial-tune", ... }
   let hoveredKey = null;
   let hoveredItem = null;
   let lastDialTickMs = 0;
@@ -1769,6 +1966,7 @@ export function createUnboxingExperience({
     applyRadioZoomCameraTarget();
 
     if (radioHitEl) radioHitEl.hidden = true;
+    if (usbHitEl) usbHitEl.hidden = true;
     if (radioZoomHudEl) {
       radioZoomHudEl.hidden = false;
       syncRadioVisuals();
@@ -1787,15 +1985,16 @@ export function createUnboxingExperience({
     if (mode === "book") {
       camPosTarget.copy(DESK_CAM_POS);
       camLookTarget.copy(DESK_CAM_LOOK);
-      setHint("");
+      setHint(usbStatusText || "");
       if (radioHitEl) radioHitEl.hidden = false;
+      if (usbHitEl && usbState === "on-desk") usbHitEl.hidden = false;
     } else {
       camPosTarget.copy(OPEN_CAM_POS);
       camLookTarget.copy(OPEN_CAM_LOOK);
       setHint(
         radioAudio.isPlaying
-          ? "Now drag or click your magazine to place it down on the table"
-          : "Click the 3D radio to zoom in & press Play, or grab your magazine"
+          ? "Drag the pen drive anywhere, or drag/click your magazine"
+          : "Click the 3D radio to zoom in & press Play, or grab your pen drive & magazine"
       );
     }
 
@@ -1806,6 +2005,18 @@ export function createUnboxingExperience({
   let radioHitHovered = false;
   let deskRadioDrag = null;
   let radioHighlightLevel = 0;
+
+  let usbHitHovered = false;
+  let deskUsbDrag = null;
+  let usbHighlightLevel = 0;
+
+  function triggerUsbPdfClick() {
+    if (usbSaving) return;
+    radioAudio.playButtonClick(true);
+    if (typeof onUsbClick === "function") {
+      onUsbClick();
+    }
+  }
 
   if (radioHitEl && !radioHitEl.dataset.wired) {
     radioHitEl.dataset.wired = "true";
@@ -1864,6 +2075,66 @@ export function createUnboxingExperience({
     };
     radioHitEl.addEventListener("pointerup", endDeskDrag);
     radioHitEl.addEventListener("pointercancel", endDeskDrag);
+  }
+
+  if (usbHitEl && !usbHitEl.dataset.wired) {
+    usbHitEl.dataset.wired = "true";
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    usbHitEl.addEventListener("pointerenter", () => {
+      usbHitHovered = true;
+    });
+    usbHitEl.addEventListener("pointerleave", () => {
+      if (!deskUsbDrag) usbHitHovered = false;
+    });
+
+    usbHitEl.addEventListener("pointerdown", (e) => {
+      if (mode !== "book" || usbState !== "on-desk") return;
+      e.preventDefault();
+      updatePointerNDC(e);
+      const hitPt = new THREE.Vector3();
+      raycaster.ray.intersectPlane(floorPlane, hitPt);
+      deskUsbDrag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: usbGroup.position.x - hitPt.x,
+        offsetZ: usbGroup.position.z - hitPt.z,
+        moved: false,
+      };
+      usbHitEl.setPointerCapture?.(e.pointerId);
+      usbHitEl.classList.add("is-dragging");
+    });
+
+    usbHitEl.addEventListener("pointermove", (e) => {
+      if (!deskUsbDrag) return;
+      const dist = Math.hypot(e.clientX - deskUsbDrag.startX, e.clientY - deskUsbDrag.startY);
+      if (dist > 6) deskUsbDrag.moved = true;
+      if (!deskUsbDrag.moved) return;
+
+      updatePointerNDC(e);
+      const hitPt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(floorPlane, hitPt)) {
+        const clamped = clampUsbToDesk(
+          hitPt.x + deskUsbDrag.offsetX,
+          hitPt.z + deskUsbDrag.offsetZ
+        );
+        usbGroup.position.x += (clamped.x - usbGroup.position.x) * 0.4;
+        usbGroup.position.z += (clamped.z - usbGroup.position.z) * 0.4;
+      }
+    });
+
+    const endUsbDeskDrag = (e) => {
+      if (!deskUsbDrag) return;
+      const wasMoved = deskUsbDrag.moved;
+      deskUsbDrag = null;
+      usbHitEl.classList.remove("is-dragging");
+      usbHitEl.releasePointerCapture?.(e.pointerId);
+      if (!wasMoved) {
+        triggerUsbPdfClick();
+      }
+    };
+    usbHitEl.addEventListener("pointerup", endUsbDeskDrag);
+    usbHitEl.addEventListener("pointercancel", endUsbDeskDrag);
   }
 
   if (radioZoomHudEl) {
@@ -2011,13 +2282,43 @@ export function createUnboxingExperience({
     };
   }
 
+  // ---- Place 3D Pen Drive Anywhere on the Table ----
+  function startPlaceUsbArc(customEndPos = null) {
+    if (usbState === "placing") return;
+    reparentToScene(usbGroup);
+    usbState = "placing";
+    const rest = getUsbDeskPlacement();
+    let targetPos;
+    if (customEndPos) {
+      const clamped = clampUsbToDesk(customEndPos.x, customEndPos.z);
+      targetPos = new THREE.Vector3(clamped.x, 0, clamped.z);
+    } else {
+      targetPos = rest.pos.clone();
+    }
+
+    usbArc = {
+      t: 0,
+      dur: 0.5,
+      startPos: usbGroup.position.clone(),
+      endPos: targetPos,
+      startRotY: usbGroup.rotation.y,
+      endRotY: customEndPos ? usbGroup.rotation.y : rest.rotY,
+      startScale: usbGroup.scale.x,
+      endScale: rest.scale,
+      peakY: Math.max(usbGroup.position.y + 0.45, 2.0),
+    };
+  }
+
   // ---- Discard Empty Box & Physically Land 3D Magazine on Center of Table ----
   function startPlaceMagazineArc() {
     if (magState === "placing" || magState === "handed-off") return;
 
-    // Ensure radio is safely placed on the left desk before discarding the box
+    // Ensure radio and pen drive are safely placed on the desk before discarding the box
     if (radioState === "in-box") {
       startPlaceRadioArc();
+    }
+    if (usbState === "in-box") {
+      startPlaceUsbArc();
     }
 
     reparentToScene(magGroup);
@@ -2091,11 +2392,13 @@ export function createUnboxingExperience({
     if (phase === "open") {
       const targets = [];
       if (radioState === "in-box" || radioState === "on-desk") targets.push(radioGroup);
+      if (usbState === "in-box" || usbState === "on-desk") targets.push(usbGroup);
       if (magState === "in-box") targets.push(magGroup);
       const hits = raycaster.intersectObjects(targets, true);
       if (hits.length > 0) {
         const owner = hits[0].object.userData.owner;
         if (owner === "radio") return { type: radioState === "on-desk" ? "radio-desk" : "radio-box" };
+        if (owner === "usb") return { type: usbState === "on-desk" ? "usb-desk" : "usb-box" };
         if (owner === "magazine") return { type: "magazine" };
       }
     }
@@ -2191,6 +2494,25 @@ export function createUnboxingExperience({
         startY: e.clientY,
         moved: false,
         offset: radioGroup.position.clone().sub(planeHit),
+      };
+      renderer.domElement.style.cursor = "grabbing";
+      return;
+    }
+
+    if ((hit.type === "usb-box" && usbState === "in-box") || (hit.type === "usb-desk" && usbState === "on-desk")) {
+      e.preventDefault();
+      const wasOnDesk = usbState === "on-desk";
+      reparentToScene(usbGroup);
+      usbState = "dragging";
+      const planeHit = new THREE.Vector3();
+      raycaster.ray.intersectPlane(dragPlane, planeHit);
+      activeDrag = {
+        type: "usb",
+        wasOnDesk,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        offset: usbGroup.position.clone().sub(planeHit),
       };
       renderer.domElement.style.cursor = "grabbing";
       return;
@@ -2303,6 +2625,16 @@ export function createUnboxingExperience({
         return;
       }
 
+      if (activeDrag.type === "usb") {
+        const planeHit = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(dragPlane, planeHit)) {
+          usbGroup.position.x += (planeHit.x + activeDrag.offset.x - usbGroup.position.x) * 0.32;
+          usbGroup.position.z += (planeHit.z + activeDrag.offset.z - usbGroup.position.z) * 0.32;
+          usbGroup.position.y += (1.55 - usbGroup.position.y) * 0.24;
+        }
+        return;
+      }
+
       if (activeDrag.type === "magazine") {
         const planeHit = new THREE.Vector3();
         if (raycaster.ray.intersectPlane(dragPlane, planeHit)) {
@@ -2322,7 +2654,7 @@ export function createUnboxingExperience({
     if (hit) {
       if (hit.type === "radio-dial") {
         renderer.domElement.style.cursor = "ew-resize";
-      } else if (hit.type === "tape" || hit.type === "radio-box" || hit.type === "magazine") {
+      } else if (hit.type === "tape" || hit.type === "radio-box" || hit.type === "usb-box" || hit.type === "magazine") {
         renderer.domElement.style.cursor = "grab";
       } else {
         renderer.domElement.style.cursor = "pointer";
@@ -2364,6 +2696,17 @@ export function createUnboxingExperience({
 
     if (drag.type === "radio") {
       startPlaceRadioArc(drag.moved ? radioGroup.position : null);
+      return;
+    }
+
+    if (drag.type === "usb") {
+      if (drag.wasOnDesk && !drag.moved) {
+        usbGroup.position.y = 0;
+        usbState = "on-desk";
+        triggerUsbPdfClick();
+      } else {
+        startPlaceUsbArc(drag.moved ? usbGroup.position : null);
+      }
       return;
     }
 
@@ -2461,6 +2804,41 @@ export function createUnboxingExperience({
     radioHitEl.style.height = `${height}px`;
   }
 
+  const usbHalf = { x: 0.72, y: 0.24, z: 0.34 };
+  function syncUsbHitOverlay() {
+    if (!usbHitEl || mode !== "book" || usbState !== "on-desk") return;
+    usbBody.updateWorldMatrix(true, false);
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const sxSign of [-1, 1]) {
+      for (const sySign of [-1, 1]) {
+        for (const szSign of [-1, 1]) {
+          projCorner
+            .set(sxSign * usbHalf.x, sySign * usbHalf.y, szSign * usbHalf.z)
+            .applyMatrix4(usbBody.matrixWorld)
+            .project(camera);
+          const sx = (projCorner.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-projCorner.y * 0.5 + 0.5) * window.innerHeight;
+          if (sx < minX) minX = sx;
+          if (sx > maxX) maxX = sx;
+          if (sy < minY) minY = sy;
+          if (sy > maxY) maxY = sy;
+        }
+      }
+    }
+    const pad = 8;
+    const left = Math.max(4, minX - pad);
+    const top = Math.max(4, minY - pad);
+    const width = Math.max(52, Math.min(window.innerWidth - left - 4, maxX - minX + pad * 2));
+    const height = Math.max(40, Math.min(window.innerHeight - top - 4, maxY - minY + pad * 2));
+    usbHitEl.style.left = `${left}px`;
+    usbHitEl.style.top = `${top}px`;
+    usbHitEl.style.width = `${width}px`;
+    usbHitEl.style.height = `${height}px`;
+  }
+
   // ---- Resize Handler ----
   function onResize() {
     const w = window.innerWidth;
@@ -2478,6 +2856,11 @@ export function createUnboxingExperience({
         camPosTarget.copy(zc.pos);
         camLookTarget.copy(zc.look);
       }
+    }
+    if (usbState === "on-desk") {
+      const clamped = clampUsbToDesk(usbGroup.position.x, usbGroup.position.z);
+      usbGroup.position.x = clamped.x;
+      usbGroup.position.z = clamped.z;
     }
   }
   window.addEventListener("resize", onResize);
@@ -2597,6 +2980,11 @@ export function createUnboxingExperience({
         const targetY = hoveredItem === "radio-box" ? baseY + 0.2 : baseY;
         radioGroup.position.y += (targetY - radioGroup.position.y) * Math.min(1, dt * 10);
       }
+      if (usbState === "in-box") {
+        const baseY = USB_BOX_POS.y;
+        const targetY = hoveredItem === "usb-box" ? baseY + 0.22 : baseY;
+        usbGroup.position.y += (targetY - usbGroup.position.y) * Math.min(1, dt * 10);
+      }
       if (magState === "in-box") {
         const baseY = BOX_BASE_Y + WT + 0.12;
         const targetY = hoveredItem === "magazine" ? baseY + 0.2 : baseY;
@@ -2624,10 +3012,37 @@ export function createUnboxingExperience({
         radioAudio.playDeskThump(true);
         syncRadioVisuals();
         if (mode === "unbox" && magState === "in-box") {
-          setHint("Click the 3D radio to zoom in & press Play, or drag/click your magazine");
+          setHint("Click the 3D radio to zoom in & press Play, or grab your pen drive & magazine");
         }
         if (mode === "book" && radioHitEl) {
           radioHitEl.hidden = false;
+        }
+      }
+    }
+
+    // 7b. Parabolic physical placement arc for 3D Pen Drive
+    if (usbArc) {
+      usbArc.t = Math.min(1, usbArc.t + dt / usbArc.dur);
+      const u = usbArc.t;
+      const ease = 1 - Math.pow(1 - u, 3);
+      usbGroup.position.lerpVectors(usbArc.startPos, usbArc.endPos, ease);
+      usbGroup.position.y += Math.sin(u * Math.PI) * (usbArc.peakY - usbArc.startPos.y * (1 - u));
+      usbGroup.rotation.y = THREE.MathUtils.lerp(usbArc.startRotY, usbArc.endRotY, ease);
+      usbGroup.scale.setScalar(THREE.MathUtils.lerp(usbArc.startScale, usbArc.endScale, ease));
+
+      if (u >= 1) {
+        usbGroup.position.copy(usbArc.endPos);
+        usbGroup.rotation.y = usbArc.endRotY;
+        usbGroup.scale.setScalar(usbArc.endScale);
+        usbContactShadow.visible = true;
+        usbArc = null;
+        usbState = "on-desk";
+        radioAudio.playDeskThump(false);
+        if (mode === "unbox" && magState === "in-box") {
+          setHint("Drag the pen drive anywhere · Click it later to save your booklet PDF");
+        }
+        if (mode === "book" && usbHitEl) {
+          usbHitEl.hidden = false;
         }
       }
     }
@@ -2657,8 +3072,9 @@ export function createUnboxingExperience({
         stageEl.dataset.mode = "book";
         camPosTarget.copy(DESK_CAM_POS);
         camLookTarget.copy(DESK_CAM_LOOK);
-        setHint("");
+        setHint(usbStatusText || "");
         if (radioHitEl && radioState === "on-desk") radioHitEl.hidden = false;
+        if (usbHitEl && usbState === "on-desk") usbHitEl.hidden = false;
         if (onMagazineReady) onMagazineReady();
       }
     }
@@ -2749,8 +3165,30 @@ export function createUnboxingExperience({
       woodMat.emissiveIntensity = radioHighlightLevel * 0.14;
     }
 
-    // Keep book-mode clickable/draggable radio hotspot aligned with the 3D radio's exact screen rect
+    // Video-game-style 3D selectable highlight & status LED on the pen drive
+    const wantsUsbHighlight =
+      mode !== "radio-zoom" &&
+      (usbHitHovered ||
+        Boolean(deskUsbDrag) ||
+        hoveredItem === "usb-box" ||
+        hoveredItem === "usb-desk" ||
+        (activeDrag && activeDrag.type === "usb"));
+    usbHighlightLevel += ((wantsUsbHighlight ? 1 : 0) - usbHighlightLevel) * Math.min(1, dt * 14);
+    usbOutlineMat.opacity = usbHighlightLevel * 0.88;
+    if (usbSaving) {
+      usbLedMat.emissive.setHex(0xf59e0b);
+      usbLedMat.emissiveIntensity = 1.4 + Math.sin(t * 14) * 0.65;
+    } else if (wantsUsbHighlight) {
+      usbLedMat.emissive.setHex(0x4ade80);
+      usbLedMat.emissiveIntensity = 1.6;
+    } else {
+      usbLedMat.emissive.setHex(0x4ade80);
+      usbLedMat.emissiveIntensity += ((usbState === "on-desk" ? 0.52 : 0.18) - usbLedMat.emissiveIntensity) * Math.min(1, dt * 8);
+    }
+
+    // Keep book-mode clickable/draggable hotspots aligned with 3D screen rects
     syncRadioHitOverlay();
+    syncUsbHitOverlay();
 
     renderer.render(scene, camera);
     if (!sceneReadyFired) {
@@ -2786,7 +3224,7 @@ export function createUnboxingExperience({
     },
 
     skipToBook() {
-      // Used if Mit switches friends mid-unboxing: neatly places radio on left & hides box
+      // Used if Mit switches friends mid-unboxing: neatly places radio & pen drive & hides box
       exitRadioZoom();
       boxState = "gone";
       boxGroup.visible = false;
@@ -2806,13 +3244,43 @@ export function createUnboxingExperience({
         antennaExtension = 1.0;
       }
 
+      if (usbState !== "on-desk") {
+        reparentToScene(usbGroup);
+        const usbRest = getUsbDeskPlacement();
+        usbGroup.position.copy(usbRest.pos);
+        usbGroup.rotation.set(0, usbRest.rotY, 0);
+        usbGroup.scale.setScalar(usbRest.scale);
+        usbContactShadow.visible = true;
+        usbState = "on-desk";
+      }
+
       mode = "book";
       stageEl.dataset.mode = "book";
       camPosTarget.copy(DESK_CAM_POS);
       camLookTarget.copy(DESK_CAM_LOOK);
-      setHint("");
+      setHint(usbStatusText || "");
       syncRadioVisuals();
       if (radioHitEl) radioHitEl.hidden = false;
+      if (usbHitEl) usbHitEl.hidden = false;
+    },
+
+    setUsbSaving(saving, message = "", clearAfterMs = 0) {
+      usbSaving = Boolean(saving);
+      if (usbHitEl) usbHitEl.classList.toggle("is-saving", usbSaving);
+      if (usbStatusClearTimer) {
+        window.clearTimeout(usbStatusClearTimer);
+        usbStatusClearTimer = null;
+      }
+      usbStatusText = message || "";
+      if (mode === "book" || mode === "unbox") {
+        setHint(usbStatusText);
+      }
+      if (clearAfterMs > 0 && usbStatusText) {
+        usbStatusClearTimer = window.setTimeout(() => {
+          usbStatusText = "";
+          if (mode === "book") setHint("");
+        }, clearAfterMs);
+      }
     },
 
     exitZoom() {
@@ -2821,6 +3289,7 @@ export function createUnboxingExperience({
 
     destroy() {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (usbStatusClearTimer) window.clearTimeout(usbStatusClearTimer);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("contextmenu", onContextMenu);

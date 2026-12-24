@@ -650,6 +650,25 @@ body.is-radio-zoomed .cutting-mat {
   cursor: grabbing;
 }
 
+/* Invisible interactive drag/click surface aligned over the 3D pen drive */
+.usb-hit-zone {
+  position: fixed;
+  z-index: 28;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.usb-hit-zone.is-dragging {
+  cursor: grabbing;
+}
+
+.usb-hit-zone.is-saving {
+  cursor: progress;
+}
+
 /* Minimal top-left HUD shown while zoomed into the 3D radio */
 .radio-zoom-hud {
   position: fixed;

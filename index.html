@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=League+Spartan:wght@400;500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=58" />
+  <link rel="stylesheet" href="./css/styles.css?v=59" />
   <script type="importmap">
     {
       "imports": {
@@ -157,6 +157,15 @@
     aria-label="Interact with 3D radio"
   ></button>
 
+  <!-- Dynamic clickable/draggable overlay aligned over the 3D pen drive in book mode -->
+  <button
+    class="usb-hit-zone"
+    id="usb-hit-zone"
+    type="button"
+    hidden
+    aria-label="Save booklet as PDF"
+  ></button>
+
   <!-- Minimal top-left back button shown only when camera is zoomed in on the 3D radio -->
   <div class="radio-zoom-hud" id="radio-zoom-hud" hidden>
     <button class="radio-zoom-back-btn" id="radio-zoom-back-btn" type="button">← Back to table</button>
@@ -198,6 +207,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=58"></script>
+  <script type="module" src="./js/app.js?v=59"></script>
 </body>
 </html>
