@@ -1,400 +1,28 @@
 /**
- * Bespoke Per-Member Front & Back Cover Generator
- * ----------------------------------------------
- * Shared by both LeafThrough (1024x1380) and the 3D unboxing magazine texture
- * so every member receives a matching themed front and back cover.
+ * Editorial Hand-Drawn Ink & Watercolor Cover Generator
+ * -----------------------------------------------------
+ * Cohesive cold-press watercolor & dip-pen ink illustration covers shared by
+ * LeafThrough (1024x1380), the 3D unboxing magazine texture, and PDF exports.
+ * Original procedural covers are preserved in js/coverArt.backup.js.
  */
 
+const SERIF = 'Georgia, "Times New Roman", "Palatino Linotype", serif';
 const SANS = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 const W = 1024;
 const H = 1380;
 
-function drawSpineShadow(ctx, darkBg = true) {
-  const grad = ctx.createLinearGradient(0, 0, 74, 0);
-  if (darkBg) {
-    grad.addColorStop(0, "rgba(0,0,0,0.48)");
-    grad.addColorStop(0.55, "rgba(0,0,0,0.08)");
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-  } else {
-    grad.addColorStop(0, "rgba(18,22,30,0.22)");
-    grad.addColorStop(0.55, "rgba(18,22,30,0.04)");
-    grad.addColorStop(1, "rgba(18,22,30,0)");
-  }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 74, H);
-}
-
-function drawBackSpineShadow(ctx, darkBg = true) {
-  const grad = ctx.createLinearGradient(W, 0, W - 74, 0);
-  if (darkBg) {
-    grad.addColorStop(0, "rgba(0,0,0,0.42)");
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-  } else {
-    grad.addColorStop(0, "rgba(18,22,30,0.18)");
-    grad.addColorStop(1, "rgba(18,22,30,0)");
-  }
-  ctx.fillStyle = grad;
-  ctx.fillRect(W - 74, 0, 74, H);
-}
-
-function drawFrontTypography(ctx, member, year, palette) {
-  const {
-    kicker = "rgba(255,255,255,0.82)",
-    titleStart = "#ffffff",
-    titleEnd = "#e6e6e6",
-    name = "#ffffff",
-    edition = "rgba(255,255,255,0.68)",
-    shadow = null,
-    titleY = 238,
-    kickerY = 162,
-    nameY = H - 178,
-  } = palette;
-
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-
-  if (shadow) {
-    ctx.shadowColor = shadow;
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 3;
-  }
-
-  ctx.fillStyle = kicker;
-  ctx.font = `700 22px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER", W / 2, kickerY);
-
-  const tg = ctx.createLinearGradient(0, titleY - 58, 0, titleY + 12);
-  tg.addColorStop(0, titleStart);
-  tg.addColorStop(1, titleEnd);
-  ctx.fillStyle = tg;
-  ctx.font = `800 64px ${SANS}`;
-  ctx.fillText("DORPS WRAPPED 26", W / 2, titleY);
-
-  ctx.fillStyle = name;
-  ctx.font = `700 30px ${MONO}`;
-  const label = (member?.name || "LE DORPS").toUpperCase();
-  ctx.fillText(label, W / 2, nameY);
-
-  ctx.fillStyle = edition;
-  ctx.font = `600 18px ${MONO}`;
-  ctx.fillText(`EDITION ${year || 2026}`, W / 2, nameY + 42);
-  ctx.restore();
-}
-
-function drawBackFooter(ctx, color, border = null) {
-  ctx.save();
-  if (border) {
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(68, 68, W - 136, H - 136);
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(82, 82, W - 164, H - 164);
-  }
-  ctx.textAlign = "center";
-  ctx.fillStyle = color;
-  ctx.font = `600 19px ${MONO}`;
-  ctx.fillText("LE DORPS SERVER · DORPS WRAPPED 26", W / 2, H - 134);
-  ctx.restore();
-}
-
-function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
-  let rot = (Math.PI / 2) * 3;
-  const step = Math.PI / spikes;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - outerR);
-  for (let i = 0; i < spikes; i++) {
-    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
-    rot += step;
-    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
-    rot += step;
-  }
-  ctx.closePath();
-}
-
-function drawSparkle(ctx, cx, cy, r, color) {
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r);
-  ctx.quadraticCurveTo(cx + r * 0.14, cy - r * 0.14, cx + r, cy);
-  ctx.quadraticCurveTo(cx + r * 0.14, cy + r * 0.14, cx, cy + r);
-  ctx.quadraticCurveTo(cx - r * 0.14, cy + r * 0.14, cx - r, cy);
-  ctx.quadraticCurveTo(cx - r * 0.14, cy - r * 0.14, cx, cy - r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawSnowflake(ctx, cx, cy, r, color, lw = 3) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.lineCap = "round";
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -r);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 0.56);
-    ctx.lineTo(-r * 0.2, -r * 0.74);
-    ctx.moveTo(0, -r * 0.56);
-    ctx.lineTo(r * 0.2, -r * 0.74);
-    ctx.moveTo(0, -r * 0.8);
-    ctx.lineTo(-r * 0.12, -r * 0.9);
-    ctx.moveTo(0, -r * 0.8);
-    ctx.lineTo(r * 0.12, -r * 0.9);
-    ctx.stroke();
-    ctx.rotate(Math.PI / 3);
-  }
-  ctx.restore();
-}
-
-function drawFleurDeLis(ctx, cx, cy, s, color) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(s, s);
-  ctx.fillStyle = color;
-
-  // Center petal
-  ctx.beginPath();
-  ctx.moveTo(0, -100);
-  ctx.bezierCurveTo(32, -52, 26, -8, 10, 26);
-  ctx.lineTo(-10, 26);
-  ctx.bezierCurveTo(-26, -8, -32, -52, 0, -100);
-  ctx.fill();
-
-  // Left petal
-  ctx.beginPath();
-  ctx.moveTo(-12, 22);
-  ctx.bezierCurveTo(-55, -2, -88, -38, -68, -62);
-  ctx.bezierCurveTo(-48, -72, -32, -34, -14, -4);
-  ctx.closePath();
-  ctx.fill();
-
-  // Right petal
-  ctx.beginPath();
-  ctx.moveTo(12, 22);
-  ctx.bezierCurveTo(55, -2, 88, -38, 68, -62);
-  ctx.bezierCurveTo(48, -72, 32, -34, 14, -4);
-  ctx.closePath();
-  ctx.fill();
-
-  // Crossbar
-  ctx.beginPath();
-  ctx.roundRect(-42, 18, 84, 16, 8);
-  ctx.fill();
-
-  // Base
-  ctx.beginPath();
-  ctx.moveTo(-14, 34);
-  ctx.quadraticCurveTo(0, 74, 0, 82);
-  ctx.quadraticCurveTo(0, 74, 14, 34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawPalmTree(ctx, baseX, baseY, scale, flip = 1) {
-  ctx.save();
-  ctx.translate(baseX, baseY);
-  ctx.scale(scale * flip, scale);
-  ctx.fillStyle = "#160d2a";
-
-  // Curved trunk
-  ctx.beginPath();
-  ctx.moveTo(-26, 0);
-  ctx.quadraticCurveTo(-8, -190, 62, -340);
-  ctx.lineTo(80, -334);
-  ctx.quadraticCurveTo(22, -180, 14, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Crown
-  ctx.translate(70, -336);
-  const fronds = [
-    [-2.5, 195, -45],
-    [-2.05, 220, -25],
-    [-1.4, 180, -20],
-    [-0.7, 210, 20],
-    [-0.2, 195, 45],
-    [0.35, 165, 55],
-  ];
-  fronds.forEach(([ang, len, droop]) => {
-    ctx.save();
-    ctx.rotate(ang);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(len * 0.5, -36, len, droop);
-    ctx.quadraticCurveTo(len * 0.52, -4, 0, 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  });
-  ctx.restore();
-}
-
-function drawChiikawa(ctx, cx, cy, scale = 1) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-
-  // Soft shadow underneath
-  ctx.fillStyle = "rgba(0, 71, 160, 0.12)";
-  ctx.beginPath();
-  ctx.ellipse(0, 128, 128, 22, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const outline = "#3b2c26";
-
-  // Ears
-  [-92, 92].forEach((ex) => {
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.arc(ex, -84, 38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Inner pink tint
-    ctx.fillStyle = "#f9cfd8";
-    ctx.beginPath();
-    ctx.arc(ex, -80, 16, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Main round head/body silhouette
-  ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 8.5;
-  ctx.beginPath();
-  ctx.ellipse(0, 4, 152, 128, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Soft blush cheeks
-  ctx.fillStyle = "#f9a8b8";
-  ctx.globalAlpha = 0.72;
-  ctx.beginPath();
-  ctx.ellipse(-78, 18, 28, 16, -0.06, 0, Math.PI * 2);
-  ctx.ellipse(78, 18, 28, 16, 0.06, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  // Blush hash lines
-  ctx.strokeStyle = "#ec6d86";
-  ctx.lineWidth = 3;
-  [-86, -74, 72, 84].forEach((bx) => {
-    ctx.beginPath();
-    ctx.moveTo(bx - 3, 24);
-    ctx.lineTo(bx + 3, 12);
-    ctx.stroke();
-  });
-
-  // Tiny glossy dark eyes
-  [-48, 48].forEach((ex) => {
-    ctx.fillStyle = "#2b1f1a";
-    ctx.beginPath();
-    ctx.ellipse(ex, -14, 12.5, 14.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(ex - 4, -20, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Sweet eyebrows
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(-60, -46);
-  ctx.quadraticCurveTo(-48, -54, -36, -46);
-  ctx.moveTo(36, -46);
-  ctx.quadraticCurveTo(48, -54, 60, -46);
-  ctx.stroke();
-
-  // Little "w" mouth
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 5.5;
-  ctx.beginPath();
-  ctx.moveTo(-20, 12);
-  ctx.quadraticCurveTo(-10, 26, 0, 14);
-  ctx.quadraticCurveTo(10, 26, 20, 12);
-  ctx.stroke();
-
-  // Cute tiny arms holding little flag/sparkle
-  ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.ellipse(-118, 66, 26, 20, -0.45, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(118, 66, 26, 20, 0.45, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawTrigram(ctx, cx, cy, angle, broken, color) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
-  ctx.fillStyle = color;
-  const barW = 104;
-  const barH = 14;
-  const gap = 24;
-  broken.forEach((isBroken, idx) => {
-    const y = (idx - 1) * gap - barH / 2;
-    if (isBroken) {
-      ctx.fillRect(-barW / 2, y, barW * 0.44, barH);
-      ctx.fillRect(barW * 0.06, y, barW * 0.44, barH);
-    } else {
-      ctx.fillRect(-barW / 2, y, barW, barH);
-    }
-  });
-  ctx.restore();
-}
-
-function drawJetSilhouette(ctx, cx, cy, scale, angle, color) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
-  ctx.scale(scale, scale);
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(0, -140); // nose
-  ctx.lineTo(14, -85);
-  ctx.lineTo(22, -25);
-  ctx.lineTo(130, 56); // right wing tip
-  ctx.lineTo(126, 72);
-  ctx.lineTo(28, 42);
-  ctx.lineTo(26, 95);
-  ctx.lineTo(58, 122); // tailplane
-  ctx.lineTo(52, 134);
-  ctx.lineTo(12, 114);
-  ctx.lineTo(0, 122);
-  ctx.lineTo(-12, 114);
-  ctx.lineTo(-52, 134);
-  ctx.lineTo(-58, 122);
-  ctx.lineTo(-26, 95);
-  ctx.lineTo(-28, 42);
-  ctx.lineTo(-126, 72);
-  ctx.lineTo(-130, 56);
-  ctx.lineTo(-22, -25);
-  ctx.lineTo(-14, -85);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+// Deterministic seeded PRNG so hand-inked jitter is stable across renders
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function getThemeKey(member) {
@@ -414,1717 +42,1203 @@ function getThemeKey(member) {
   if (id === "651130224829923329" || nick === "andrey") return "andrey";
   if (id === "1013122563217567884" || nick === "sky") return "sky";
   if (id === "1193626899625291868" || nick === "mango") return "mango";
-  return "classic";
+  return "rezero";
 }
 
 // ============================================================================
-// Front Covers
+// Cold-Press Paper, Watercolor Wash & Dip-Pen Ink Primitives
 // ============================================================================
 
-function drawFrontMiku(ctx, member, year) {
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#101722");
-  bg.addColorStop(0.5, "#15232e");
-  bg.addColorStop(1, "#0d161d");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle cyan hex/grid lines
-  ctx.strokeStyle = "rgba(57, 197, 187, 0.12)";
-  ctx.lineWidth = 1.5;
-  for (let x = 0; x <= W; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= H; y += 64) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
-
-  // Sweeping twin-tail inspired cyan ribbons
-  ctx.save();
-  ctx.globalAlpha = 0.85;
-  ctx.fillStyle = "#39c5bb";
-  ctx.beginPath();
-  ctx.moveTo(0, 320);
-  ctx.bezierCurveTo(180, 420, 210, 760, 40, 1080);
-  ctx.lineTo(0, 1080);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(W, 280);
-  ctx.bezierCurveTo(W - 190, 420, W - 210, 760, W - 36, 1120);
-  ctx.lineTo(W, 1120);
-  ctx.closePath();
-  ctx.fill();
-
-  // Inner highlight strands
-  ctx.strokeStyle = "#88f0e8";
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(0, 380);
-  ctx.bezierCurveTo(145, 470, 168, 760, 24, 1010);
-  ctx.moveTo(W, 340);
-  ctx.bezierCurveTo(W - 150, 470, W - 168, 760, W - 22, 1040);
-  ctx.stroke();
-  ctx.restore();
-
-  // Diagonal magenta accent band
-  ctx.save();
-  ctx.fillStyle = "#e41e7f";
-  ctx.fillRect(104, 340, W - 208, 12);
-  ctx.fillRect(104, H - 300, W - 208, 12);
-  ctx.restore();
-
-  // Center holographic dial ring
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 12);
-  ctx.strokeStyle = "#39c5bb";
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(0, 0, 224, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = "rgba(228, 30, 127, 0.72)";
-  ctx.lineWidth = 4;
-  ctx.setLineDash([22, 14]);
-  ctx.beginPath();
-  ctx.arc(0, 0, 250, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Equalizer bars behind 01
-  const bars = [48, 92, 130, 76, 152, 108, 178, 124, 168, 96, 144, 84, 52];
-  bars.forEach((bh, i) => {
-    const bx = (i - (bars.length - 1) / 2) * 24;
-    ctx.fillStyle = i % 3 === 0 ? "rgba(228, 30, 127, 0.35)" : "rgba(57, 197, 187, 0.32)";
-    ctx.fillRect(bx - 7, -bh / 2 + 54, 14, bh);
-  });
-
-  // Iconic "01" mark
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#e41e7f";
-  ctx.font = `900 186px ${SANS}`;
-  ctx.fillText("01", 6, -4);
-  ctx.fillStyle = "#f2fffd";
-  ctx.fillText("01", 0, -10);
-
-  ctx.fillStyle = "#39c5bb";
-  ctx.font = `700 24px ${MONO}`;
-  ctx.fillText("CV-01 // DORPS EDITION", 0, 122);
-  ctx.restore();
-
-  // Corner brackets
-  ctx.strokeStyle = "#39c5bb";
-  ctx.lineWidth = 4;
-  [
-    [60, 60, 1, 1],
-    [W - 60, 60, -1, 1],
-    [60, H - 60, 1, -1],
-    [W - 60, H - 60, -1, -1],
-  ].forEach(([x, y, dx, dy]) => {
-    ctx.beginPath();
-    ctx.moveTo(x + dx * 52, y);
-    ctx.lineTo(x, y);
-    ctx.lineTo(x, y + dy * 52);
-    ctx.stroke();
-  });
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#7df0e6",
-    titleStart: "#ffffff",
-    titleEnd: "#39c5bb",
-    name: "#ffffff",
-    edition: "rgba(125,240,230,0.75)",
-    shadow: "rgba(0,0,0,0.55)",
-  });
+function hexToRgba(hex, alpha = 1) {
+  const clean = hex.replace("#", "");
+  const n = parseInt(clean, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function drawFrontWhite(ctx, member, year) {
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.35, 60, W * 0.5, H * 0.5, 920);
-  bg.addColorStop(0, "#ffffff");
-  bg.addColorStop(0.65, "#f3f5f8");
-  bg.addColorStop(1, "#e2e6ed");
-  ctx.fillStyle = bg;
+function drawColdPressPaper(ctx, baseHex = "#f5efe1", rng) {
+  // Warm paper base
+  ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, W, H);
 
-  // Fine architectural grid
-  ctx.strokeStyle = "rgba(30, 38, 52, 0.055)";
-  ctx.lineWidth = 1.5;
-  for (let x = 64; x < W; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x, 64);
-    ctx.lineTo(x, H - 64);
-    ctx.stroke();
-  }
-  for (let y = 64; y < H; y += 64) {
-    ctx.beginPath();
-    ctx.moveTo(64, y);
-    ctx.lineTo(W - 64, y);
-    ctx.stroke();
-  }
-
-  // Swiss gallery blind-embossed concentric rings + arch
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 14);
-  [280, 232, 184, 136].forEach((r, idx) => {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.strokeStyle = idx % 2 === 0 ? "rgba(255,255,255,0.95)" : "rgba(160,170,185,0.38)";
-    ctx.lineWidth = idx === 0 ? 18 : 3;
-    ctx.stroke();
-  });
-
-  // Diagonal hairline cross
-  ctx.strokeStyle = "rgba(40, 46, 58, 0.14)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-290, -290);
-  ctx.lineTo(290, 290);
-  ctx.moveTo(290, -290);
-  ctx.lineTo(-290, 290);
-  ctx.stroke();
-
-  // Inner embossed diamond plate
-  ctx.save();
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = "#ffffff";
-  ctx.shadowColor = "rgba(18, 24, 38, 0.12)";
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 10;
-  ctx.fillRect(-108, -108, 216, 216);
-  ctx.shadowColor = "transparent";
-  ctx.strokeStyle = "#cbd2dc";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(-108, -108, 216, 216);
-  ctx.restore();
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#1e222a";
-  ctx.font = `800 94px ${SANS}`;
-  ctx.fillText("26", 0, -4);
-  ctx.fillStyle = "#7a8290";
-  ctx.font = `600 18px ${MONO}`;
-  ctx.fillText("MONO // WHITE", 0, 56);
-  ctx.restore();
-
-  // Minimal silver foil double frame
-  ctx.strokeStyle = "#b8c0cc";
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(56, 56, W - 112, H - 112);
-  ctx.strokeStyle = "rgba(255,255,255,0.9)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(64, 64, W - 128, H - 128);
-
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#6c7584",
-    titleStart: "#181b22",
-    titleEnd: "#454d5c",
-    name: "#1e222a",
-    edition: "#7b8392",
-  });
-}
-
-function drawFrontAstolfo(ctx, member, year) {
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#fbd1e2");
-  bg.addColorStop(0.55, "#f099be");
-  bg.addColorStop(1, "#df79a8");
-  ctx.fillStyle = bg;
+  // Subtle ambient warm-to-cool paper tone gradient
+  const pg = ctx.createRadialGradient(W * 0.45, H * 0.38, 80, W * 0.5, H * 0.5, 960);
+  pg.addColorStop(0, "rgba(255,252,244,0.38)");
+  pg.addColorStop(0.7, "rgba(224,210,185,0.06)");
+  pg.addColorStop(1, "rgba(130,108,78,0.16)");
+  ctx.fillStyle = pg;
   ctx.fillRect(0, 0, W, H);
 
-  // Diagonal signature black & white stripe ribbon across lower corner
-  ctx.save();
-  ctx.translate(0, H - 250);
-  ctx.rotate(-0.18);
-  for (let i = -2; i < 16; i++) {
-    ctx.fillStyle = i % 2 === 0 ? "#1f1d24" : "#ffffff";
-    ctx.fillRect(i * 86 - 100, -34, 46, 56);
+  // Fine cold-press tooth & cotton fibers
+  for (let i = 0; i < 3600; i++) {
+    const x = rng() * W;
+    const y = rng() * H;
+    const s = 1 + rng() * 2.4;
+    ctx.fillStyle = rng() > 0.5 ? "rgba(70,52,32,0.028)" : "rgba(255,255,255,0.055)";
+    ctx.fillRect(x, y, s, s);
   }
-  ctx.restore();
-
-  // Subtle repeating faint diamonds
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = 2;
-  for (let y = 120; y < H - 120; y += 140) {
-    for (let x = 120; x < W - 80; x += 140) {
-      ctx.beginPath();
-      ctx.moveTo(x, y - 18);
-      ctx.lineTo(x + 18, y);
-      ctx.lineTo(x, y + 18);
-      ctx.lineTo(x - 18, y);
-      ctx.closePath();
-      ctx.stroke();
-    }
-  }
-
-  // Ornate ivory-gold frame
-  ctx.strokeStyle = "#fff8fb";
-  ctx.lineWidth = 5;
-  ctx.strokeRect(64, 64, W - 128, H - 128);
-  ctx.strokeStyle = "#d9a94c";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(78, 78, W - 156, H - 156);
-
-  // Centerpiece: Iconic dark-trimmed pink ribbon bow (NO character!)
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 28);
-
-  // Soft white halo ring
-  ctx.fillStyle = "rgba(255, 250, 252, 0.34)";
-  ctx.beginPath();
-  ctx.arc(0, 0, 236, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#d9a94c";
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Flowing ribbon tails
-  ctx.fillStyle = "#1f1d24";
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(-24, 18);
-  ctx.quadraticCurveTo(-86, 130, -148, 210);
-  ctx.lineTo(-96, 196);
-  ctx.lineTo(-76, 238);
-  ctx.quadraticCurveTo(-24, 148, -6, 36);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(24, 18);
-  ctx.quadraticCurveTo(86, 130, 148, 210);
-  ctx.lineTo(96, 196);
-  ctx.lineTo(76, 238);
-  ctx.quadraticCurveTo(24, 148, 6, 36);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Left & right bow loops
-  ctx.fillStyle = "#1f1d24";
-  ctx.strokeStyle = "#f9d6e5";
-  ctx.lineWidth = 6;
-  [-1, 1].forEach((dir) => {
+  for (let i = 0; i < 420; i++) {
+    const x = rng() * W;
+    const y = rng() * H;
+    const len = 6 + rng() * 22;
+    const ang = rng() * Math.PI;
+    ctx.strokeStyle = rng() > 0.5 ? "rgba(110,88,60,0.045)" : "rgba(255,250,238,0.07)";
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(dir * 92, -138, dir * 246, -98, dir * 212, 18);
-    ctx.bezierCurveTo(dir * 184, 96, dir * 68, 72, 0, 18);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
     ctx.stroke();
-
-    // Inner pink bow fold
-    ctx.fillStyle = "#ec6ca6";
-    ctx.beginPath();
-    ctx.moveTo(dir * 26, -2);
-    ctx.bezierCurveTo(dir * 86, -80, dir * 168, -62, dir * 150, 8);
-    ctx.bezierCurveTo(dir * 134, 48, dir * 68, 40, dir * 26, 12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#1f1d24";
-  });
-
-  // Center knot + tiny gold fleur-de-lis emblem
-  ctx.fillStyle = "#ec6ca6";
-  ctx.strokeStyle = "#fff8fb";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.roundRect(-38, -34, 76, 70, 22);
-  ctx.fill();
-  ctx.stroke();
-  drawFleurDeLis(ctx, 0, 4, 0.34, "#ffe296");
-  ctx.restore();
-
-  // Floating four-point sparkles
-  drawSparkle(ctx, 210, 410, 28, "#fff8fb");
-  drawSparkle(ctx, 818, 390, 24, "#ffe296");
-  drawSparkle(ctx, 186, 868, 20, "#ffe296");
-  drawSparkle(ctx, 842, 842, 32, "#fff8fb");
-
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#36192a",
-    titleStart: "#24131e",
-    titleEnd: "#4c1b39",
-    name: "#1f1d24",
-    edition: "rgba(36,19,30,0.72)",
-  });
-}
-
-function drawFrontRezero(ctx, member, year) {
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, 920);
-  bg.addColorStop(0, "#3b286b");
-  bg.addColorStop(0.55, "#1f163b");
-  bg.addColorStop(1, "#0f0a21");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle ethereal violet mist rings
-  ctx.save();
-  ctx.globalAlpha = 0.16;
-  ctx.fillStyle = "#9b7cff";
-  ctx.beginPath();
-  ctx.ellipse(240, 740, 320, 120, -0.4, 0, Math.PI * 2);
-  ctx.ellipse(790, 560, 290, 110, 0.35, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Floating ice snowflakes (Emilia aesthetic)
-  drawSnowflake(ctx, 190, 390, 58, "rgba(210, 232, 255, 0.45)", 3);
-  drawSnowflake(ctx, 830, 440, 44, "rgba(210, 232, 255, 0.38)", 2.5);
-  drawSnowflake(ctx, 210, 960, 48, "rgba(210, 232, 255, 0.4)", 2.5);
-  drawSnowflake(ctx, 820, 920, 62, "rgba(210, 232, 255, 0.48)", 3);
-
-  // Gothic clock / crystal mandala centerpiece
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 10);
-
-  ctx.strokeStyle = "rgba(232, 200, 120, 0.65)";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(0, 0, 252, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = "rgba(196, 224, 255, 0.55)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, 228, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Clock tick marks
-  for (let i = 0; i < 12; i++) {
-    ctx.save();
-    ctx.rotate((i * Math.PI) / 6);
-    ctx.fillStyle = i % 3 === 0 ? "#f2d388" : "rgba(210, 232, 255, 0.7)";
-    ctx.fillRect(-4, -226, 8, i % 3 === 0 ? 28 : 16);
-    ctx.restore();
   }
-
-  // Faceted silver-amethyst diamond crystal
-  const crystal = ctx.createLinearGradient(0, -170, 0, 170);
-  crystal.addColorStop(0, "#eef7ff");
-  crystal.addColorStop(0.5, "#a7b8ff");
-  crystal.addColorStop(1, "#6a48b8");
-  ctx.fillStyle = crystal;
-  ctx.beginPath();
-  ctx.moveTo(0, -176);
-  ctx.lineTo(126, 0);
-  ctx.lineTo(0, 176);
-  ctx.lineTo(-126, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = "#f2d388";
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Inner facet lines
-  ctx.strokeStyle = "rgba(255,255,255,0.65)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -176);
-  ctx.lineTo(0, 176);
-  ctx.moveTo(-126, 0);
-  ctx.lineTo(126, 0);
-  ctx.stroke();
-
-  // Delicate white snowflake overlaid on crystal
-  drawSnowflake(ctx, 0, 0, 108, "rgba(255,255,255,0.86)", 4);
-  ctx.restore();
-
-  // Ornamental gold border
-  ctx.strokeStyle = "rgba(242, 211, 136, 0.5)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(64, 64, W - 128, H - 128);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(78, 78, W - 156, H - 156);
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#d8e9ff",
-    titleStart: "#ffffff",
-    titleEnd: "#cfe4ff",
-    name: "#f2d388",
-    edition: "rgba(216,233,255,0.7)",
-    shadow: "rgba(10,6,24,0.7)",
-  });
 }
 
-function drawLeopard2SG(ctx, cx, cy, scale = 1) {
+/**
+ * Draws an organic translucent watercolor blotch with wet-edge pooling
+ * and subtle granulation speckles.
+ */
+function washBlob(ctx, cx, cy, rx, ry, colorHex, alpha, rng, rot = 0) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
+  ctx.rotate(rot);
 
-  const hull = "#3a4236";
-  const armorHi = "#535d4d";
-  const dark = "#1b2019";
-  const edge = "#cfd1c2";
+  const steps = 28;
+  const pts = [];
+  const p1 = rng() * Math.PI * 2;
+  const p2 = rng() * Math.PI * 2;
+  const p3 = rng() * Math.PI * 2;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wob =
+      1 +
+      Math.sin(a * 3 + p1) * 0.11 +
+      Math.cos(a * 5 + p2) * 0.065 +
+      Math.sin(a * 7 + p3) * 0.035;
+    pts.push([Math.cos(a) * rx * wob, Math.sin(a) * ry * wob]);
+  }
 
-  // Ground shadow
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.beginPath();
-  ctx.ellipse(0, 74, 248, 16, 0, 0, Math.PI * 2);
+  const trace = () => {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const next = pts[(i + 1) % pts.length];
+      const mx = (p[0] + next[0]) * 0.5;
+      const my = (p[1] + next[1]) * 0.5;
+      if (i === 0) {
+        const last = pts[pts.length - 1];
+        ctx.moveTo((last[0] + p[0]) * 0.5, (last[1] + p[1]) * 0.5);
+      }
+      ctx.quadraticCurveTo(p[0], p[1], mx, my);
+    });
+    ctx.closePath();
+  };
+
+  // Multi-pass wet-on-wet pigment fill
+  trace();
+  const rg = ctx.createRadialGradient(-rx * 0.15, -ry * 0.15, rx * 0.06, 0, 0, Math.max(rx, ry) * 1.15);
+  rg.addColorStop(0, hexToRgba(colorHex, alpha * 0.58));
+  rg.addColorStop(0.72, hexToRgba(colorHex, alpha * 0.85));
+  rg.addColorStop(1, hexToRgba(colorHex, alpha * 1.15)); // Wet-edge ring
+  ctx.fillStyle = rg;
   ctx.fill();
 
-  // Track belt silhouette
-  ctx.fillStyle = dark;
-  ctx.beginPath();
-  ctx.roundRect(-210, 22, 412, 52, 24);
-  ctx.fill();
-  ctx.strokeStyle = "#4b5246";
-  ctx.lineWidth = 3;
+  // Soft darker capillary edge stroke
+  ctx.strokeStyle = hexToRgba(colorHex, Math.min(0.45, alpha * 0.72));
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Drive sprocket, 7 road wheels, front idler
-  [-184, -138, -92, -46, 0, 46, 92, 138, 178].forEach((wx, idx) => {
-    const r = idx === 0 || idx === 8 ? 16 : 19;
-    const wy = idx === 0 || idx === 8 ? 38 : 50;
-    ctx.fillStyle = "#2b3028";
+  // Subtle pigment granulation clipped inside blotch
+  ctx.save();
+  trace();
+  ctx.clip();
+  const grainCount = Math.min(180, Math.floor((rx * ry) / 140));
+  for (let i = 0; i < grainCount; i++) {
+    const gx = (rng() - 0.5) * rx * 2.2;
+    const gy = (rng() - 0.5) * ry * 2.2;
+    ctx.fillStyle = hexToRgba(colorHex, alpha * (0.25 + rng() * 0.45));
     ctx.beginPath();
-    ctx.arc(wx, wy, r, 0, Math.PI * 2);
+    ctx.arc(gx, gy, 0.8 + rng() * 2.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = armorHi;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = "#6c7563";
+  }
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function paintSplatter(ctx, cx, cy, spread, count, colorHex, alpha, rng, minR = 1.2, maxR = 5.5) {
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const ang = rng() * Math.PI * 2;
+    const dist = Math.pow(rng(), 0.65) * spread;
+    const x = cx + Math.cos(ang) * dist;
+    const y = cy + Math.sin(ang) * dist;
+    const r = minR + rng() * (maxR - minR);
+    ctx.fillStyle = hexToRgba(colorHex, alpha * (0.45 + rng() * 0.55));
     ctx.beginPath();
-    ctx.arc(wx, wy, 5, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-  });
+  }
+  ctx.restore();
+}
 
-  // Armored hull & heavy AMAP composite side skirts (signature Leopard 2SG profile)
-  ctx.fillStyle = hull;
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 2.5;
+/**
+ * Hand-drawn slightly jittered dip-pen ink line.
+ */
+function inkLine(ctx, x1, y1, x2, y2, color, lw = 2.2, jitter = 1.6, rng) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const segs = Math.max(4, Math.floor(dist / 24));
+  const nx = dist > 0 ? -(y2 - y1) / dist : 0;
+  const ny = dist > 0 ? (x2 - x1) / dist : 0;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(-222, 24);
-  ctx.lineTo(-222, -8);
-  ctx.lineTo(-190, -18);
-  ctx.lineTo(156, -18);
-  ctx.lineTo(222, 4);
-  ctx.lineTo(212, 34);
-  ctx.lineTo(-208, 34);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(x1, y1);
+  for (let i = 1; i < segs; i++) {
+    const t = i / segs;
+    const off = (rng() - 0.5) * jitter * 2;
+    ctx.lineTo(x1 + (x2 - x1) * t + nx * off, y1 + (y2 - y1) * t + ny * off);
+  }
+  ctx.lineTo(x2, y2);
   ctx.stroke();
+  ctx.restore();
+}
 
-  // Boxy AMAP composite skirt panel seams
-  ctx.strokeStyle = "rgba(20, 24, 18, 0.72)";
-  ctx.lineWidth = 3;
-  [-165, -108, -50, 8, 66, 124, 176].forEach((sx) => {
+function inkCircle(ctx, cx, cy, r, color, lw = 2.2, jitter = 2.2, rng, passes = 2) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineCap = "round";
+  for (let p = 0; p < passes; p++) {
+    ctx.lineWidth = p === 0 ? lw : lw * 0.55;
+    ctx.globalAlpha = p === 0 ? 1 : 0.45;
+    const steps = 40;
     ctx.beginPath();
-    ctx.moveTo(sx, -12);
-    ctx.lineTo(sx, 32);
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const rr = r + (rng() - 0.5) * jitter * 2;
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
     ctx.stroke();
-  });
+  }
+  ctx.restore();
+}
 
-  // Upper glacis highlight
-  ctx.fillStyle = armorHi;
-  ctx.beginPath();
-  ctx.moveTo(138, -16);
-  ctx.lineTo(216, 4);
-  ctx.lineTo(148, 4);
-  ctx.closePath();
-  ctx.fill();
+function inkRect(ctx, x, y, w, h, color, lw = 2.0, jitter = 1.4, rng) {
+  inkLine(ctx, x, y, x + w, y, color, lw, jitter, rng);
+  inkLine(ctx, x + w, y, x + w, y + h, color, lw, jitter, rng);
+  inkLine(ctx, x + w, y + h, x, y + h, color, lw, jitter, rng);
+  inkLine(ctx, x, y + h, x, y, color, lw, jitter, rng);
+}
 
-  // 120mm L/44 smoothbore main gun barrel pointing right
-  ctx.fillStyle = "#485242";
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 2;
-  ctx.fillRect(68, -60, 246, 12);
-  ctx.strokeRect(68, -60, 246, 12);
+function inkHatch(ctx, cx, cy, w, h, spacing, angle, color, alpha = 0.25, rng) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.strokeStyle = hexToRgba(color, alpha);
+  ctx.lineWidth = 1.1;
+  ctx.lineCap = "round";
+  for (let y = -h / 2; y <= h / 2; y += spacing) {
+    const j1 = (rng() - 0.5) * 3;
+    const j2 = (rng() - 0.5) * 3;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + j1, y + (rng() - 0.5) * 1.4);
+    ctx.lineTo(w / 2 + j2, y + (rng() - 0.5) * 1.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
-  // Bore evacuator (fume extractor)
-  ctx.fillStyle = "#5c6654";
-  ctx.fillRect(166, -65, 58, 22);
-  ctx.strokeRect(166, -65, 58, 22);
+function drawBookEdgeShadow(ctx, isBack = false) {
+  const grad = isBack
+    ? ctx.createLinearGradient(W, 0, W - 70, 0)
+    : ctx.createLinearGradient(0, 0, 70, 0);
+  grad.addColorStop(0, "rgba(28,20,12,0.22)");
+  grad.addColorStop(0.5, "rgba(28,20,12,0.05)");
+  grad.addColorStop(1, "rgba(28,20,12,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(isBack ? W - 70 : 0, 0, 70, H);
+}
 
-  // Thermal sleeve bands & muzzle reference sensor
-  ctx.fillStyle = dark;
-  ctx.fillRect(128, -61, 6, 14);
-  ctx.fillRect(256, -61, 6, 14);
-  ctx.fillRect(306, -68, 8, 10);
+function drawEditorialFrame(ctx, inkColor, accentHex, rng) {
+  const outer = 52;
+  const inner = 66;
+  inkRect(ctx, outer, outer, W - outer * 2, H - outer * 2, hexToRgba(inkColor, 0.72), 2.4, 1.3, rng);
+  inkRect(ctx, inner, inner, W - inner * 2, H - inner * 2, hexToRgba(inkColor, 0.34), 1.2, 1.0, rng);
 
-  // Boxy upgraded Leopard 2SG turret with angular AMAP wedge cheek armor
-  ctx.fillStyle = hull;
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(-162, -18);
-  ctx.lineTo(-174, -46); // rear bustle
-  ctx.lineTo(-144, -76);
-  ctx.lineTo(60, -76);
-  ctx.lineTo(106, -54); // composite cheek wedge
-  ctx.lineTo(94, -18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Turret cheek armor facet highlight
-  ctx.fillStyle = armorHi;
-  ctx.beginPath();
-  ctx.moveTo(28, -74);
-  ctx.lineTo(60, -74);
-  ctx.lineTo(104, -54);
-  ctx.lineTo(54, -22);
-  ctx.lineTo(24, -22);
-  ctx.closePath();
-  ctx.fill();
-
-  // Rear bustle stowage basket + smoke grenade launchers
-  ctx.strokeStyle = "rgba(229, 173, 52, 0.7)";
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(-168, -68, 42, 22);
-
-  ctx.fillStyle = "#2b3028";
-  [-8, 2, 12].forEach((gx) => {
+  // Subtle botanical/diamond corner ticks
+  const corners = [
+    [inner, inner, 1, 1],
+    [W - inner, inner, -1, 1],
+    [inner, H - inner, 1, -1],
+    [W - inner, H - inner, -1, -1],
+  ];
+  corners.forEach(([x, y, dx, dy]) => {
     ctx.save();
-    ctx.translate(gx, -76);
-    ctx.rotate(0.45);
-    ctx.fillRect(-3, -18, 6, 16);
+    ctx.fillStyle = hexToRgba(accentHex, 0.85);
+    ctx.beginPath();
+    ctx.arc(x + dx * 12, y + dy * 12, 3.8, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   });
+}
 
-  // Commander panoramic sight (PERI R17) & radio antennas
-  ctx.fillStyle = "#4d5747";
-  ctx.fillRect(-62, -96, 26, 20);
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-62, -96, 26, 20);
-  ctx.fillStyle = "#e5ad34";
-  ctx.fillRect(-44, -92, 6, 10);
+function drawEditorialTypography(ctx, member, year, inkColor, accentHex, rng) {
+  const nameLabel = String(member?.nickname || member?.name || "LE DORPS").toUpperCase();
 
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-124, -76);
-  ctx.lineTo(-142, -142);
-  ctx.moveTo(-112, -76);
-  ctx.lineTo(-102, -126);
-  ctx.stroke();
-
-  // Subtle SAF number marking on turret side
-  ctx.fillStyle = "rgba(245, 241, 228, 0.85)";
-  ctx.font = `800 18px ${MONO}`;
+  ctx.save();
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("2SG", -60, -44);
+  ctx.textBaseline = "alphabetic";
+
+  // Top kicker
+  ctx.fillStyle = hexToRgba(inkColor, 0.72);
+  ctx.font = `600 18px ${MONO}`;
+  ctx.fillText("LE  DORPS  SERVER", W / 2, 146);
+
+  // Main editorial serif title
+  ctx.fillStyle = inkColor;
+  ctx.font = `700 66px ${SERIF}`;
+  ctx.fillText("DORPS WRAPPED 26", W / 2, 224);
+
+  // Hand-drawn horizontal ink divider under title
+  inkLine(ctx, W / 2 - 190, 252, W / 2 + 190, 252, hexToRgba(accentHex, 0.82), 2.4, 1.2, rng);
+
+  // Bottom name divider + member name + edition
+  inkLine(ctx, W / 2 - 140, H - 228, W / 2 + 140, H - 228, hexToRgba(inkColor, 0.32), 1.4, 1.0, rng);
+
+  ctx.fillStyle = inkColor;
+  ctx.font = `700 42px ${SERIF}`;
+  ctx.fillText(nameLabel, W / 2, H - 170);
+
+  ctx.fillStyle = hexToRgba(inkColor, 0.65);
+  ctx.font = `600 16px ${MONO}`;
+  ctx.fillText(`EDITION ${year || 2026}  ·  ILLUSTRATED ARCHIVE`, W / 2, H - 130);
 
   ctx.restore();
 }
 
-function drawFrontWarThunder(ctx, member, year) {
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#384233");
-  bg.addColorStop(0.55, "#283024");
-  bg.addColorStop(1, "#191e17");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+// ============================================================================
+// Reusable Hand-Inked Illustration Helpers
+// ============================================================================
 
-  // Subtle Singapore-style pixelated digital camo blocks
-  const camo = [
-    [60, 120, 120, 60, "#465240"], [180, 150, 90, 50, "#1f251c"],
-    [760, 180, 150, 70, "#44503e"], [820, 260, 110, 60, "#1d231b"],
-    [80, 920, 180, 80, "#3e4939"], [240, 980, 120, 60, "#1c221a"],
-    [700, 960, 180, 75, "#465240"], [620, 1020, 120, 55, "#1f251c"],
-    [320, 340, 140, 50, "#3f4a3a"], [580, 820, 150, 55, "#3a4435"],
-  ];
-  camo.forEach(([x, y, w, h, col]) => {
-    ctx.globalAlpha = 0.42;
-    ctx.fillStyle = col;
-    ctx.fillRect(x, y, w, h);
-  });
-  ctx.globalAlpha = 1;
-
-  // Subtle tactical grid
-  ctx.strokeStyle = "rgba(229, 173, 52, 0.08)";
-  ctx.lineWidth = 1.5;
-  for (let x = 0; x <= W; x += 80) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= H; y += 80) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
-
-  // Steel border & corner rivets
-  ctx.strokeStyle = "rgba(205, 200, 178, 0.35)";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(56, 56, W - 112, H - 112);
-  [
-    [88, 88], [W - 88, 88], [88, H - 88], [W - 88, H - 88],
-    [W / 2, 88], [W / 2, H - 88],
-  ].forEach(([rx, ry]) => {
-    ctx.fillStyle = "#5b6454";
-    ctx.beginPath();
-    ctx.arc(rx, ry, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#1a1e18";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  });
-
-  // Subtle SG red/white flash stripe in top-right inner corner
-  ctx.fillStyle = "#d92b3a";
-  ctx.fillRect(W - 180, 92, 86, 14);
-  ctx.fillStyle = "#f5f1e4";
-  ctx.fillRect(W - 180, 106, 86, 14);
-
-  // Tank commander's gun-sight reticle + Leopard 2SG centerpiece
+function drawInkSparkle(ctx, cx, cy, r, color) {
   ctx.save();
-  ctx.translate(W / 2, H / 2 - 12);
-  [272, 212].forEach((r, idx) => {
-    ctx.strokeStyle = idx === 1 ? "rgba(229, 173, 52, 0.72)" : "rgba(229, 173, 52, 0.28)";
-    ctx.lineWidth = idx === 1 ? 4 : 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-  });
-  ctx.strokeStyle = "rgba(229, 173, 52, 0.4)";
-  ctx.lineWidth = 2;
+  ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.moveTo(-310, 0);
-  ctx.lineTo(-230, 0);
-  ctx.moveTo(230, 0);
-  ctx.lineTo(310, 0);
-  ctx.moveTo(0, -300);
-  ctx.lineTo(0, -195);
-  ctx.moveTo(0, 165);
-  ctx.lineTo(0, 290);
-  ctx.stroke();
-
-  // Subtle rangefinder stadia lines
-  [-120, -60, 60, 120].forEach((tx) => {
-    ctx.beginPath();
-    ctx.moveTo(tx, -155);
-    ctx.lineTo(tx, -138);
-    ctx.stroke();
-  });
-
-  // Hero Leopard 2SG MBT illustration (shifted slightly left so barrel balances center)
-  drawLeopard2SG(ctx, -28, 12, 1.18);
-
-  // Stencil unit plate
-  ctx.fillStyle = "#e5ad34";
-  ctx.fillRect(-176, 198, 352, 46);
-  ctx.fillStyle = "#1c211a";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `800 22px ${MONO}`;
-  ctx.fillText("LEOPARD 2SG // SAF", 0, 222);
+  ctx.moveTo(cx, cy - r);
+  ctx.quadraticCurveTo(cx + r * 0.14, cy - r * 0.14, cx + r, cy);
+  ctx.quadraticCurveTo(cx + r * 0.14, cy + r * 0.14, cx, cy + r);
+  ctx.quadraticCurveTo(cx - r * 0.14, cy + r * 0.14, cx - r, cy);
+  ctx.quadraticCurveTo(cx - r * 0.14, cy - r * 0.14, cx, cy - r);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#e5ad34",
-    titleStart: "#f5f1e4",
-    titleEnd: "#cfcab7",
-    name: "#e5ad34",
-    edition: "rgba(229,173,52,0.72)",
-    shadow: "rgba(0,0,0,0.55)",
-  });
 }
 
-function drawFrontItaly(ctx, member, year) {
-  ctx.fillStyle = "#f4ede0";
-  ctx.fillRect(0, 0, W, H);
-
-  // Classic Italian tricolor vertical edge stripes
-  const sw = 44;
-  ctx.fillStyle = "#1f6e43";
-  ctx.fillRect(0, 0, sw, H);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(sw, 0, sw, H);
-  ctx.fillStyle = "#b6322f";
-  ctx.fillRect(sw * 2, 0, sw, H);
-
-  // Right matching tricolor slim accent
-  ctx.fillStyle = "#1f6e43";
-  ctx.fillRect(W - 54, 0, 18, H);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(W - 36, 0, 18, H);
-  ctx.fillStyle = "#b6322f";
-  ctx.fillRect(W - 18, 0, 18, H);
-
-  // Elegant vintage frame
-  ctx.strokeStyle = "#1f6e43";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(166, 72, W - 262, H - 144);
-  ctx.strokeStyle = "#c9a24b";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(180, 86, W - 290, H - 172);
-
-  // Centerpiece: Laurel wreath & terracotta medallion
+function drawInkSnowflake(ctx, cx, cy, r, color, lw = 2.0) {
   ctx.save();
-  ctx.translate(W / 2 + 26, H / 2 - 12);
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r);
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(-r * 0.22, -r * 0.74);
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(r * 0.22, -r * 0.74);
+    ctx.stroke();
+    ctx.rotate(Math.PI / 3);
+  }
+  ctx.restore();
+}
 
-  ctx.strokeStyle = "#1f6e43";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(0, 0, 198, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Laurel leaves around wreath
-  for (let i = -5; i <= 5; i++) {
-    const a = i * 0.24;
+function drawLeafSprig(ctx, x, y, angle, len, fillHex, inkColor, rng) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  inkLine(ctx, 0, 0, 0, -len, inkColor, 2.0, 1.0, rng);
+  for (let i = 1; i <= 5; i++) {
+    const t = i / 5.5;
+    const ly = -len * t;
     [-1, 1].forEach((side) => {
+      const lw = (1 - t * 0.35) * 34;
       ctx.save();
-      ctx.rotate(side * (Math.PI * 0.5 + a * 0.85));
-      ctx.fillStyle = "#1f6e43";
+      ctx.translate(0, ly);
+      ctx.rotate(side * 0.65);
+      ctx.fillStyle = hexToRgba(fillHex, 0.42 + rng() * 0.22);
       ctx.beginPath();
-      ctx.ellipse(0, -198, 12, 26, side * 0.45, 0, Math.PI * 2);
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(lw * 0.5, -14, lw, 0);
+      ctx.quadraticCurveTo(lw * 0.5, 14, 0, 0);
       ctx.fill();
+      ctx.strokeStyle = hexToRgba(inkColor, 0.72);
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
       ctx.restore();
     });
   }
-
-  // Tricolor ribbon center circle
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, 146, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.fillStyle = "#1f6e43";
-  ctx.fillRect(-150, -150, 100, 300);
-  ctx.fillStyle = "#faf6ee";
-  ctx.fillRect(-50, -150, 100, 300);
-  ctx.fillStyle = "#b6322f";
-  ctx.fillRect(50, -150, 100, 300);
   ctx.restore();
+}
 
-  // Cream emblem disc
-  ctx.fillStyle = "#f4ede0";
+function drawInkPalm(ctx, bx, by, scale, flip, inkColor, rng) {
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.scale(scale * flip, scale);
+  ctx.strokeStyle = inkColor;
+  ctx.fillStyle = inkColor;
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(0, 0, 102, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#c9a24b";
-  ctx.lineWidth = 4;
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-24, -140, 38, -280);
   ctx.stroke();
 
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#1f6e43";
-  ctx.font = `800 84px ${SANS}`;
-  ctx.fillText("26", 0, -6);
-  ctx.fillStyle = "#b6322f";
-  ctx.font = `700 18px ${MONO}`;
-  ctx.fillText("ITALIA", 0, 48);
-  ctx.restore();
-
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#b6322f",
-    titleStart: "#1f6e43",
-    titleEnd: "#13472b",
-    name: "#b6322f",
-    edition: "#524c40",
-  });
-}
-
-function drawFrontKorea(ctx, member, year) {
-  ctx.fillStyle = "#f9f6f0";
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle hanji paper border
-  ctx.strokeStyle = "#0047a0";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(58, 58, W - 116, H - 116);
-  ctx.strokeStyle = "#cd2e3a";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(70, 70, W - 140, H - 140);
-
-  // Four Korean Taegeukgi trigrams around the corners
-  const tr = "#232328";
-  drawTrigram(ctx, 180, 370, -0.78, [false, false, false], tr); // Geon
-  drawTrigram(ctx, W - 180, 370, 0.78, [true, false, true], tr); // Gam
-  drawTrigram(ctx, 180, H - 360, 0.78, [false, true, false], tr); // Ri
-  drawTrigram(ctx, W - 180, H - 360, -0.78, [true, true, true], tr); // Gon
-
-  // Taegeuk red & blue backdrop ring
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 12);
-  ctx.beginPath();
-  ctx.arc(0, 0, 232, Math.PI, 0);
-  ctx.fillStyle = "#cd2e3a";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, 0, 232, 0, Math.PI);
-  ctx.fillStyle = "#0047a0";
-  ctx.fill();
-
-  // Inner soft cream halo for Chiikawa
-  ctx.fillStyle = "#fffdf9";
-  ctx.beginPath();
-  ctx.arc(0, 0, 204, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Adorable Chiikawa right in the center!
-  drawChiikawa(ctx, W / 2, H / 2 - 2, 0.96);
-
-  // Tiny cute sparkle accents
-  drawSparkle(ctx, 270, 460, 18, "#cd2e3a");
-  drawSparkle(ctx, 760, 470, 16, "#0047a0");
-  drawSparkle(ctx, 742, 850, 18, "#f9a8b8");
-
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#0047a0",
-    titleStart: "#cd2e3a",
-    titleEnd: "#8e1c26",
-    name: "#0047a0",
-    edition: "#524c44",
-  });
-}
-
-function drawFrontBosnia(ctx, member, year) {
-  // Bosnia & Herzegovina royal navy
-  ctx.fillStyle = "#172a68";
-  ctx.fillRect(0, 0, W, H);
-
-  // Iconic golden-yellow right triangle sweeping diagonally
-  ctx.fillStyle = "#f2c42a";
-  ctx.beginPath();
-  ctx.moveTo(W * 0.28, 0);
-  ctx.lineTo(W, 0);
-  ctx.lineTo(W, H * 0.68);
-  ctx.closePath();
-  ctx.fill();
-
-  // Clean diagonal parade of crisp white 5-point stars along hypotenuse
-  ctx.fillStyle = "#ffffff";
-  for (let i = 0; i < 8; i++) {
-    const t = i / 7;
-    const sx = W * 0.22 + t * (W * 0.72);
-    const sy = 56 + t * (H * 0.66);
-    drawStar(ctx, sx, sy, 5, 36, 14);
-    ctx.fill();
-  }
-
-  // Deep navy frame shadow band OVER triangle/stars for crisp text readability
-  ctx.fillStyle = "rgba(14, 26, 68, 0.9)";
-  ctx.fillRect(0, 108, W, 174);
-
-  // Subtle embossed golden lily centerpiece
-  ctx.save();
-  ctx.translate(W * 0.48, H * 0.54);
-  ctx.fillStyle = "rgba(23, 42, 104, 0.92)";
-  ctx.beginPath();
-  ctx.arc(0, 0, 178, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#f2c42a";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  drawFleurDeLis(ctx, 0, 6, 1.32, "#f2c42a");
-  ctx.restore();
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#f2c42a",
-    titleStart: "#ffffff",
-    titleEnd: "#ffe47a",
-    name: "#f2c42a",
-    edition: "rgba(255,255,255,0.78)",
-    shadow: "rgba(8,14,42,0.7)",
-  });
-}
-
-function drawFrontUkraine(ctx, member, year) {
-  // Sky blue top half
-  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.56);
-  sky.addColorStop(0, "#004699");
-  sky.addColorStop(1, "#0066d6");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H * 0.54);
-
-  // Wheat / sunflower gold bottom half
-  const field = ctx.createLinearGradient(0, H * 0.54, 0, H);
-  field.addColorStop(0, "#ffd700");
-  field.addColorStop(1, "#e5b200");
-  ctx.fillStyle = field;
-  ctx.fillRect(0, H * 0.54, W, H * 0.46);
-
-  // Crisp glowing horizon seam
-  ctx.fillStyle = "rgba(255, 250, 200, 0.45)";
-  ctx.fillRect(0, H * 0.54 - 4, W, 8);
-
-  // Geometric minimalist sunburst rays rising above horizon
-  ctx.save();
-  ctx.translate(W / 2, H * 0.54);
-  for (let i = -8; i <= 8; i++) {
+  ctx.translate(38, -280);
+  const fronds = [-2.5, -1.95, -1.35, -0.75, -0.15, 0.4];
+  fronds.forEach((ang) => {
     ctx.save();
-    ctx.rotate(i * 0.14);
-    ctx.fillStyle = "rgba(255, 232, 102, 0.18)";
+    ctx.rotate(ang);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(-22, -460);
-    ctx.lineTo(22, -460);
+    ctx.quadraticCurveTo(75, -28, 152, 26 + (rng() - 0.5) * 14);
+    ctx.quadraticCurveTo(75, -2, 0, 6);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-  }
-
-  // Minimalist heraldic shield / Tryzub-inspired emblem
-  ctx.fillStyle = "#004699";
-  ctx.strokeStyle = "#fff199";
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(-140, -140);
-  ctx.lineTo(140, -140);
-  ctx.lineTo(140, 24);
-  ctx.quadraticCurveTo(140, 150, 0, 210);
-  ctx.quadraticCurveTo(-140, 150, -140, 24);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Clean geometric trident-like gold line mark
-  ctx.strokeStyle = "#ffd700";
-  ctx.lineWidth = 14;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(0, -82);
-  ctx.lineTo(0, 128);
-  ctx.moveTo(-64, -54);
-  ctx.lineTo(-64, 54);
-  ctx.quadraticCurveTo(-64, 96, 0, 96);
-  ctx.quadraticCurveTo(64, 96, 64, 54);
-  ctx.lineTo(64, -54);
-  ctx.moveTo(-36, 18);
-  ctx.lineTo(36, 18);
-  ctx.stroke();
-  ctx.restore();
-
-  // Double frame
-  ctx.strokeStyle = "rgba(255,255,255,0.5)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(64, 64, W - 128, H - 128);
-
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#ffe875",
-    titleStart: "#ffffff",
-    titleEnd: "#ffe875",
-    name: "#00397d",
-    edition: "rgba(0,57,125,0.75)",
   });
+  ctx.restore();
 }
 
-function drawFrontGTA6(ctx, member, year) {
-  // Lush Vice City sunset gradient
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#1d103c");
-  bg.addColorStop(0.28, "#6f1f6e");
-  bg.addColorStop(0.54, "#db3e85");
-  bg.addColorStop(0.76, "#ff7d57");
-  bg.addColorStop(1, "#ffca6e");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+// ============================================================================
+// 14 Bespoke Ink & Watercolor Editorial Theme Renderers
+// ============================================================================
 
-  // Retro sliced Vice sunset disk
-  ctx.save();
-  ctx.translate(W / 2, H * 0.56);
-  const sunG = ctx.createLinearGradient(0, -230, 0, 230);
-  sunG.addColorStop(0, "#fff29e");
-  sunG.addColorStop(0.55, "#ff7961");
-  sunG.addColorStop(1, "#d92d8f");
-  ctx.fillStyle = sunG;
-  ctx.beginPath();
-  ctx.arc(0, 0, 224, 0, Math.PI * 2);
-  ctx.fill();
+const THEMES = {
+  miku: {
+    paper: "#f1f6f5",
+    ink: "#16242c",
+    accent: "#2ca8a0",
+    wash1: "#39c5bb",
+    wash2: "#e44c93",
+    seal: "01",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.36, H * 0.46, 260, 210, "#39c5bb", 0.32, rng, -0.3);
+      washBlob(ctx, W * 0.65, H * 0.56, 230, 180, "#e44c93", 0.24, rng, 0.4);
+      washBlob(ctx, W * 0.5, H * 0.52, 165, 165, "#78dcd5", 0.26, rng, 0);
+      paintSplatter(ctx, W / 2, H / 2, 310, 48, "#2ca8a0", 0.36, rng);
+      paintSplatter(ctx, W / 2, H / 2, 290, 28, "#e44c93", 0.32, rng);
 
-  // Horizontal sunset slices
-  ctx.fillStyle = "#5b195c";
-  [26, 70, 108, 142, 172].forEach((sy, idx) => {
-    ctx.fillRect(-236, sy, 472, 10 + idx * 4);
-  });
-  ctx.restore();
+      // Sweeping hand-inked twin-tail soundwave ribbons
+      ctx.save();
+      ctx.strokeStyle = "#16242c";
+      ctx.lineCap = "round";
+      for (let i = 0; i < 4; i++) {
+        ctx.lineWidth = 3.2 - i * 0.5;
+        ctx.globalAlpha = 0.72 - i * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(118, 490 + i * 24);
+        ctx.bezierCurveTo(320, 340 + i * 18, 690, 860 - i * 24, W - 118, 610 + i * 18);
+        ctx.stroke();
+      }
+      ctx.restore();
 
-  // Dark purple horizon sea bar
-  ctx.fillStyle = "#190e33";
-  ctx.fillRect(0, H * 0.72, W, H * 0.28);
+      inkCircle(ctx, W / 2, H / 2 - 6, 178, "#16242c", 2.8, 2.2, rng, 2);
+      inkCircle(ctx, W / 2, H / 2 - 6, 204, "#e44c93", 1.8, 2.6, rng, 1);
 
-  // Neon horizon perspective grid
-  ctx.strokeStyle = "rgba(255, 75, 190, 0.35)";
-  ctx.lineWidth = 2;
-  for (let i = -8; i <= 8; i++) {
-    ctx.beginPath();
-    ctx.moveTo(W / 2 + i * 24, H * 0.72);
-    ctx.lineTo(W / 2 + i * 165, H);
-    ctx.stroke();
-  }
-  [0.76, 0.81, 0.88, 0.96].forEach((ry) => {
-    ctx.beginPath();
-    ctx.moveTo(0, H * ry);
-    ctx.lineTo(W, H * ry);
-    ctx.stroke();
-  });
+      // Editorial serif "01" centerpiece
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = hexToRgba("#39c5bb", 0.55);
+      ctx.font = `700 184px ${SERIF}`;
+      ctx.fillText("01", W / 2 + 8, H / 2 - 4);
+      ctx.fillStyle = "#16242c";
+      ctx.fillText("01", W / 2, H / 2 - 12);
+      ctx.restore();
+    },
+  },
 
-  // Flanking palm tree silhouettes
-  drawPalmTree(ctx, 20, H * 0.74, 1.38, 1);
-  drawPalmTree(ctx, W - 20, H * 0.74, 1.24, -1);
+  white: {
+    paper: "#f7f5f0",
+    ink: "#262b33",
+    accent: "#7c8798",
+    wash1: "#cbd4e0",
+    wash2: "#e3dfd5",
+    seal: "26",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.5, H * 0.52, 270, 290, "#cfd6e0", 0.34, rng, 0.1);
+      washBlob(ctx, W * 0.44, H * 0.44, 180, 150, "#e7e1d4", 0.42, rng, -0.2);
 
-  // Neon art-deco double frame
-  ctx.strokeStyle = "rgba(255, 212, 128, 0.78)";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(56, 56, W - 112, H - 112);
+      // Hand-inked classical architectural arch & concentric drafting circles
+      ctx.save();
+      ctx.translate(W / 2, H / 2 + 30);
+      inkCircle(ctx, 0, -40, 195, "#262b33", 2.4, 2.0, rng, 2);
+      inkCircle(ctx, 0, -40, 165, hexToRgba("#262b33", 0.45), 1.3, 1.4, rng, 1);
 
-  // Bold Vice-style "VI" emblem over the sunset
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `900 248px ${SANS}`;
-  ctx.shadowColor = "rgba(28, 6, 52, 0.85)";
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 8;
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = "#2b0c45";
-  ctx.strokeText("VI", W / 2, H * 0.56);
-  const viGrad = ctx.createLinearGradient(0, H * 0.56 - 100, 0, H * 0.56 + 100);
-  viGrad.addColorStop(0, "#fff8d6");
-  viGrad.addColorStop(0.55, "#ffffff");
-  viGrad.addColorStop(1, "#ff9ad6");
-  ctx.fillStyle = viGrad;
-  ctx.fillText("VI", W / 2, H * 0.56);
-  ctx.restore();
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#ffd899",
-    titleStart: "#ffffff",
-    titleEnd: "#ff8fd0",
-    name: "#ffcf70",
-    edition: "rgba(255, 150, 216, 0.85)",
-    shadow: "rgba(24, 6, 48, 0.82)",
-  });
-}
-
-function drawFrontPedro(ctx, member, year) {
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#7c1826");
-  bg.addColorStop(0.55, "#59101c");
-  bg.addColorStop(1, "#330810");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Spanish gold band accents
-  ctx.fillStyle = "#f2c14e";
-  ctx.fillRect(0, 316, W, 14);
-  ctx.fillRect(0, H - 310, W, 14);
-
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 12);
-  ctx.strokeStyle = "rgba(242, 193, 78, 0.65)";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(0, 0, 218, 0, Math.PI * 2);
-  ctx.stroke();
-  drawJetSilhouette(ctx, 0, 0, 1.38, -0.35, "#f2c14e");
-  ctx.restore();
-
-  ctx.strokeStyle = "rgba(242, 193, 78, 0.5)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(64, 64, W - 128, H - 128);
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#ffd875",
-    titleStart: "#fff6d6",
-    titleEnd: "#f2c14e",
-    name: "#ffffff",
-    edition: "rgba(255,216,117,0.75)",
-  });
-}
-
-function drawFrontAndrey(ctx, member, year) {
-  ctx.fillStyle = "#262930";
-  ctx.fillRect(0, 0, W, H);
-
-  // Retro Soviet spacecore / TF2 cream & burnt-orange stripe
-  ctx.fillStyle = "#e56a2e";
-  ctx.fillRect(0, H * 0.42, W, 180);
-  ctx.fillStyle = "#f0e5cf";
-  ctx.fillRect(0, H * 0.42 + 24, W, 18);
-  ctx.fillRect(0, H * 0.42 + 138, W, 18);
-
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 10);
-  ctx.strokeStyle = "#f0e5cf";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 260, 108, -0.45, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, 128, 0, Math.PI * 2);
-  ctx.fillStyle = "#262930";
-  ctx.fill();
-  ctx.strokeStyle = "#e56a2e";
-  ctx.lineWidth = 8;
-  ctx.stroke();
-  ctx.fillStyle = "#f0e5cf";
-  drawStar(ctx, 0, 0, 5, 76, 30);
-  ctx.fill();
-  ctx.restore();
-
-  drawSpineShadow(ctx, true);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#f0e5cf",
-    titleStart: "#fff4dc",
-    titleEnd: "#e56a2e",
-    name: "#f0e5cf",
-    edition: "rgba(240,229,207,0.7)",
-  });
-}
-
-function drawFrontSky(ctx, member, year) {
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#1f6fb8");
-  bg.addColorStop(0.54, "#7abef0");
-  bg.addColorStop(1, "#e5f4ff");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Soft geometric clouds
-  ctx.fillStyle = "rgba(255,255,255,0.82)";
-  [[220, 820, 110], [340, 790, 130], [470, 830, 96], [680, 500, 100], [800, 480, 116]].forEach(
-    ([cx, cy, r]) => {
+      // Tall arched doorway outline
+      ctx.strokeStyle = "#262b33";
+      ctx.lineWidth = 3.0;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.moveTo(-115, 220);
+      ctx.lineTo(-115, -35);
+      ctx.arc(0, -35, 115, Math.PI, 0);
+      ctx.lineTo(115, 220);
+      ctx.stroke();
+
+      inkHatch(ctx, 56, 70, 96, 210, 8, -0.55, "#4d5563", 0.2, rng);
+
+      // Delicate olive/laurel sprigs framing the arch
+      drawLeafSprig(ctx, -135, 190, -0.32, 210, "#9aa6b5", "#262b33", rng);
+      drawLeafSprig(ctx, 135, 190, 0.32, 210, "#b8b2a2", "#262b33", rng);
+      ctx.restore();
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#262b33";
+      ctx.font = `700 96px ${SERIF}`;
+      ctx.fillText("26", W / 2, H / 2 - 2);
+      ctx.restore();
+    },
+  },
+
+  astolfo: {
+    paper: "#fbf2f4",
+    ink: "#2d1d26",
+    accent: "#d65d91",
+    wash1: "#f099be",
+    wash2: "#e8c47d",
+    seal: "✦",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.5, H * 0.5, 290, 250, "#f29cc0", 0.38, rng, -0.2);
+      washBlob(ctx, W * 0.34, H * 0.62, 160, 140, "#e6b970", 0.22, rng, 0.4);
+      paintSplatter(ctx, W / 2, H / 2, 280, 42, "#d65d91", 0.26, rng);
+
+      // Hand-inked flowing couture satin ribbon bow
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 20);
+      inkCircle(ctx, 0, 10, 224, "#d9a648", 2.0, 2.5, rng, 2);
+
+      // Flowing tails
+      ctx.fillStyle = hexToRgba("#2d1d26", 0.88);
+      ctx.strokeStyle = "#2d1d26";
+      ctx.lineWidth = 3;
+      [-1, 1].forEach((dir) => {
+        ctx.beginPath();
+        ctx.moveTo(dir * 16, 18);
+        ctx.quadraticCurveTo(dir * 96, 130, dir * 164, 212);
+        ctx.lineTo(dir * 104, 198);
+        ctx.lineTo(dir * 82, 240);
+        ctx.quadraticCurveTo(dir * 32, 148, dir * 6, 32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Bow loops with soft blush watercolor inner fill
+      [-1, 1].forEach((dir) => {
+        ctx.fillStyle = hexToRgba("#2d1d26", 0.9);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(dir * 96, -148, dir * 256, -104, dir * 218, 18);
+        ctx.bezierCurveTo(dir * 188, 98, dir * 70, 74, 0, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = hexToRgba("#f29cc0", 0.9);
+        ctx.beginPath();
+        ctx.moveTo(dir * 26, -2);
+        ctx.bezierCurveTo(dir * 86, -82, dir * 166, -64, dir * 150, 8);
+        ctx.bezierCurveTo(dir * 134, 48, dir * 68, 40, dir * 26, 12);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Center knot
+      ctx.fillStyle = "#e878aa";
+      ctx.strokeStyle = "#2d1d26";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.roundRect(-38, -34, 76, 68, 22);
       ctx.fill();
-    }
-  );
+      ctx.stroke();
+      ctx.restore();
 
-  // Warm orange sun badge
-  ctx.fillStyle = "#f59c42";
-  ctx.beginPath();
-  ctx.arc(W / 2, H / 2 - 20, 152, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `800 68px ${MONO}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("OK", W / 2, H / 2 - 20);
+      drawInkSparkle(ctx, 224, 440, 22, "#d9a648");
+      drawInkSparkle(ctx, 812, 412, 18, "#d65d91");
+      drawInkSparkle(ctx, 200, 848, 16, "#d65d91");
+      drawInkSparkle(ctx, 826, 862, 24, "#d9a648");
+    },
+  },
 
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#eef7ff",
-    titleStart: "#ffffff",
-    titleEnd: "#ffe8cc",
-    name: "#154470",
-    edition: "rgba(21,68,112,0.78)",
-    shadow: "rgba(18, 56, 102, 0.35)",
-  });
-}
+  rezero: {
+    paper: "#f3f0f8",
+    ink: "#1c1533",
+    accent: "#6e4db8",
+    wash1: "#7f63c7",
+    wash2: "#4d86c7",
+    seal: "❄",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.5, H * 0.48, 290, 280, "#6c4db5", 0.36, rng, -0.2);
+      washBlob(ctx, W * 0.62, H * 0.58, 210, 200, "#4b8cc9", 0.25, rng, 0.3);
+      paintSplatter(ctx, W / 2, H / 2, 330, 56, "#5d43a3", 0.26, rng);
 
-function drawSquiggleLine(ctx, x1, y1, x2, y2, amp, waves, color, lw = 4) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const steps = 48;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const w = Math.sin(t * Math.PI * 2 * waves) * amp;
-    const px = x1 + dx * t + nx * w;
-    const py = y1 + dy * t + ny * w;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 8);
+      inkCircle(ctx, 0, 0, 228, "#b89643", 2.4, 2.2, rng, 2);
+      inkCircle(ctx, 0, 0, 198, hexToRgba("#1c1533", 0.55), 1.4, 1.8, rng, 1);
 
-function drawLoopDoodle(ctx, cx, cy, loops, color, lw = 4) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  for (let i = 0; i <= 120; i++) {
-    const t = (i / 120) * Math.PI * 2 * loops;
-    const x = (i / 120 - 0.5) * 210 + Math.cos(t) * 28;
-    const y = Math.sin(t) * 34;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
+      // Clock dial tick marks
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        inkLine(ctx, Math.cos(a) * 188, Math.sin(a) * 188, Math.cos(a) * 214, Math.sin(a) * 214, "#1c1533", 2.2, 0.8, rng);
+      }
 
-function drawHandDrawnFrame(ctx, x, y, w, h, color, lw = 4.5) {
-  drawSquiggleLine(ctx, x, y, x + w, y, 4.5, 5, color, lw);
-  drawSquiggleLine(ctx, x + w, y, x + w, y + h, 4.5, 6, color, lw);
-  drawSquiggleLine(ctx, x + w, y + h, x, y + h, 4.5, 5, color, lw);
-  drawSquiggleLine(ctx, x, y + h, x, y, 4.5, 6, color, lw);
-}
+      // Faceted watercolor amethyst crystal
+      ctx.fillStyle = hexToRgba("#8e6cd9", 0.62);
+      ctx.beginPath();
+      ctx.moveTo(0, -158);
+      ctx.lineTo(106, -34);
+      ctx.lineTo(74, 118);
+      ctx.lineTo(0, 162);
+      ctx.lineTo(-74, 118);
+      ctx.lineTo(-106, -34);
+      ctx.closePath();
+      ctx.fill();
 
-function drawFrontMango(ctx, member, year) {
-  // Warm cream sketchbook paper
-  ctx.fillStyle = "#faf3e6";
-  ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = hexToRgba("#c8e4ff", 0.45);
+      ctx.beginPath();
+      ctx.moveTo(0, -158);
+      ctx.lineTo(0, 162);
+      ctx.lineTo(-106, -34);
+      ctx.closePath();
+      ctx.fill();
 
-  // Faint graph / pencil notebook grid
-  ctx.strokeStyle = "rgba(43, 130, 168, 0.11)";
-  ctx.lineWidth = 1.5;
-  for (let x = 48; x < W; x += 48) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = 48; y < H; y += 48) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
+      ctx.strokeStyle = "#1c1533";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -158);
+      ctx.lineTo(106, -34);
+      ctx.lineTo(74, 118);
+      ctx.lineTo(0, 162);
+      ctx.lineTo(-74, 118);
+      ctx.lineTo(-106, -34);
+      ctx.closePath();
+      ctx.moveTo(0, -158);
+      ctx.lineTo(0, 162);
+      ctx.moveTo(-106, -34);
+      ctx.lineTo(106, -34);
+      ctx.stroke();
 
-  // Red sketchbook margin line
-  ctx.strokeStyle = "rgba(232, 95, 92, 0.25)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(116, 0);
-  ctx.lineTo(116, H);
-  ctx.stroke();
+      ctx.restore();
 
-  // Loose pastel marker swooshes behind doodles
-  ctx.save();
-  ctx.globalAlpha = 0.28;
-  ctx.fillStyle = "#f4a24d";
-  ctx.beginPath();
-  ctx.ellipse(290, 690, 220, 130, -0.35, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#2b82a8";
-  ctx.beginPath();
-  ctx.ellipse(720, 620, 195, 115, 0.28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#e85f5c";
-  ctx.beginPath();
-  ctx.ellipse(530, 810, 180, 90, -0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+      drawInkSnowflake(ctx, 212, 420, 40, hexToRgba("#2f4f85", 0.65), 2.2);
+      drawInkSnowflake(ctx, 818, 460, 34, hexToRgba("#6e4db8", 0.62), 2.0);
+      drawInkSnowflake(ctx, 232, 910, 30, hexToRgba("#4b8cc9", 0.6), 2.0);
+      drawInkSnowflake(ctx, 790, 900, 44, hexToRgba("#1c1533", 0.55), 2.2);
+    },
+  },
 
-  // Wobbly hand-drawn outer border
-  drawHandDrawnFrame(ctx, 56, 56, W - 112, H - 112, "#24242a", 4.5);
+  warthunder: {
+    paper: "#f0f2f4",
+    ink: "#1c232d",
+    accent: "#b56a36",
+    wash1: "#586f8a",
+    wash2: "#d18f54",
+    seal: "✦",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.45, H * 0.42, 310, 190, "#5e7694", 0.36, rng, -0.15);
+      washBlob(ctx, W * 0.62, H * 0.62, 240, 160, "#c98548", 0.28, rng, 0.2);
+      paintSplatter(ctx, W / 2, H / 2, 300, 36, "#3a4a5e", 0.25, rng);
 
-  // Expressive squiggly ink & marker loops around the page
-  drawLoopDoodle(ctx, 250, 420, 3.2, "#f29339", 6);
-  drawSquiggleLine(ctx, 130, 960, 430, 910, 12, 4.5, "#2b82a8", 6);
-  drawSquiggleLine(ctx, 610, 360, 890, 420, 10, 4, "#e85f5c", 5.5);
-  drawLoopDoodle(ctx, 760, 955, 2.8, "#24242a", 4.5);
+      // Subtle compass drafting ring
+      inkCircle(ctx, W / 2, H / 2 - 10, 218, hexToRgba("#1c232d", 0.55), 1.8, 1.8, rng, 2);
+      inkLine(ctx, W / 2 - 250, H / 2 - 10, W / 2 + 250, H / 2 - 10, hexToRgba("#1c232d", 0.25), 1.2, 1.0, rng);
+      inkLine(ctx, W / 2, H / 2 - 258, W / 2, H / 2 + 238, hexToRgba("#1c232d", 0.25), 1.2, 1.0, rng);
 
-  // Scribbled ink splatters & doodle dots
-  [
-    [195, 340, 10, "#f29339"], [225, 318, 6, "#24242a"], [810, 465, 11, "#2b82a8"],
-    [840, 492, 6, "#e85f5c"], [185, 860, 9, "#e85f5c"], [845, 830, 10, "#f29339"],
-    [325, 1035, 7, "#2b82a8"], [710, 1045, 8, "#24242a"], [165, 560, 6, "#24242a"],
-  ].forEach(([dx, dy, r, col]) => {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(dx, dy, r, 0, Math.PI * 2);
-    ctx.fill();
-  });
+      // Hand-inked jet motion streaks
+      for (let i = 0; i < 6; i++) {
+        const yOff = (i - 2.5) * 44;
+        inkLine(ctx, 180, 740 + yOff, 460 + i * 24, 560 + yOff, hexToRgba("#b56a36", 0.48), 2.0, 1.5, rng);
+      }
 
-  // Hand-drawn center crooked sticky-card / sketch medallion
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 20);
-  ctx.rotate(-0.04);
+      // Dramatic inked delta fighter jet silhouette banking upwards-right
+      ctx.save();
+      ctx.translate(W / 2 + 12, H / 2 - 16);
+      ctx.rotate(0.62);
+      ctx.scale(1.28, 1.28);
+      ctx.fillStyle = "#1c232d";
+      ctx.beginPath();
+      ctx.moveTo(0, -148);
+      ctx.lineTo(14, -84);
+      ctx.lineTo(24, -20);
+      ctx.lineTo(132, 62);
+      ctx.lineTo(126, 78);
+      ctx.lineTo(28, 44);
+      ctx.lineTo(26, 98);
+      ctx.lineTo(62, 128);
+      ctx.lineTo(54, 140);
+      ctx.lineTo(12, 118);
+      ctx.lineTo(0, 126);
+      ctx.lineTo(-12, 118);
+      ctx.lineTo(-54, 140);
+      ctx.lineTo(-62, 128);
+      ctx.lineTo(-26, 98);
+      ctx.lineTo(-28, 44);
+      ctx.lineTo(-126, 78);
+      ctx.lineTo(-132, 62);
+      ctx.lineTo(-24, -20);
+      ctx.lineTo(-14, -84);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    },
+  },
 
-  // Slight offset marker drop shadow
-  ctx.fillStyle = "#24242a";
-  ctx.fillRect(-208, -172, 428, 346);
-  ctx.fillStyle = "#fffdf8";
-  ctx.fillRect(-218, -182, 428, 346);
-  drawHandDrawnFrame(ctx, -218, -182, 428, 346, "#24242a", 5);
+  italy: {
+    paper: "#f7f1e5",
+    ink: "#26201a",
+    accent: "#b53c34",
+    wash1: "#3d7850",
+    wash2: "#c75b3d",
+    seal: "IT",
+    drawArt(ctx, rng) {
+      // Painterly watercolor tricolor ribbon accent along left margin
+      washBlob(ctx, 108, H * 0.5, 22, 460, "#2c7246", 0.55, rng, 0);
+      washBlob(ctx, 148, H * 0.5, 20, 440, "#b83b32", 0.52, rng, 0);
 
-  // Hand-drawn cute pencil doodle angled across corner
-  ctx.save();
-  ctx.translate(182, -156);
-  ctx.rotate(0.68);
-  ctx.fillStyle = "#f4a24d";
-  ctx.strokeStyle = "#24242a";
-  ctx.lineWidth = 4;
-  ctx.fillRect(-16, -68, 32, 116);
-  ctx.strokeRect(-16, -68, 32, 116);
-  ctx.fillStyle = "#e85f5c"; // eraser
-  ctx.fillRect(-16, -86, 32, 20);
-  ctx.strokeRect(-16, -86, 32, 20);
-  ctx.fillStyle = "#f5d7b0"; // wood tip
-  ctx.beginPath();
-  ctx.moveTo(-16, 48);
-  ctx.lineTo(16, 48);
-  ctx.lineTo(0, 82);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#24242a"; // graphite point
-  ctx.beginPath();
-  ctx.moveTo(-6, 70);
-  ctx.lineTo(6, 70);
-  ctx.lineTo(0, 82);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+      // Rolling Tuscan hills watercolor wash
+      washBlob(ctx, W * 0.44, H * 0.62, 310, 150, "#6c8c58", 0.38, rng, -0.08);
+      washBlob(ctx, W * 0.64, H * 0.68, 280, 140, "#c87a4a", 0.34, rng, 0.12);
+      washBlob(ctx, W * 0.52, H * 0.42, 190, 140, "#efd088", 0.34, rng, 0);
 
-  // Big handwritten Reenie Beanie centerpiece
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#24242a";
-  ctx.font = `400 104px "Reenie Beanie", cursive`;
-  ctx.fillText("sketchbook", 0, -48);
+      // Hand-inked Tuscan horizon & terracotta villa roof
+      inkLine(ctx, 180, 770, 860, 758, "#26201a", 2.2, 3.0, rng);
+      inkLine(ctx, 210, 825, 840, 818, hexToRgba("#26201a", 0.55), 1.6, 3.0, rng);
 
-  ctx.fillStyle = "#f29339";
-  ctx.font = `400 148px "Reenie Beanie", cursive`;
-  ctx.fillText("'26", 0, 56);
+      // Sunlit cypress trees
+      const drawCypress = (cx, by, h) => {
+        ctx.fillStyle = hexToRgba("#2c5438", 0.78);
+        ctx.beginPath();
+        ctx.moveTo(cx, by - h);
+        ctx.bezierCurveTo(cx + 24, by - h * 0.7, cx + 22, by - h * 0.15, cx, by - 12);
+        ctx.bezierCurveTo(cx - 22, by - h * 0.15, cx - 24, by - h * 0.7, cx, by - h);
+        ctx.fill();
+        ctx.strokeStyle = "#26201a";
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        inkLine(ctx, cx, by - 14, cx, by + 18, "#26201a", 3.0, 0.8, rng);
+      };
+      drawCypress(330, 772, 220);
+      drawCypress(386, 774, 170);
+      drawCypress(712, 764, 240);
+      drawCypress(660, 766, 165);
 
-  // Squiggly crayon underline
-  drawSquiggleLine(ctx, -155, 112, 155, 112, 7, 4, "#2b82a8", 7);
-  ctx.restore();
+      // Minimal inked Tuscan archway center
+      ctx.save();
+      ctx.translate(W / 2, 665);
+      ctx.strokeStyle = "#26201a";
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(-78, 96);
+      ctx.lineTo(-78, -28);
+      ctx.arc(0, -28, 78, Math.PI, 0);
+      ctx.lineTo(78, 96);
+      ctx.stroke();
+      inkHatch(ctx, 0, 26, 118, 120, 9, 0.6, "#8c422c", 0.22, rng);
+      ctx.restore();
+    },
+  },
 
-  // Little scribbled stars
-  drawSparkle(ctx, 205, 640, 22, "#24242a");
-  drawSparkle(ctx, 825, 690, 24, "#e85f5c");
-  drawSparkle(ctx, 300, 325, 16, "#2b82a8");
+  korea: {
+    paper: "#faf6ed",
+    ink: "#1e1f26",
+    accent: "#c2343e",
+    wash1: "#25589e",
+    wash2: "#df8f9e",
+    seal: "KR",
+    drawArt(ctx, rng) {
+      // Soft dawn mountain sumi-ink washes
+      washBlob(ctx, W * 0.5, H * 0.68, 340, 120, "#68788c", 0.26, rng, 0);
+      washBlob(ctx, W * 0.48, H * 0.5, 195, 195, "#e8edf2", 0.4, rng, 0);
 
-  // Handwritten squiggly underline under the main header
-  drawSquiggleLine(ctx, 185, 266, W - 185, 266, 6, 7, "#f29339", 6);
+      // Minimalist Taegeuk red/blue watercolor brush circle centerpiece
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 14);
+      ctx.beginPath();
+      ctx.arc(0, 0, 128, Math.PI, 0);
+      ctx.arc(64, 0, 64, 0, Math.PI, false);
+      ctx.arc(-64, 0, 64, 0, Math.PI, true);
+      ctx.fillStyle = hexToRgba("#c83640", 0.85);
+      ctx.fill();
 
-  // Handwritten bottom annotation
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#2b82a8";
-  ctx.font = `400 54px "Reenie Beanie", cursive`;
-  ctx.fillText("~ doodle edition ~", W / 2, H - 238);
-  ctx.restore();
+      ctx.beginPath();
+      ctx.arc(0, 0, 128, 0, Math.PI);
+      ctx.arc(-64, 0, 64, Math.PI, 0, false);
+      ctx.arc(64, 0, 64, Math.PI, 0, true);
+      ctx.fillStyle = hexToRgba("#1e549e", 0.85);
+      ctx.fill();
 
-  drawSpineShadow(ctx, false);
-  drawFrontTypography(ctx, member, year, {
-    kicker: "#2b82a8",
-    titleStart: "#24242a",
-    titleEnd: "#d97724",
-    name: "#24242a",
-    edition: "#5c574e",
-  });
-}
+      inkCircle(ctx, 0, 0, 130, "#1e1f26", 2.2, 2.0, rng, 2);
+      ctx.restore();
+
+      // Hand-inked sweeping cherry blossom branch with watercolor petal dabs
+      ctx.strokeStyle = "#2b201b";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(100, 410);
+      ctx.quadraticCurveTo(320, 450, 450, 390);
+      ctx.moveTo(270, 424);
+      ctx.quadraticCurveTo(360, 495, 420, 520);
+      ctx.stroke();
+
+      const blossoms = [
+        [220, 420], [278, 430], [340, 410], [404, 400], [452, 390],
+        [355, 488], [412, 514], [190, 455], [308, 390],
+      ];
+      blossoms.forEach(([bx, by]) => {
+        washBlob(ctx, bx, by, 22 + rng() * 14, 18 + rng() * 10, "#ea96ab", 0.68, rng, rng() * 3);
+      });
+      paintSplatter(ctx, 320, 460, 200, 22, "#e88da4", 0.45, rng, 2, 4.5);
+
+      // Four minimal hand-inked trigrams around the Taegeuk
+      const drawTri = (cx, cy, ang, broken) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.fillStyle = "#1e1f26";
+        broken.forEach((isB, idx) => {
+          const y = (idx - 1) * 20 - 5;
+          if (isB) {
+            ctx.fillRect(-38, y, 33, 10);
+            ctx.fillRect(5, y, 33, 10);
+          } else {
+            ctx.fillRect(-38, y, 76, 10);
+          }
+        });
+        ctx.restore();
+      };
+      drawTri(W / 2 - 205, H / 2 - 190, -0.78, [false, false, false]);
+      drawTri(W / 2 + 205, H / 2 - 190, 0.78, [true, false, true]);
+      drawTri(W / 2 - 205, H / 2 + 165, 0.78, [false, true, false]);
+      drawTri(W / 2 + 205, H / 2 + 165, -0.78, [true, true, true]);
+    },
+  },
+
+  bosnia: {
+    paper: "#f3f1eb",
+    ink: "#162038",
+    accent: "#d9a627",
+    wash1: "#1f3e7a",
+    wash2: "#e8be42",
+    seal: "BiH",
+    drawArt(ctx, rng) {
+      // Twilight Prussian blue & golden-ochre watercolor sky wash
+      washBlob(ctx, W * 0.5, H * 0.42, 340, 210, "#1c3870", 0.42, rng, 0);
+      washBlob(ctx, W * 0.5, H * 0.56, 260, 110, "#eab838", 0.45, rng, 0);
+      // Emerald river wash below
+      washBlob(ctx, W * 0.5, H * 0.72, 320, 100, "#2c7a78", 0.38, rng, 0);
+
+      // Hand-inked iconic Stari Most arched stone bridge
+      ctx.save();
+      ctx.translate(W / 2, 700);
+      ctx.fillStyle = hexToRgba("#efe4cb", 0.92);
+      ctx.strokeStyle = "#162038";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-290, 56);
+      ctx.lineTo(-290, 6);
+      ctx.lineTo(0, -108);
+      ctx.lineTo(290, 6);
+      ctx.lineTo(290, 56);
+      ctx.lineTo(190, 56);
+      ctx.arc(0, 56, 190, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Delicate stone watchtowers on each bank
+      [-248, 196].forEach((tx) => {
+        inkRect(ctx, tx, -84, 52, 138, "#162038", 2.4, 1.2, rng);
+        inkHatch(ctx, tx + 26, -16, 40, 120, 10, 0, "#162038", 0.16, rng);
+      });
+
+      // Shimmering watercolor river ripples underneath the arch
+      for (let i = 0; i < 9; i++) {
+        const y = 78 + i * 20;
+        const w = 190 - i * 12;
+        inkLine(ctx, -w, y, w, y, hexToRgba("#162038", 0.38), 1.6, 2.2, rng);
+      }
+      ctx.restore();
+
+      // Diagonal cluster of golden ink stars echoing the flag
+      for (let i = 0; i < 7; i++) {
+        const sx = 280 + i * 74;
+        const sy = 490 - i * 24;
+        drawInkSparkle(ctx, sx, sy, 12 + (i % 2) * 5, "#ffffff");
+      }
+    },
+  },
+
+  ukraine: {
+    paper: "#f7f4eb",
+    ink: "#16294a",
+    accent: "#d6a418",
+    wash1: "#1a64c2",
+    wash2: "#f0c429",
+    seal: "UA",
+    drawArt(ctx, rng) {
+      // Iconic cobalt sky wash meeting sunlit golden-ochre wheat field
+      washBlob(ctx, W * 0.5, H * 0.42, 370, 210, "#1c67c4", 0.48, rng, 0);
+      washBlob(ctx, W * 0.5, H * 0.65, 370, 185, "#f0c224", 0.52, rng, 0);
+      washBlob(ctx, W * 0.5, H * 0.54, 170, 90, "#fff2ad", 0.48, rng, 0);
+
+      // Crisp inked horizon line
+      inkLine(ctx, 130, 742, W - 130, 742, hexToRgba("#16294a", 0.7), 2.4, 2.6, rng);
+
+      // Hand-inked golden wheat stalks rising across foreground
+      const stalks = [240, 310, 390, 465, 558, 635, 712, 784];
+      stalks.forEach((sx, idx) => {
+        const h = 150 + (idx % 3) * 44;
+        const lean = (idx - 3.5) * 14;
+        ctx.save();
+        ctx.strokeStyle = "#16294a";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(sx, 890);
+        ctx.quadraticCurveTo(sx + lean * 0.4, 890 - h * 0.55, sx + lean, 890 - h);
+        ctx.stroke();
+
+        // Wheat grain kernels
+        for (let k = 0; k < 5; k++) {
+          const t = 0.52 + k * 0.1;
+          const kx = sx + lean * t;
+          const ky = 890 - h * t;
+          [-1, 1].forEach((side) => {
+            ctx.fillStyle = "#e8b41c";
+            ctx.strokeStyle = "#16294a";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(kx + side * 9, ky, 5, 11, side * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+        ctx.restore();
+      });
+    },
+  },
+
+  gta6: {
+    paper: "#f9f1f4",
+    ink: "#22122e",
+    accent: "#db3e85",
+    wash1: "#db3e85",
+    wash2: "#ff9b54",
+    seal: "VI",
+    drawArt(ctx, rng) {
+      // Wet-on-wet Vice City sunset watercolor wash
+      washBlob(ctx, W * 0.5, H * 0.44, 340, 210, "#5b2482", 0.34, rng, 0);
+      washBlob(ctx, W * 0.48, H * 0.54, 310, 170, "#e3428b", 0.38, rng, 0);
+      washBlob(ctx, W * 0.54, H * 0.64, 280, 140, "#ff9952", 0.38, rng, 0);
+
+      // Sliced retro sunset disc
+      ctx.save();
+      ctx.translate(W / 2, H * 0.56);
+      const sg = ctx.createLinearGradient(0, -170, 0, 170);
+      sg.addColorStop(0, "#fff29e");
+      sg.addColorStop(0.55, "#ff7961");
+      sg.addColorStop(1, "#d92d8f");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 168, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle paper slices across bottom half of sun
+      ctx.fillStyle = "#f9f1f4";
+      [48, 86, 118].forEach((sy, i) => {
+        ctx.fillRect(-176, sy, 352, 8 + i * 3);
+      });
+      inkCircle(ctx, 0, 0, 170, "#22122e", 2.4, 2.2, rng, 2);
+      ctx.restore();
+
+      // Hand-inked shoreline palm tree silhouettes framing the sunset
+      drawInkPalm(ctx, 215, 920, 1.15, 1, "#1e1029", rng);
+      drawInkPalm(ctx, 815, 920, 1.05, -1, "#1e1029", rng);
+
+      // Calm horizon water ink lines
+      inkLine(ctx, 140, 812, W - 140, 812, "#22122e", 2.4, 2.0, rng);
+      for (let i = 0; i < 6; i++) {
+        inkLine(ctx, 240 + i * 18, 836 + i * 16, W - 240 - i * 18, 836 + i * 16, hexToRgba("#22122e", 0.45), 1.4, 2.0, rng);
+      }
+    },
+  },
+
+  pedro: {
+    paper: "#f7efe4",
+    ink: "#2d1218",
+    accent: "#b82d3a",
+    wash1: "#8c1d2c",
+    wash2: "#e0ad43",
+    seal: "ES",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.5, H * 0.5, 290, 250, "#8c1d2c", 0.34, rng, 0);
+      washBlob(ctx, W * 0.5, H * 0.44, 190, 160, "#e6b44c", 0.34, rng, 0.2);
+
+      // Hand-inked ornate Moorish horseshoe arch (Seville)
+      ctx.save();
+      ctx.translate(W / 2, 690);
+      inkCircle(ctx, 0, -52, 206, "#c49430", 2.4, 2.0, rng, 2);
+
+      ctx.strokeStyle = "#2d1218";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-124, 155);
+      ctx.lineTo(-124, 22);
+      ctx.arc(0, -48, 142, 2.6, 0.54, false);
+      ctx.lineTo(124, 155);
+      ctx.stroke();
+
+      // Delicate hanging brass lantern inside arch
+      inkLine(ctx, 0, -190, 0, -76, "#2d1218", 2.2, 0.8, rng);
+      ctx.fillStyle = "#e6b44c";
+      ctx.strokeStyle = "#2d1218";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -78);
+      ctx.lineTo(28, -32);
+      ctx.lineTo(18, 22);
+      ctx.lineTo(0, 42);
+      ctx.lineTo(-18, 22);
+      ctx.lineTo(-28, -32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      inkHatch(ctx, 0, 96, 210, 82, 10, -0.5, "#59151f", 0.18, rng);
+      ctx.restore();
+    },
+  },
+
+  andrey: {
+    paper: "#f1efe9",
+    ink: "#1f232c",
+    accent: "#d95d24",
+    wash1: "#3a4152",
+    wash2: "#e06c32",
+    seal: "✦",
+    drawArt(ctx, rng) {
+      washBlob(ctx, W * 0.5, H * 0.5, 290, 260, "#3a4152", 0.34, rng, -0.1);
+      washBlob(ctx, W * 0.58, H * 0.44, 180, 140, "#e56a2e", 0.38, rng, 0.25);
+      paintSplatter(ctx, W / 2, H / 2, 320, 46, "#1f232c", 0.3, rng, 1.2, 4.0);
+
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 12);
+      // Hand-inked orbital ellipses
+      ctx.strokeStyle = "#1f232c";
+      ctx.lineWidth = 2.2;
+      [-0.45, 0.35].forEach((rot) => {
+        ctx.save();
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 250, 92, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Retro ringed planet in burnt orange watercolor
+      ctx.fillStyle = hexToRgba("#e56a2e", 0.85);
+      ctx.beginPath();
+      ctx.arc(0, 0, 108, 0, Math.PI * 2);
+      ctx.fill();
+      inkHatch(ctx, 36, 22, 128, 128, 9, -0.7, "#1f232c", 0.24, rng);
+      inkCircle(ctx, 0, 0, 108, "#1f232c", 3.0, 2.0, rng, 2);
+
+      // Tiny inked satellite star orbiting upper right
+      drawInkSparkle(ctx, 185, -135, 18, "#d95d24");
+      drawInkSparkle(ctx, -195, 125, 15, "#1f232c");
+      ctx.restore();
+    },
+  },
+
+  sky: {
+    paper: "#f0f7fc",
+    ink: "#1a385c",
+    accent: "#2980c7",
+    wash1: "#6eb6ed",
+    wash2: "#f5c458",
+    seal: "☀",
+    drawArt(ctx, rng) {
+      // Airy cerulean watercolor sky & buttercream clouds
+      washBlob(ctx, W * 0.5, H * 0.42, 340, 220, "#63b1eb", 0.36, rng, 0);
+      washBlob(ctx, W * 0.36, H * 0.62, 220, 110, "#9ad0f5", 0.38, rng, 0);
+      washBlob(ctx, W * 0.66, H * 0.58, 190, 95, "#ffffff", 0.65, rng, 0);
+      washBlob(ctx, W * 0.56, H * 0.4, 90, 90, "#f5be42", 0.72, rng, 0);
+
+      inkCircle(ctx, W * 0.56, H * 0.4, 78, "#1a385c", 2.0, 2.2, rng, 2);
+
+      // Hand-inked soaring paper plane & dashed trail
+      ctx.save();
+      ctx.setLineDash([12, 12]);
+      ctx.strokeStyle = hexToRgba("#1a385c", 0.5);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(190, 810);
+      ctx.quadraticCurveTo(390, 740, 480, 620);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.translate(532, 578);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#1a385c";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-70, -18);
+      ctx.lineTo(86, 0);
+      ctx.lineTo(-42, 52);
+      ctx.lineTo(-22, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      inkLine(ctx, -22, 10, 86, 0, "#1a385c", 2.0, 0.8, rng);
+      ctx.restore();
+    },
+  },
+
+  mango: {
+    paper: "#fbf4e6",
+    ink: "#2f2419",
+    accent: "#d97d1c",
+    wash1: "#f5a623",
+    wash2: "#e85d38",
+    seal: "✦",
+    drawArt(ctx, rng) {
+      // Soft sketchbook citrus watercolor wash
+      washBlob(ctx, W * 0.5, H * 0.52, 260, 220, "#f5d08a", 0.34, rng, -0.2);
+
+      // Hand-drawn watercolor mango centerpiece with green leaf sprig
+      ctx.save();
+      ctx.translate(W / 2, H / 2 + 12);
+      ctx.rotate(-0.26);
+
+      // Lush ripe mango body in layered golden/coral washes
+      const mg = ctx.createRadialGradient(-42, -48, 22, 0, 12, 185);
+      mg.addColorStop(0, "#ffe066");
+      mg.addColorStop(0.58, "#f59e24");
+      mg.addColorStop(1, "#e05636");
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.moveTo(-14, -154);
+      ctx.bezierCurveTo(132, -148, 178, -22, 134, 108);
+      ctx.bezierCurveTo(92, 188, -64, 188, -118, 92);
+      ctx.bezierCurveTo(-162, 6, -124, -142, -14, -154);
+      ctx.closePath();
+      ctx.fill();
+
+      // Delicate pencil-ink outline & subtle cross-hatching
+      ctx.strokeStyle = "#2f2419";
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      inkHatch(ctx, 76, 68, 86, 118, 9, -0.5, "#6b2b14", 0.22, rng);
+
+      // Stem + twin botanical leaves
+      ctx.strokeStyle = "#3d2a16";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-8, -150);
+      ctx.quadraticCurveTo(6, -196, 26, -216);
+      ctx.stroke();
+
+      [
+        [-8, -166, -0.82, 118],
+        [4, -172, 0.55, 96],
+      ].forEach(([lx, ly, ang, len]) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang);
+        ctx.fillStyle = hexToRgba("#569648", 0.85);
+        ctx.strokeStyle = "#2f2419";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(len * 0.45, -42, len, 0);
+        ctx.quadraticCurveTo(len * 0.45, 42, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        inkLine(ctx, 4, 0, len - 8, 0, "#2f2419", 1.5, 0.6, rng);
+        ctx.restore();
+      });
+      ctx.restore();
+
+      paintSplatter(ctx, W / 2, H / 2 + 20, 290, 32, "#f09a22", 0.34, rng, 1.8, 5.0);
+    },
+  },
+};
+
+// ============================================================================
+// Public Cover Renderers
+// ============================================================================
 
 export function drawMemberFrontCover(ctx, member, year = 2026) {
-  const theme = getThemeKey(member);
-  switch (theme) {
-    case "miku": return drawFrontMiku(ctx, member, year);
-    case "white": return drawFrontWhite(ctx, member, year);
-    case "astolfo": return drawFrontAstolfo(ctx, member, year);
-    case "rezero": return drawFrontRezero(ctx, member, year);
-    case "warthunder": return drawFrontWarThunder(ctx, member, year);
-    case "italy": return drawFrontItaly(ctx, member, year);
-    case "korea": return drawFrontKorea(ctx, member, year);
-    case "bosnia": return drawFrontBosnia(ctx, member, year);
-    case "ukraine": return drawFrontUkraine(ctx, member, year);
-    case "gta6": return drawFrontGTA6(ctx, member, year);
-    case "pedro": return drawFrontPedro(ctx, member, year);
-    case "andrey": return drawFrontAndrey(ctx, member, year);
-    case "sky": return drawFrontSky(ctx, member, year);
-    case "mango": return drawFrontMango(ctx, member, year);
-    default: return drawFrontRezero(ctx, member, year);
-  }
-}
+  const key = getThemeKey(member);
+  const theme = THEMES[key] || THEMES.rezero;
+  // Seed deterministically from theme key so renders are rock-steady
+  let seed = 1337;
+  for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+  const rng = mulberry32(seed);
 
-// ============================================================================
-// Back Covers (paired to every front cover!)
-// ============================================================================
-
-function drawCenterSeal(ctx, label, sub, stroke, text, bg = null) {
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 16);
-  if (bg) {
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.arc(0, 0, 128, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(0, 0, 128, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = text;
-  ctx.font = `800 72px ${SANS}`;
-  ctx.fillText(label, 0, -10);
-  ctx.font = `700 18px ${MONO}`;
-  ctx.fillText(sub, 0, 42);
-  ctx.restore();
+  drawColdPressPaper(ctx, theme.paper, rng);
+  theme.drawArt(ctx, rng);
+  drawEditorialFrame(ctx, theme.ink, theme.accent, rng);
+  drawBookEdgeShadow(ctx, false);
+  drawEditorialTypography(ctx, member, year, theme.ink, theme.accent, rng);
 }
 
 export function drawMemberBackCover(ctx, member) {
-  const theme = getThemeKey(member);
-  switch (theme) {
-    case "miku": {
-      ctx.fillStyle = "#101722";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#39c5bb";
-      ctx.fillRect(0, 0, 28, H);
-      ctx.fillStyle = "#e41e7f";
-      ctx.fillRect(28, 0, 8, H);
-      drawCenterSeal(ctx, "01", "LE DORPS", "#39c5bb", "#e8fffe", "#14222c");
-      drawBackFooter(ctx, "#7df0e6", "rgba(57,197,187,0.45)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "white": {
-      ctx.fillStyle = "#f4f6f9";
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = "rgba(40,46,58,0.06)";
-      ctx.lineWidth = 1.5;
-      for (let x = 64; x < W; x += 64) {
-        ctx.beginPath();
-        ctx.moveTo(x, 64);
-        ctx.lineTo(x, H - 64);
-        ctx.stroke();
-      }
-      drawCenterSeal(ctx, "26", "LE DORPS", "#c1c8d3", "#1e222a", "#ffffff");
-      drawBackFooter(ctx, "#6b7482", "#c8ced8");
-      drawBackSpineShadow(ctx, false);
-      break;
-    }
-    case "astolfo": {
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#f9c6da");
-      bg.addColorStop(1, "#e582b0");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-      // Black/white stripe hem
-      for (let i = 0; i < 14; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "#1f1d24" : "#ffffff";
-        ctx.fillRect(i * 78, H - 56, 78, 56);
-      }
-      ctx.save();
-      ctx.translate(W / 2, H / 2 - 20);
-      ctx.fillStyle = "rgba(255,248,252,0.4)";
-      ctx.beginPath();
-      ctx.arc(0, 0, 146, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#d9a94c";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      drawFleurDeLis(ctx, 0, 4, 0.96, "#1f1d24");
-      ctx.restore();
-      drawSparkle(ctx, 250, 320, 22, "#fff8fb");
-      drawSparkle(ctx, 774, 340, 20, "#ffe296");
-      drawBackFooter(ctx, "#2c1422", "rgba(255,248,252,0.75)");
-      drawBackSpineShadow(ctx, false);
-      break;
-    }
-    case "rezero": {
-      const bg = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 820);
-      bg.addColorStop(0, "#31205d");
-      bg.addColorStop(1, "#0f0a21");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-      drawSnowflake(ctx, W / 2, H / 2 - 20, 165, "rgba(210,232,255,0.68)", 5);
-      drawCenterSeal(ctx, "26", "RE:DORPS", "#f2d388", "#eef7ff", "rgba(22,14,48,0.88)");
-      drawBackFooter(ctx, "#cfe4ff", "rgba(242,211,136,0.45)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "warthunder": {
-      ctx.fillStyle = "#262d24";
-      ctx.fillRect(0, 0, W, H);
-      // Subtle digital camo blocks
-      ctx.globalAlpha = 0.35;
-      ctx.fillStyle = "#465240";
-      ctx.fillRect(80, 120, 150, 70);
-      ctx.fillRect(740, 260, 180, 80);
-      ctx.fillRect(140, 960, 190, 75);
-      ctx.globalAlpha = 1;
-      // SG flash stripe
-      ctx.fillStyle = "#d92b3a";
-      ctx.fillRect(W - 180, 92, 86, 14);
-      ctx.fillStyle = "#f5f1e4";
-      ctx.fillRect(W - 180, 106, 86, 14);
-      // Hazard stripe footer
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, H - 54, W, 54);
-      ctx.clip();
-      for (let i = -2; i < 20; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "#e5ad34" : "#1c211a";
-        ctx.beginPath();
-        ctx.moveTo(i * 68, H);
-        ctx.lineTo(i * 68 + 34, H);
-        ctx.lineTo(i * 68 + 68, H - 54);
-        ctx.lineTo(i * 68 + 34, H - 54);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-      drawCenterSeal(ctx, "2SG", "LEOPARD 2SG", "#e5ad34", "#f5f1e4", "#1c211a");
-      drawBackFooter(ctx, "#e5ad34", "rgba(205,200,178,0.35)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "italy": {
-      ctx.fillStyle = "#184a31";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#1f6e43";
-      ctx.fillRect(W / 2 - 24, 0, 16, H);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(W / 2 - 8, 0, 16, H);
-      ctx.fillStyle = "#b6322f";
-      ctx.fillRect(W / 2 + 8, 0, 16, H);
-      drawCenterSeal(ctx, "26", "ITALIA", "#d9b45b", "#f4ede0", "#184a31");
-      drawBackFooter(ctx, "#f4ede0", "rgba(217,180,91,0.5)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "korea": {
-      ctx.fillStyle = "#f9f6f0";
-      ctx.fillRect(0, 0, W, H);
-      ctx.save();
-      ctx.translate(W / 2, H / 2 - 16);
-      ctx.beginPath();
-      ctx.arc(0, 0, 128, Math.PI, 0);
-      ctx.fillStyle = "#cd2e3a";
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0, 0, 128, 0, Math.PI);
-      ctx.fillStyle = "#0047a0";
-      ctx.fill();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `800 66px ${SANS}`;
-      ctx.fillText("26", 0, -4);
-      ctx.restore();
-      drawBackFooter(ctx, "#0047a0", "#cd2e3a");
-      drawBackSpineShadow(ctx, false);
-      break;
-    }
-    case "bosnia": {
-      ctx.fillStyle = "#172a68";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#f2c42a";
-      ctx.fillRect(W - 60, 0, 60, H);
-      ctx.save();
-      ctx.translate(W / 2, H / 2 - 16);
-      drawFleurDeLis(ctx, 0, 6, 1.15, "#f2c42a");
-      ctx.restore();
-      drawBackFooter(ctx, "#f2c42a", "rgba(242,196,42,0.45)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "ukraine": {
-      ctx.fillStyle = "#0057b7";
-      ctx.fillRect(0, 0, W, H / 2);
-      ctx.fillStyle = "#ffd700";
-      ctx.fillRect(0, H / 2, W, H / 2);
-      drawCenterSeal(ctx, "26", "LE DORPS", "#ffd700", "#ffffff", "#004699");
-      drawBackFooter(ctx, "#00397d", "rgba(255,255,255,0.45)");
-      drawBackSpineShadow(ctx, false);
-      break;
-    }
-    case "gta6": {
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#1d103c");
-      bg.addColorStop(1, "#4f1857");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-      drawCenterSeal(ctx, "VI", "LE DORPS", "#ff79c6", "#ffcf70", "#221142");
-      drawBackFooter(ctx, "#ffcf70", "rgba(255, 121, 198, 0.55)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "pedro": {
-      ctx.fillStyle = "#59101c";
-      ctx.fillRect(0, 0, W, H);
-      drawCenterSeal(ctx, "26", "LE DORPS", "#f2c14e", "#fff6d6", "#420b14");
-      drawBackFooter(ctx, "#f2c14e", "rgba(242,193,78,0.45)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "andrey": {
-      ctx.fillStyle = "#262930";
-      ctx.fillRect(0, 0, W, H);
-      drawCenterSeal(ctx, "26", "LE DORPS", "#e56a2e", "#f0e5cf", "#1e2026");
-      drawBackFooter(ctx, "#f0e5cf", "rgba(229,106,46,0.5)");
-      drawBackSpineShadow(ctx, true);
-      break;
-    }
-    case "sky": {
-      ctx.fillStyle = "#5daee8";
-      ctx.fillRect(0, 0, W, H);
-      drawCenterSeal(ctx, "OK", "LE DORPS", "#ffffff", "#ffffff", "#f59c42");
-      drawBackFooter(ctx, "#1e568a", "rgba(255,255,255,0.55)");
-      drawBackSpineShadow(ctx, false);
-      break;
-    }
-    case "mango": {
-      ctx.fillStyle = "#faf3e6";
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = "rgba(43, 130, 168, 0.11)";
-      ctx.lineWidth = 1.5;
-      for (let x = 48; x < W; x += 48) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.stroke();
-      }
-      for (let y = 48; y < H; y += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
-        ctx.stroke();
-      }
-      drawHandDrawnFrame(ctx, 56, 56, W - 112, H - 112, "#24242a", 4.5);
-      drawLoopDoodle(ctx, W / 2, H / 2 + 120, 3, "#f29339", 6);
-      drawSquiggleLine(ctx, 210, H / 2 - 190, W - 210, H / 2 - 190, 9, 5, "#2b82a8", 5.5);
-      ctx.save();
-      ctx.translate(W / 2, H / 2 - 20);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#24242a";
-      ctx.font = `400 180px "Reenie Beanie", cursive`;
-      ctx.fillText("'26", 0, -16);
-      ctx.fillStyle = "#e85f5c";
-      ctx.font = `400 64px "Reenie Beanie", cursive`;
-      ctx.fillText("doodle ed.", 0, 74);
-      ctx.restore();
-      drawBackFooter(ctx, "#24242a");
-      drawBackSpineShadow(ctx, false);
-      break;
-    }
-    default: {
-      ctx.fillStyle = "#1a2947";
-      ctx.fillRect(0, 0, W, H);
-      drawCenterSeal(ctx, "26", "LE DORPS", "#e6c678", "#e6c678");
-      drawBackFooter(ctx, "#e6c678", "rgba(230,198,120,0.45)");
-      drawBackSpineShadow(ctx, true);
-    }
-  }
+  const key = getThemeKey(member);
+  const theme = THEMES[key] || THEMES.rezero;
+  let seed = 4242;
+  for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+  const rng = mulberry32(seed);
+
+  drawColdPressPaper(ctx, theme.paper, rng);
+  washBlob(ctx, W / 2, H / 2 - 12, 220, 210, theme.wash1, 0.28, rng, -0.2);
+  washBlob(ctx, W / 2 + 40, H / 2 + 30, 145, 135, theme.wash2, 0.2, rng, 0.3);
+  paintSplatter(ctx, W / 2, H / 2, 260, 26, theme.accent, 0.22, rng);
+
+  // Hand-inked centered publisher seal
+  inkCircle(ctx, W / 2, H / 2 - 12, 118, theme.ink, 2.6, 2.2, rng, 2);
+  inkCircle(ctx, W / 2, H / 2 - 12, 102, hexToRgba(theme.accent, 0.72), 1.4, 1.8, rng, 1);
+
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = theme.ink;
+  ctx.font = `700 66px ${SERIF}`;
+  ctx.fillText(theme.seal || "26", W / 2, H / 2 - 18);
+  ctx.fillStyle = hexToRgba(theme.ink, 0.7);
+  ctx.font = `600 15px ${MONO}`;
+  ctx.fillText("LE DORPS", W / 2, H / 2 + 34);
+  ctx.restore();
+
+  drawEditorialFrame(ctx, theme.ink, theme.accent, rng);
+  drawBookEdgeShadow(ctx, true);
+
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.fillStyle = hexToRgba(theme.ink, 0.65);
+  ctx.font = `600 16px ${MONO}`;
+  ctx.fillText("LE DORPS SERVER  ·  DORPS WRAPPED 26", W / 2, H - 134);
+  ctx.restore();
 }
