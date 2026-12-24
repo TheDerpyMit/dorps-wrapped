@@ -143,7 +143,8 @@ export async function buildPdfFromCanvases(
 ) {
   const jpegPages = [];
   for (let i = 0; i < canvases.length; i++) {
-    const canvas = canvases[i];
+    const entry = canvases[i];
+    const canvas = entry && entry.src ? entry.src : entry;
     const jpegBytes = await canvasToJpegBytes(canvas, quality);
     jpegPages.push({
       jpegBytes,
