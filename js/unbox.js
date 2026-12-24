@@ -621,53 +621,6 @@ function makePageEdgesTexture() {
   return tex;
 }
 
-function makeUsbLabelTexture() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-
-  // Warm cream/champagne brushed aluminum top plate matching the vintage radio faceplate
-  const grad = ctx.createLinearGradient(0, 0, 512, 256);
-  grad.addColorStop(0, "#f2eadb");
-  grad.addColorStop(0.55, "#e6dcc8");
-  grad.addColorStop(1, "#d8ccb4");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 256);
-
-  for (let y = 0; y < 256; y += 2) {
-    ctx.fillStyle = y % 4 === 0 ? "rgba(255,255,255,0.14)" : "rgba(62,48,34,0.04)";
-    ctx.fillRect(0, y, 512, 1);
-  }
-
-  // Subtle walnut accent band along left edge (matching radio cabinet)
-  ctx.fillStyle = "#5e351a";
-  ctx.fillRect(0, 0, 86, 256);
-
-  // Subtle coral PDF badge on the right side
-  ctx.fillStyle = "#c9463d";
-  ctx.fillRect(368, 86, 114, 84);
-  ctx.fillStyle = "#fff7ec";
-  ctx.font = '800 40px "JetBrains Mono", monospace';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("PDF", 425, 130);
-
-  // Crisp engraved model title
-  ctx.fillStyle = "#221f1b";
-  ctx.textAlign = "left";
-  ctx.font = '800 44px "JetBrains Mono", monospace';
-  ctx.fillText("DORPS", 112, 104);
-  ctx.fillStyle = "#6c5f50";
-  ctx.font = '700 26px "JetBrains Mono", monospace';
-  ctx.fillText("WRAPPED ’26", 112, 158);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
 // ============================================================================
 // Main 3D Physical Desk Scene Controller
 // ============================================================================
@@ -683,6 +636,7 @@ export function createUnboxingExperience({
   onMagazineReady,
   onCameraZoomChange,
   onUsbClick = null,
+  onUsbExportStateChange = null,
   waitForStartThrow = false,
   onSceneReady = null,
 }) {
@@ -710,6 +664,7 @@ export function createUnboxingExperience({
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
+  renderer.localClippingEnabled = true;
   hostEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -1672,25 +1627,51 @@ export function createUnboxingExperience({
   boxGroup.add(magGroup);
 
   // ============================================================================
-  // 4. REAL 3D PEN DRIVE (USB FLASH DRIVE) — DRAG ANYWHERE, CLICK TO SAVE PDF
+  // 4. MINIMAL UNBRANDED 3D PEN DRIVE — DRAG ANYWHERE, PLUG INTO CENTER PORT
   // ============================================================================
+
+  // Shared vertical-sweeping clipping plane that wipes both the pen drive & magic port into nothing
+  const usbWipePlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 10);
 
   const usbGroup = new THREE.Group();
   const usbBodyMat = new THREE.MeshStandardMaterial({
     color: 0x262932,
-    roughness: 0.38,
-    metalness: 0.55,
+    roughness: 0.36,
+    metalness: 0.56,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
   });
-  const usbLabelMat = new THREE.MeshStandardMaterial({
-    map: makeUsbLabelTexture(),
-    roughness: 0.3,
-    metalness: 0.24,
+  const usbPlugMetalMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e7ef,
+    roughness: 0.18,
+    metalness: 0.92,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
   });
-  const usbLedMat = new THREE.MeshStandardMaterial({
-    color: 0x1d3b27,
-    emissive: 0x4ade80,
-    emissiveIntensity: 0.18,
-    roughness: 0.2,
+  const usbCollarMat = new THREE.MeshStandardMaterial({
+    color: 0xc9ced6,
+    roughness: 0.28,
+    metalness: 0.78,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
+  });
+  const usbDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x16171a,
+    roughness: 0.9,
+    metalness: 0.05,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
+  });
+  const usbTongueMat = new THREE.MeshStandardMaterial({
+    color: 0xf4efe6,
+    roughness: 0.55,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
   });
   const usbOutlineMat = new THREE.MeshBasicMaterial({
     color: 0xfff3cc,
@@ -1700,65 +1681,51 @@ export function createUnboxingExperience({
     depthWrite: false,
   });
 
-  // Main flat rectangular chassis sitting cleanly above contact shadow plane
+  // Clean unbranded matte dark-slate chassis (no logo, no text, no LED dot)
   const usbBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 0.18, 0.44),
-    [usbBodyMat, usbBodyMat, usbLabelMat, usbBodyMat, usbBodyMat, usbBodyMat]
+    new THREE.BoxGeometry(0.92, 0.18, 0.44),
+    usbBodyMat
   );
   usbBody.position.set(-0.08, 0.105, 0);
   usbBody.castShadow = true;
   usbBody.receiveShadow = true;
   usbGroup.add(usbBody);
 
-  // Inverted-hull selectable hover outline matching the radio
-  const usbOutline = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.25, 0.52), usbOutlineMat);
+  // Subtle inverted-hull selectable hover outline matching the radio
+  const usbOutline = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.25, 0.52), usbOutlineMat);
   usbOutline.position.set(-0.08, 0.105, 0);
   usbGroup.add(usbOutline);
 
-  // Walnut end collar strip matching the vintage radio cabinet
-  const usbEndCap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.188, 0.452), woodMat);
-  usbEndCap.position.set(-0.5, 0.105, 0);
-  usbEndCap.castShadow = true;
-  usbGroup.add(usbEndCap);
-
-  // Brushed chrome bezel collar right behind the USB-A plug
-  const usbCollar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.38), brushedAlumMat);
-  usbCollar.position.set(0.39, 0.102, 0);
+  // Subtle brushed aluminum collar right behind the USB-A plug
+  const usbCollar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.38), usbCollarMat);
+  usbCollar.position.set(0.4, 0.102, 0);
   usbCollar.castShadow = true;
   usbGroup.add(usbCollar);
 
   // Shiny chrome USB-A connector plug extending along +X
-  const usbPlug = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.3), chromeMat);
-  usbPlug.position.set(0.59, 0.098, 0);
+  const usbPlug = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.3), usbPlugMetalMat);
+  usbPlug.position.set(0.6, 0.098, 0);
   usbPlug.castShadow = true;
   usbPlug.receiveShadow = true;
   usbGroup.add(usbPlug);
 
   // Classic dual rectangular punch holes on top of the USB-A metal shield
   [-0.072, 0.072].forEach((hz) => {
-    const hole = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.008, 0.068), rubberMat);
-    hole.position.set(0.61, 0.155, hz);
+    const hole = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.008, 0.068), usbDarkMat);
+    hole.position.set(0.62, 0.155, hz);
     usbGroup.add(hole);
   });
 
   // Recessed interior dark cavity + classic white USB tongue visible from plug end
-  const usbPlugEnd = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.086, 0.26), rubberMat);
-  usbPlugEnd.position.set(0.77, 0.098, 0);
+  const usbPlugEnd = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.086, 0.26), usbDarkMat);
+  usbPlugEnd.position.set(0.78, 0.098, 0);
   usbGroup.add(usbPlugEnd);
-  const usbTongue = new THREE.Mesh(
-    new THREE.BoxGeometry(0.018, 0.03, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.55 })
-  );
-  usbTongue.position.set(0.775, 0.112, 0);
+  const usbTongue = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.03, 0.24), usbTongueMat);
+  usbTongue.position.set(0.785, 0.112, 0);
   usbGroup.add(usbTongue);
 
-  // Tiny recessed status jewel LED on top near the walnut end cap
-  const usbLedMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.018, 12), usbLedMat);
-  usbLedMesh.position.set(-0.36, 0.201, 0.11);
-  usbGroup.add(usbLedMesh);
-
   // Brushed metal lanyard loop ring on the back end (-X)
-  const usbRing = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 10, 22), chromeMat);
+  const usbRing = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 10, 22), usbPlugMetalMat);
   usbRing.rotation.x = Math.PI / 2;
   usbRing.position.set(-0.62, 0.095, 0);
   usbRing.castShadow = true;
@@ -1790,6 +1757,63 @@ export function createUnboxingExperience({
   usbGroup.rotation.set(0, 0.2, 0);
   usbGroup.scale.setScalar(0.95);
   boxGroup.add(usbGroup);
+
+  // ---- Magic Center 3D USB Port Receptacle (hidden until PDF export!) ----
+  const usbPortGroup = new THREE.Group();
+  const usbPortBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x1e2128,
+    roughness: 0.34,
+    metalness: 0.62,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
+  });
+  const usbPortMetalMat = new THREE.MeshStandardMaterial({
+    color: 0xd4dae3,
+    roughness: 0.22,
+    metalness: 0.88,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
+  });
+  const usbPortSlotMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0c0f,
+    roughness: 0.92,
+    metalness: 0.1,
+    clippingPlanes: [usbWipePlane],
+    transparent: true,
+    opacity: 1,
+  });
+
+  // Compact solid dock housing sitting flat at the center of the cutting mat
+  const portHousing = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.34, 0.72), usbPortBodyMat);
+  portHousing.position.set(0, 0.175, 0);
+  portHousing.castShadow = true;
+  portHousing.receiveShadow = true;
+  usbPortGroup.add(portHousing);
+
+  // Brushed-metal top accent chamfer plate
+  const portTopPlate = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.025, 0.64), usbPortMetalMat);
+  portTopPlate.position.set(0, 0.352, 0);
+  usbPortGroup.add(portTopPlate);
+
+  // Metallic USB-A female bezel frame on the -X face (left side, welcoming the USB plug!)
+  const portBezel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.42), usbPortMetalMat);
+  portBezel.position.set(-0.485, 0.12, 0);
+  usbPortGroup.add(portBezel);
+
+  // Dark recessed USB-A slot opening facing -X
+  const portSlot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.145, 0.35), usbPortSlotMat);
+  portSlot.position.set(-0.498, 0.12, 0);
+  usbPortGroup.add(portSlot);
+
+  const usbPortContactShadow = makeContactShadow(1.42, 1.12, 0.5);
+  usbPortGroup.add(usbPortContactShadow);
+
+  const USB_PORT_CENTER = new THREE.Vector3(0.56, 0, 0.12);
+  usbPortGroup.position.copy(USB_PORT_CENTER);
+  usbPortGroup.visible = false;
+  scene.add(usbPortGroup);
 
   // ============================================================================
   // Responsive Desk Coordinates & Camera Targets
@@ -1888,6 +1912,24 @@ export function createUnboxingExperience({
   let boxDiscardT = 0;
 
   let usbSaving = false;
+  let usbReady = false;
+  let usbExportPhase = "idle"; // "idle" | "appear" | "plug" | "hold" | "wipe" | "done"
+  let usbExportT = 0;
+  let usbExportResult = null; // null (pending) | true (ok) | false (failed)
+  let usbExportStartPos = new THREE.Vector3();
+  let usbExportStartRotY = 0;
+  let usbExportStartScale = 1;
+  let usbWobbleT = 0;
+  const usbClipMats = [
+    usbBodyMat,
+    usbPlugMetalMat,
+    usbCollarMat,
+    usbDarkMat,
+    usbTongueMat,
+    usbPortBodyMat,
+    usbPortMetalMat,
+    usbPortSlotMat,
+  ];
   let usbStatusText = "";
   let usbStatusClearTimer = null;
 
@@ -2010,12 +2052,52 @@ export function createUnboxingExperience({
   let deskUsbDrag = null;
   let usbHighlightLevel = 0;
 
-  function triggerUsbPdfClick() {
-    if (usbSaving) return;
-    radioAudio.playButtonClick(true);
-    if (typeof onUsbClick === "function") {
-      onUsbClick();
+  function showTempUsbHint(message, clearAfterMs = 2400) {
+    if (usbStatusClearTimer) {
+      window.clearTimeout(usbStatusClearTimer);
+      usbStatusClearTimer = null;
     }
+    usbStatusText = message || "";
+    if (mode === "book" || mode === "unbox" || mode === "usb-export") {
+      setHint(usbStatusText);
+    }
+    if (clearAfterMs > 0 && usbStatusText) {
+      usbStatusClearTimer = window.setTimeout(() => {
+        usbStatusText = "";
+        if (mode === "book") setHint("");
+      }, clearAfterMs);
+    }
+  }
+
+  function triggerUsbPdfClick() {
+    if (usbSaving || usbState === "gone" || usbExportPhase !== "idle") return;
+    if (!usbReady) {
+      radioAudio.playKnobTick?.();
+      usbWobbleT = 0.36;
+      showTempUsbHint("Finish flipping through your booklet first", 2400);
+      return;
+    }
+    // Start the magic center USB port plug-in sequence!
+    radioAudio.playButtonClick(true);
+    usbExportPhase = "appear";
+    usbExportT = 0;
+    usbExportResult = null;
+    usbExportStartPos.copy(usbGroup.position);
+    usbExportStartRotY = usbGroup.rotation.y;
+    usbExportStartScale = usbGroup.scale.x;
+
+    // Reset clip plane and materials cleanly before appearing
+    usbWipePlane.constant = 10;
+    usbClipMats.forEach((m) => { m.opacity = 1; });
+    usbPortGroup.visible = true;
+    usbPortGroup.scale.setScalar(0.01);
+    usbPortGroup.position.set(USB_PORT_CENTER.x, -0.18, USB_PORT_CENTER.z);
+
+    mode = "usb-export";
+    stageEl.dataset.mode = "usb-export";
+    if (radioHitEl) radioHitEl.hidden = true;
+    if (usbHitEl) usbHitEl.hidden = true;
+    if (typeof onUsbExportStateChange === "function") onUsbExportStateChange(true);
   }
 
   if (radioHitEl && !radioHitEl.dataset.wired) {
@@ -3165,8 +3247,10 @@ export function createUnboxingExperience({
       woodMat.emissiveIntensity = radioHighlightLevel * 0.14;
     }
 
-    // Video-game-style 3D selectable highlight & status LED on the pen drive
+    // Video-game-style 3D selectable highlight on the unbranded pen drive (no LED dot)
     const wantsUsbHighlight =
+      usbState !== "gone" &&
+      usbExportPhase === "idle" &&
       mode !== "radio-zoom" &&
       (usbHitHovered ||
         Boolean(deskUsbDrag) ||
@@ -3175,15 +3259,118 @@ export function createUnboxingExperience({
         (activeDrag && activeDrag.type === "usb"));
     usbHighlightLevel += ((wantsUsbHighlight ? 1 : 0) - usbHighlightLevel) * Math.min(1, dt * 14);
     usbOutlineMat.opacity = usbHighlightLevel * 0.88;
-    if (usbSaving) {
-      usbLedMat.emissive.setHex(0xf59e0b);
-      usbLedMat.emissiveIntensity = 1.4 + Math.sin(t * 14) * 0.65;
-    } else if (wantsUsbHighlight) {
-      usbLedMat.emissive.setHex(0x4ade80);
-      usbLedMat.emissiveIntensity = 1.6;
-    } else {
-      usbLedMat.emissive.setHex(0x4ade80);
-      usbLedMat.emissiveIntensity += ((usbState === "on-desk" ? 0.52 : 0.18) - usbLedMat.emissiveIntensity) * Math.min(1, dt * 8);
+
+    // Gentle refusal wobble when clicked before finishing flipping through the booklet
+    if (usbWobbleT > 0 && usbExportPhase === "idle") {
+      usbWobbleT = Math.max(0, usbWobbleT - dt);
+      const decay = usbWobbleT / 0.36;
+      usbGroup.rotation.z = Math.sin(usbWobbleT * 48) * 0.14 * decay;
+      if (usbWobbleT <= 0) usbGroup.rotation.z = 0;
+    }
+
+    // Magic center USB port appear -> plug-in -> hold -> wipe into nothing sequence
+    if (usbExportPhase === "appear") {
+      usbExportT = Math.min(1, usbExportT + dt / 0.56);
+      const u = usbExportT;
+      const easeOutBack = (x) => {
+        const c1 = 1.45;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      };
+      const ease = 1 - Math.pow(1 - u, 3);
+      const portScale = Math.max(0.01, easeOutBack(u));
+
+      usbPortGroup.scale.setScalar(portScale);
+      usbPortGroup.position.set(USB_PORT_CENTER.x, -0.18 * (1 - ease), USB_PORT_CENTER.z);
+
+      // Align pen drive cleanly to the left of the port opening pointing +X into the socket
+      const alignPos = new THREE.Vector3(-1.12, 0.02, USB_PORT_CENTER.z);
+      usbGroup.position.lerpVectors(usbExportStartPos, alignPos, ease);
+      usbGroup.position.y += Math.sin(u * Math.PI) * 0.85;
+      usbGroup.rotation.y = THREE.MathUtils.lerp(usbExportStartRotY, 0, ease);
+      usbGroup.rotation.z = 0;
+      usbGroup.scale.setScalar(THREE.MathUtils.lerp(usbExportStartScale, 1.18, ease));
+
+      if (u >= 1) {
+        usbPortGroup.scale.setScalar(1);
+        usbPortGroup.position.copy(USB_PORT_CENTER);
+        usbGroup.position.set(-1.12, 0.02, USB_PORT_CENTER.z);
+        usbGroup.rotation.set(0, 0, 0);
+        usbGroup.scale.setScalar(1.18);
+        usbExportPhase = "plug";
+        usbExportT = 0;
+      }
+    } else if (usbExportPhase === "plug") {
+      usbExportT = Math.min(1, usbExportT + dt / 0.42);
+      const u = usbExportT;
+      const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      usbGroup.position.x = THREE.MathUtils.lerp(-1.12, -0.58, ease);
+      usbGroup.position.y = THREE.MathUtils.lerp(0.02, 0.01, ease);
+
+      if (u >= 1) {
+        usbGroup.position.x = -0.58;
+        usbGroup.position.y = 0.01;
+        radioAudio.playDeskThump(false);
+        radioAudio.playButtonClick(true);
+        usbExportPhase = "hold";
+        usbExportT = 0;
+
+        // Kick off actual booklet PDF generation & download right as the USB seats!
+        if (typeof onUsbClick === "function") {
+          Promise.resolve(onUsbClick())
+            .then((ok) => { usbExportResult = Boolean(ok); })
+            .catch(() => { usbExportResult = false; });
+        } else {
+          usbExportResult = true;
+        }
+      }
+    } else if (usbExportPhase === "hold") {
+      usbExportT += dt;
+      if (usbExportResult === true && usbExportT >= 0.48) {
+        usbExportPhase = "wipe";
+        usbExportT = 0;
+      } else if (usbExportResult === false && usbExportT >= 0.35) {
+        // Download failed: gracefully abort wipe and restore USB on desk so user can retry
+        usbPortGroup.visible = false;
+        usbWipePlane.constant = 10;
+        usbClipMats.forEach((m) => { m.opacity = 1; });
+        usbGroup.position.copy(usbExportStartPos);
+        usbGroup.rotation.set(0, usbExportStartRotY, 0);
+        usbGroup.scale.setScalar(usbExportStartScale);
+        usbExportPhase = "idle";
+        mode = magState === "handed-off" ? "book" : "unbox";
+        stageEl.dataset.mode = mode;
+        if (typeof onUsbExportStateChange === "function") onUsbExportStateChange(false);
+        if (mode === "book") {
+          if (radioHitEl && radioState === "on-desk") radioHitEl.hidden = false;
+          if (usbHitEl && usbState === "on-desk") usbHitEl.hidden = false;
+        }
+      }
+    } else if (usbExportPhase === "wipe") {
+      usbExportT = Math.min(1, usbExportT + dt / 0.62);
+      const u = usbExportT;
+      const ease = 1 - Math.pow(1 - u, 2.2);
+      // Sweep clipping plane across both plugged-in pen drive & magic port so they wipe into nothing
+      usbWipePlane.constant = THREE.MathUtils.lerp(1.45, -1.65, ease);
+      const fade = Math.max(0, 1 - u * 1.15);
+      usbClipMats.forEach((m) => { m.opacity = fade; });
+      usbContactShadow.material.opacity = 0.44 * fade;
+      usbPortContactShadow.material.opacity = 0.5 * fade;
+
+      if (u >= 1) {
+        usbExportPhase = "done";
+        usbState = "gone";
+        usbGroup.visible = false;
+        usbPortGroup.visible = false;
+        usbWipePlane.constant = 10;
+        mode = magState === "handed-off" ? "book" : "unbox";
+        stageEl.dataset.mode = mode;
+        if (typeof onUsbExportStateChange === "function") onUsbExportStateChange(false);
+        if (mode === "book") {
+          if (radioHitEl && radioState === "on-desk") radioHitEl.hidden = false;
+        }
+        if (usbHitEl) usbHitEl.hidden = true;
+      }
     }
 
     // Keep book-mode clickable/draggable hotspots aligned with 3D screen rects
@@ -3245,11 +3432,19 @@ export function createUnboxingExperience({
       }
 
       if (usbState !== "on-desk") {
+        // Restore USB cleanly if switching to another member's booklet
         reparentToScene(usbGroup);
         const usbRest = getUsbDeskPlacement();
         usbGroup.position.copy(usbRest.pos);
         usbGroup.rotation.set(0, usbRest.rotY, 0);
         usbGroup.scale.setScalar(usbRest.scale);
+        usbWipePlane.constant = 10;
+        usbClipMats.forEach((m) => { m.opacity = 1; });
+        usbContactShadow.material.opacity = 0.44;
+        usbPortContactShadow.material.opacity = 0.5;
+        usbGroup.visible = true;
+        usbPortGroup.visible = false;
+        usbExportPhase = "idle";
         usbContactShadow.visible = true;
         usbState = "on-desk";
       }
@@ -3264,23 +3459,14 @@ export function createUnboxingExperience({
       if (usbHitEl) usbHitEl.hidden = false;
     },
 
+    setUsbReady(ready) {
+      usbReady = Boolean(ready);
+    },
+
     setUsbSaving(saving, message = "", clearAfterMs = 0) {
       usbSaving = Boolean(saving);
       if (usbHitEl) usbHitEl.classList.toggle("is-saving", usbSaving);
-      if (usbStatusClearTimer) {
-        window.clearTimeout(usbStatusClearTimer);
-        usbStatusClearTimer = null;
-      }
-      usbStatusText = message || "";
-      if (mode === "book" || mode === "unbox") {
-        setHint(usbStatusText);
-      }
-      if (clearAfterMs > 0 && usbStatusText) {
-        usbStatusClearTimer = window.setTimeout(() => {
-          usbStatusText = "";
-          if (mode === "book") setHint("");
-        }, clearAfterMs);
-      }
+      showTempUsbHint(message, clearAfterMs);
     },
 
     exitZoom() {

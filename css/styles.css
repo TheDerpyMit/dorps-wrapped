@@ -462,6 +462,12 @@ body.is-radio-zoomed .cutting-mat {
   pointer-events: none;
 }
 
+.magazine-stage.is-usb-exporting {
+  opacity: 0.14;
+  filter: blur(5px);
+  pointer-events: none;
+}
+
 .magazine-container {
   width: min(86vw, 960px);
   height: min(76vh, 640px);
@@ -597,6 +603,11 @@ body.is-radio-zoomed .cutting-mat {
 }
 
 .unbox-stage[data-mode="radio-zoom"] {
+  z-index: 45;
+  pointer-events: auto;
+}
+
+.unbox-stage[data-mode="usb-export"] {
   z-index: 45;
   pointer-events: auto;
 }

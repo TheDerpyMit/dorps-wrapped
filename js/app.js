@@ -120,7 +120,9 @@ async function init() {
   let currentMagazine = null;
   let currentPages = null;
   let currentPagesMemberId = null;
+  let hasFinishedBook = false;
   let isSavingPdf = false;
+  let jsPdfPromise = null;
   let currentUnbox = null;
   let stageClickBound = false;
   let renderSeq = 0;
@@ -202,6 +204,8 @@ async function init() {
 
     currentPages = pages;
     currentPagesMemberId = member.id;
+    hasFinishedBook = false;
+    currentUnbox?.setUsbReady?.(false);
 
     const lastPageIndex = pages.length - 1;
     function syncNoteLayer(visiblePages) {
@@ -212,6 +216,11 @@ async function init() {
 
       els.hiddenNoteBtn.hidden = !onLastSpread;
       els.hiddenNoteBtn.classList.toggle("is-interactive", onBackCover);
+
+      if (onBackCover && !hasFinishedBook) {
+        hasFinishedBook = true;
+        currentUnbox?.setUsbReady?.(true);
+      }
     }
 
     const magazine = new LeafThrough(els.magazineContainer, {
@@ -279,14 +288,47 @@ async function init() {
     });
   }
 
+  function loadJsPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) {
+      return Promise.resolve(window.jspdf.jsPDF);
+    }
+    if (jsPdfPromise) return jsPdfPromise;
+    jsPdfPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-jspdf-umd="true"]');
+      if (existing) {
+        existing.addEventListener("load", () => {
+          if (window.jspdf?.jsPDF) resolve(window.jspdf.jsPDF);
+          else reject(new Error("jsPDF global missing after script load"));
+        });
+        existing.addEventListener("error", () => reject(new Error("Failed to load jsPDF")));
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.dataset.jspdfUmd = "true";
+      script.onload = () => {
+        if (window.jspdf?.jsPDF) resolve(window.jspdf.jsPDF);
+        else reject(new Error("jsPDF global missing after script load"));
+      };
+      script.onerror = () => {
+        jsPdfPromise = null;
+        reject(new Error("Failed to load jsPDF script"));
+      };
+      document.head.appendChild(script);
+    });
+    return jsPdfPromise;
+  }
+
   async function saveMemberBookletPdf(member) {
-    if (!member || isSavingPdf) return;
+    if (!member || isSavingPdf) return false;
     isSavingPdf = true;
     currentUnbox?.setUsbSaving?.(true, "Saving booklet PDF...");
 
     try {
-      const [{ jsPDF }, pages] = await Promise.all([
-        import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.es.min.js"),
+      const [JsPDF, pages] = await Promise.all([
+        loadJsPdf(),
         currentPages && currentPagesMemberId === member.id
           ? Promise.resolve(currentPages)
           : (async () => {
@@ -311,7 +353,7 @@ async function init() {
       // Match exact 1024x1380 booklet aspect ratio (full-bleed, zero borders)
       const pageW = 512;
       const pageH = 690;
-      const pdf = new jsPDF({
+      const pdf = new JsPDF({
         orientation: "portrait",
         unit: "pt",
         format: [pageW, pageH],
@@ -332,9 +374,11 @@ async function init() {
       const fileName = `Dorps-Wrapped-26-${safeSlug}.pdf`;
       pdf.save(fileName);
       currentUnbox?.setUsbSaving?.(false, `Saved ${fileName}`, 2800);
+      return true;
     } catch (err) {
       console.error("Failed to save booklet PDF:", err);
       currentUnbox?.setUsbSaving?.(false, "Could not save PDF. Try again.", 2800);
+      return false;
     } finally {
       isSavingPdf = false;
     }
@@ -369,8 +413,9 @@ async function init() {
         member,
         radioAudio,
         waitForStartThrow: true,
-        onUsbClick: () => {
-          if (activeMember) saveMemberBookletPdf(activeMember);
+        onUsbClick: () => (activeMember ? saveMemberBookletPdf(activeMember) : Promise.resolve(false)),
+        onUsbExportStateChange: (active) => {
+          els.magazineStage.classList.toggle("is-usb-exporting", Boolean(active));
         },
         onSceneReady: () => {
           // Reveal the green cutting-mat grid, fade out the loader, then throw the box in!
