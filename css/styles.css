@@ -498,10 +498,10 @@ body.is-radio-zoomed .cutting-mat {
   cursor: pointer;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 48%, #eedebd 0%, #dfc696 68%, #b9935a 92%, #6b3b14 100%);
+    #e8d5b2 url("../assets/note-paper.jpg?v=66") center / cover no-repeat;
   box-shadow:
-    inset 0 0 22px rgba(68, 32, 8, 0.62),
-    inset 0 0 6px rgba(32, 12, 2, 0.78),
+    inset 0 0 18px rgba(68, 32, 8, 0.34),
+    inset 0 0 5px rgba(32, 12, 2, 0.45),
     6px 10px 22px rgba(6, 20, 12, 0.48),
     1px 2px 4px rgba(6, 20, 12, 0.45);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
@@ -516,8 +516,8 @@ body.is-radio-zoomed .cutting-mat {
 .hidden-burnt-note:focus-visible {
   transform: translateY(-54%) rotate(0.8deg) scale(1.04);
   box-shadow:
-    inset 0 0 22px rgba(68, 32, 8, 0.62),
-    inset 0 0 6px rgba(32, 12, 2, 0.78),
+    inset 0 0 22px rgba(68, 32, 8, 0.42),
+    inset 0 0 6px rgba(32, 12, 2, 0.56),
     10px 16px 32px rgba(6, 20, 12, 0.56);
 }
 
@@ -526,13 +526,14 @@ body.is-radio-zoomed .cutting-mat {
   font-family: var(--font-hand);
   font-size: 11px;
   line-height: 1.32;
-  color: rgba(44, 26, 12, 0.86);
+  color: rgba(34, 20, 10, 0.88);
+  mix-blend-mode: multiply;
   white-space: pre-line;
   pointer-events: none;
 }
 
 /* ==========================================================================
-   Expanded Burnt-Paper Handwritten Note (Pure Ink + Aged Parchment Only)
+   Expanded Burnt-Paper Handwritten Note (Pure Ink + Real Paper Photograph)
    ========================================================================== */
 
 .note-modal-backdrop {
@@ -556,18 +557,18 @@ body.is-radio-zoomed .cutting-mat {
 .burnt-note-sheet {
   position: relative;
   width: 100%;
-  max-width: 520px;
+  max-width: 540px;
   max-height: 88vh;
   overflow-y: auto;
-  padding: 40px 42px 38px;
-  border: 1px solid rgba(68, 34, 10, 0.6);
-  border-radius: 5px 11px 7px 12px / 9px 5px 11px 6px;
+  padding: 46px 48px 44px;
+  border: 1px solid rgba(68, 34, 10, 0.45);
+  border-radius: 3px 6px 4px 5px / 5px 3px 6px 4px;
   background:
-    radial-gradient(ellipse at 50% 48%, #f2e4c6 0%, #e4cd9f 72%, #c39d62 93%, #6e3d16 100%);
+    #ede0c4 url("../assets/note-paper.jpg?v=66") center / cover no-repeat;
   box-shadow:
-    inset 0 0 42px rgba(72, 34, 8, 0.58),
-    inset 0 0 12px rgba(34, 13, 3, 0.75),
-    0 28px 64px rgba(0, 0, 0, 0.58);
+    inset 0 0 32px rgba(72, 34, 8, 0.28),
+    inset 0 0 8px rgba(34, 13, 3, 0.36),
+    0 28px 64px rgba(0, 0, 0, 0.62);
   transform: rotate(-0.6deg);
   animation: openBurntNote 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   user-select: text;
@@ -580,9 +581,10 @@ body.is-radio-zoomed .cutting-mat {
 
 .burnt-note-content {
   font-family: var(--font-hand);
-  font-size: 31px;
+  font-size: 32px;
   line-height: 1.24;
-  color: #2b1a0c;
+  color: rgba(30, 18, 8, 0.9);
+  mix-blend-mode: multiply;
   white-space: pre-line;
 }
 

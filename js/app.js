@@ -336,7 +336,7 @@ async function init() {
     });
   }
 
-  function renderPersonalNotePageCanvas(noteText) {
+  async function renderPersonalNotePageCanvas(noteText) {
     const W = 1024;
     const H = 1380;
     const canvas = document.createElement("canvas");
@@ -344,29 +344,43 @@ async function init() {
     canvas.height = H;
     const ctx = canvas.getContext("2d");
 
-    // Warm aged burnt-edge parchment background matching .burnt-note-sheet
-    const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.08, W * 0.5, H * 0.5, H * 0.68);
-    bg.addColorStop(0, "#f2e4c6");
-    bg.addColorStop(0.68, "#e4cd9f");
-    bg.addColorStop(0.9, "#c39d62");
-    bg.addColorStop(1, "#6e3d16");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle organic paper grain fibers
-    for (let i = 0; i < 1600; i++) {
-      const x = Math.random() * W;
-      const y = Math.random() * H;
-      const len = 4 + Math.random() * 18;
-      ctx.fillStyle = Math.random() > 0.5 ? "rgba(72, 38, 12, 0.04)" : "rgba(255, 244, 218, 0.045)";
-      ctx.fillRect(x, y, len, 1.4);
+    // Draw photorealistic generated paper image full-bleed (fallback to parchment gradient)
+    let drewPhoto = false;
+    try {
+      const paperImg = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = "./assets/note-paper.jpg?v=66";
+      });
+      ctx.drawImage(paperImg, 0, 0, W, H);
+      drewPhoto = true;
+    } catch {
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.08, W * 0.5, H * 0.5, H * 0.68);
+      bg.addColorStop(0, "#f2e4c6");
+      bg.addColorStop(0.68, "#e4cd9f");
+      bg.addColorStop(0.9, "#c39d62");
+      bg.addColorStop(1, "#6e3d16");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
     }
 
-    // Soft burnt-edge vignette around all four borders
-    const edgeVig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.3, W * 0.5, H * 0.5, H * 0.62);
+    if (!drewPhoto) {
+      for (let i = 0; i < 1600; i++) {
+        const x = Math.random() * W;
+        const y = Math.random() * H;
+        const len = 4 + Math.random() * 18;
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(72, 38, 12, 0.04)" : "rgba(255, 244, 218, 0.045)";
+        ctx.fillRect(x, y, len, 1.4);
+      }
+    }
+
+    // Subtle soft warm edge vignette
+    const edgeVig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, H * 0.64);
     edgeVig.addColorStop(0, "rgba(34, 13, 3, 0)");
-    edgeVig.addColorStop(0.82, "rgba(56, 26, 7, 0.14)");
-    edgeVig.addColorStop(1, "rgba(34, 13, 3, 0.48)");
+    edgeVig.addColorStop(0.84, "rgba(56, 26, 7, 0.08)");
+    edgeVig.addColorStop(1, "rgba(34, 13, 3, 0.28)");
     ctx.fillStyle = edgeVig;
     ctx.fillRect(0, 0, W, H);
 
@@ -387,7 +401,6 @@ async function init() {
             current = test;
           } else {
             if (current) out.push(current);
-            // Break overly long unbroken tokens if needed
             if (ctx.measureText(word).width > maxWidth) {
               let chunk = "";
               for (const ch of word) {
@@ -409,8 +422,8 @@ async function init() {
       return out;
     };
 
-    const padX = 96;
-    const padY = 104;
+    const padX = 102;
+    const padY = 112;
     const maxW = W - padX * 2;
     const maxH = H - padY * 2;
 
@@ -427,13 +440,15 @@ async function init() {
       fontSize -= 2;
     }
 
-    ctx.fillStyle = "#2b1a0c";
+    // Blend dark ink into the real paper grain and fold crease
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = "rgba(30, 18, 8, 0.9)";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.font = `400 ${fontSize}px "Reenie Beanie", cursive`;
 
     const totalH = wrapped.length * lineHeight;
-    // Vertically center short notes; keep tall notes anchored neatly near top margin
     let y = totalH < maxH * 0.85 ? padY + (maxH - totalH) * 0.42 : padY;
     for (const line of wrapped) {
       if (line !== "") {
@@ -441,6 +456,7 @@ async function init() {
       }
       y += lineHeight;
     }
+    ctx.restore();
 
     return canvas;
   }
@@ -477,7 +493,7 @@ async function init() {
       const exportPages = [...pages];
       const noteText = formatPlainNote(member.personalNote);
       if (noteText) {
-        exportPages.push(renderPersonalNotePageCanvas(noteText));
+        exportPages.push(await renderPersonalNotePageCanvas(noteText));
       }
 
       const pdfBlob = await buildPdfFromCanvases(exportPages, {
