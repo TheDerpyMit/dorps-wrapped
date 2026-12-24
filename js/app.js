@@ -12,6 +12,7 @@ import { buildPageCanvases } from "./pageCanvases.js?v=58";
 import { DorpsRadioAudio } from "./radioAudio.js?v=58";
 import { createUnboxingExperience } from "./unbox.js?v=63";
 import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=63";
+import { createWrappedSlideshow } from "./wrappedShow.js?v=65";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";
 import {
@@ -40,6 +41,9 @@ const els = {
   hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
   burntMiniText: document.getElementById("burnt-mini-text"),
   bookLoader: document.getElementById("book-loader"),
+
+  seeMoreBtn: document.getElementById("see-more-btn"),
+  wrappedShowStage: document.getElementById("wrapped-show-stage"),
 
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
@@ -124,6 +128,8 @@ async function init() {
   let hasFinishedBook = false;
   let isSavingPdf = false;
   let currentUnbox = null;
+  let currentWrappedShow = null;
+  let isCollapsingTo2D = false;
   let stageClickBound = false;
   let renderSeq = 0;
 
@@ -139,6 +145,45 @@ async function init() {
       e.stopPropagation();
       if (activeMember) openPersonalNote(activeMember);
     });
+  }
+
+  function openWrappedShow() {
+    if (isCollapsingTo2D || currentWrappedShow || !unlockedVault || !els.wrappedShowStage) return;
+    isCollapsingTo2D = true;
+    closePersonalNote();
+    currentUnbox?.exitZoom?.();
+
+    // Trigger dramatic 3D cutting-mat + desk + booklet collapse animation
+    try { radioAudio.playCardboardOpen?.(); } catch {}
+    document.body.classList.add("is-desk-collapsing");
+
+    window.setTimeout(() => {
+      document.body.classList.add("is-wrapped-2d");
+      if (els.seeMoreBtn) els.seeMoreBtn.hidden = true;
+
+      currentWrappedShow = createWrappedSlideshow({
+        stageEl: els.wrappedShowStage,
+        membersMap: unlockedVault.MEMBERS,
+        serverStats: unlockedVault.SERVER_STATS,
+        activeMember,
+        onExit: () => {
+          currentWrappedShow = null;
+          isCollapsingTo2D = false;
+          document.body.classList.remove("is-wrapped-2d");
+          // Smoothly restore the 3D cutting mat, desk, and booklet back onto the table
+          window.requestAnimationFrame(() => {
+            document.body.classList.remove("is-desk-collapsing");
+            if (els.seeMoreBtn && !els.magazineStage.hidden) {
+              els.seeMoreBtn.hidden = false;
+            }
+          });
+        },
+      });
+    }, 820);
+  }
+
+  if (els.seeMoreBtn) {
+    els.seeMoreBtn.addEventListener("click", openWrappedShow);
   }
 
   function showBookLoader() {
@@ -283,6 +328,9 @@ async function init() {
       window.requestAnimationFrame(() => {
         if (seq === renderSeq) {
           hideBookLoader();
+          if (els.seeMoreBtn && !currentWrappedShow && !isCollapsingTo2D) {
+            els.seeMoreBtn.hidden = false;
+          }
         }
       });
     });
