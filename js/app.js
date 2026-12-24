@@ -10,8 +10,8 @@ import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=58";
 import { createCountdown } from "./countdown.js?v=58";
 import { buildPageCanvases } from "./pageCanvases.js?v=58";
 import { DorpsRadioAudio } from "./radioAudio.js?v=58";
-import { createUnboxingExperience } from "./unbox.js?v=61";
-import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=62";
+import { createUnboxingExperience } from "./unbox.js?v=63";
+import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=63";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";
 import {

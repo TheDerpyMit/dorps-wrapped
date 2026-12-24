@@ -3326,7 +3326,7 @@ export function createUnboxingExperience({
       }
     } else if (usbExportPhase === "hold") {
       usbExportT += dt;
-      if (usbExportResult === true && usbExportT >= 0.48) {
+      if (usbExportResult === true && usbExportT >= 3.0) {
         usbExportPhase = "wipe";
         usbExportT = 0;
       } else if (usbExportResult === false && usbExportT >= 0.35) {

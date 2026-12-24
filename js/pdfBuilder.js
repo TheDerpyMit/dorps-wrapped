@@ -164,11 +164,16 @@ export async function buildPdfFromCanvases(
  * Triggers a native browser download for a Blob.
  */
 export function downloadBlob(blob, fileName) {
-  const url = URL.createObjectURL(blob);
+  // Use octet-stream so browsers force a file download instead of opening the PDF inline
+  const downloadTarget =
+    blob && blob.type === "application/pdf"
+      ? new Blob([blob], { type: "application/octet-stream" })
+      : blob;
+  const url = URL.createObjectURL(downloadTarget);
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
-  link.rel = "noopener";
+  link.style.display = "none";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
