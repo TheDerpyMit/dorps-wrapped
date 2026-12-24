@@ -10,7 +10,8 @@ import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=58";
 import { createCountdown } from "./countdown.js?v=58";
 import { buildPageCanvases } from "./pageCanvases.js?v=58";
 import { DorpsRadioAudio } from "./radioAudio.js?v=58";
-import { createUnboxingExperience } from "./unbox.js?v=59";
+import { createUnboxingExperience } from "./unbox.js?v=61";
+import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=61";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";
 import {
@@ -122,7 +123,6 @@ async function init() {
   let currentPagesMemberId = null;
   let hasFinishedBook = false;
   let isSavingPdf = false;
-  let jsPdfPromise = null;
   let currentUnbox = null;
   let stageClickBound = false;
   let renderSeq = 0;
@@ -288,82 +288,38 @@ async function init() {
     });
   }
 
-  function loadJsPdf() {
-    if (window.jspdf && window.jspdf.jsPDF) {
-      return Promise.resolve(window.jspdf.jsPDF);
-    }
-    if (jsPdfPromise) return jsPdfPromise;
-    jsPdfPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[data-jspdf-umd="true"]');
-      if (existing) {
-        existing.addEventListener("load", () => {
-          if (window.jspdf?.jsPDF) resolve(window.jspdf.jsPDF);
-          else reject(new Error("jsPDF global missing after script load"));
-        });
-        existing.addEventListener("error", () => reject(new Error("Failed to load jsPDF")));
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
-      script.async = true;
-      script.crossOrigin = "anonymous";
-      script.dataset.jspdfUmd = "true";
-      script.onload = () => {
-        if (window.jspdf?.jsPDF) resolve(window.jspdf.jsPDF);
-        else reject(new Error("jsPDF global missing after script load"));
-      };
-      script.onerror = () => {
-        jsPdfPromise = null;
-        reject(new Error("Failed to load jsPDF script"));
-      };
-      document.head.appendChild(script);
-    });
-    return jsPdfPromise;
-  }
-
   async function saveMemberBookletPdf(member) {
     if (!member || isSavingPdf) return false;
     isSavingPdf = true;
-    currentUnbox?.setUsbSaving?.(true, "Saving booklet PDF...");
+    currentUnbox?.setUsbSaving?.(true, "Preparing booklet PDF...");
 
     try {
-      const [JsPDF, pages] = await Promise.all([
-        loadJsPdf(),
-        currentPages && currentPagesMemberId === member.id
-          ? Promise.resolve(currentPages)
-          : (async () => {
-              if (document.fonts && document.fonts.ready) {
-                try {
-                  await Promise.race([
-                    document.fonts.ready,
-                    new Promise((r) => window.setTimeout(r, 1500)),
-                  ]);
-                } catch {
-                  // Fallback safely
-                }
-              }
-              return buildPageCanvases(
-                member,
-                unlockedVault?.SERVER_STATS,
-                unlockedVault?.CUSTOM_EMOJI_URLS
-              );
-            })(),
-      ]);
+      let pages = currentPages && currentPagesMemberId === member.id ? currentPages : null;
+      if (!pages || pages.length === 0) {
+        if (document.fonts && document.fonts.ready) {
+          try {
+            await Promise.race([
+              document.fonts.ready,
+              new Promise((r) => window.setTimeout(r, 1500)),
+            ]);
+          } catch {
+            // Fallback safely
+          }
+        }
+        pages = await buildPageCanvases(
+          member,
+          unlockedVault?.SERVER_STATS,
+          unlockedVault?.CUSTOM_EMOJI_URLS
+        );
+      }
 
-      // Match exact 1024x1380 booklet aspect ratio (full-bleed, zero borders)
-      const pageW = 512;
-      const pageH = 690;
-      const pdf = new JsPDF({
-        orientation: "portrait",
-        unit: "pt",
-        format: [pageW, pageH],
-        compress: true,
-      });
-
-      pages.forEach((canvas, idx) => {
-        if (idx > 0) pdf.addPage([pageW, pageH], "portrait");
-        const imgData = canvas.toDataURL("image/jpeg", 0.92);
-        pdf.addImage(imgData, "JPEG", 0, 0, pageW, pageH, undefined, "FAST");
+      const pdfBlob = await buildPdfFromCanvases(pages, {
+        pageW: 512,
+        pageH: 690,
+        quality: 0.92,
+        onProgress: (done, total) => {
+          currentUnbox?.setUsbSaving?.(true, `Building PDF (${done}/${total})...`);
+        },
       });
 
       const rawName = String(member.nickname || member.name || "member");
@@ -372,12 +328,13 @@ async function init() {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "") || "member";
       const fileName = `Dorps-Wrapped-26-${safeSlug}.pdf`;
-      pdf.save(fileName);
-      currentUnbox?.setUsbSaving?.(false, `Saved ${fileName}`, 2800);
+      downloadBlob(pdfBlob, fileName);
+      currentUnbox?.setUsbSaving?.(false, `Saved ${fileName}`, 3200);
       return true;
     } catch (err) {
       console.error("Failed to save booklet PDF:", err);
-      currentUnbox?.setUsbSaving?.(false, "Could not save PDF. Try again.", 2800);
+      const reason = err?.message ? ` (${String(err.message).slice(0, 60)})` : "";
+      currentUnbox?.setUsbSaving?.(false, `Could not save PDF${reason}`, 3800);
       return false;
     } finally {
       isSavingPdf = false;
