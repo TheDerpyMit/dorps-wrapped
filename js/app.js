@@ -6,20 +6,20 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=56";
-import { createCountdown } from "./countdown.js?v=56";
-import { buildPageCanvases } from "./pageCanvases.js?v=56";
-import { DorpsRadioAudio } from "./radioAudio.js?v=56";
-import { createUnboxingExperience } from "./unbox.js?v=56";
-import { decryptVault } from "./cryptoVault.js?v=56";
-import { initOneko } from "./oneko.js?v=56";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=57";
+import { createCountdown } from "./countdown.js?v=57";
+import { buildPageCanvases } from "./pageCanvases.js?v=57";
+import { DorpsRadioAudio } from "./radioAudio.js?v=57";
+import { createUnboxingExperience } from "./unbox.js?v=57";
+import { decryptVault } from "./cryptoVault.js?v=57";
+import { initOneko } from "./oneko.js?v=57";
 import {
   isDiscordConfigured,
   startDiscordLogin,
   clearDiscordUser,
   handleOAuthCallbackIfPresent,
   resolveMemberFromDiscordUser,
-} from "./auth.js?v=56";
+} from "./auth.js?v=57";
 
 const els = {
   rulerTop: document.getElementById("ruler-top"),
@@ -103,7 +103,7 @@ async function init() {
 
   let oneko = initOneko({
     container: els.gateScreen,
-    spriteUrl: "./assets/oneko.gif?v=56",
+    spriteUrl: "./assets/oneko.gif?v=57",
   });
   const radioAudio = new DorpsRadioAudio();
   let activeMember = null;
