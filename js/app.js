@@ -288,6 +288,115 @@ async function init() {
     });
   }
 
+  function renderPersonalNotePageCanvas(noteText) {
+    const W = 1024;
+    const H = 1380;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Warm aged burnt-edge parchment background matching .burnt-note-sheet
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.08, W * 0.5, H * 0.5, H * 0.68);
+    bg.addColorStop(0, "#f2e4c6");
+    bg.addColorStop(0.68, "#e4cd9f");
+    bg.addColorStop(0.9, "#c39d62");
+    bg.addColorStop(1, "#6e3d16");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle organic paper grain fibers
+    for (let i = 0; i < 1600; i++) {
+      const x = Math.random() * W;
+      const y = Math.random() * H;
+      const len = 4 + Math.random() * 18;
+      ctx.fillStyle = Math.random() > 0.5 ? "rgba(72, 38, 12, 0.04)" : "rgba(255, 244, 218, 0.045)";
+      ctx.fillRect(x, y, len, 1.4);
+    }
+
+    // Soft burnt-edge vignette around all four borders
+    const edgeVig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.3, W * 0.5, H * 0.5, H * 0.62);
+    edgeVig.addColorStop(0, "rgba(34, 13, 3, 0)");
+    edgeVig.addColorStop(0.82, "rgba(56, 26, 7, 0.14)");
+    edgeVig.addColorStop(1, "rgba(34, 13, 3, 0.48)");
+    ctx.fillStyle = edgeVig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Word-wrap helper that preserves explicit blank lines & handles long tokens
+    const wrapLines = (text, maxWidth) => {
+      const out = [];
+      const rawLines = String(text).replace(/\r\n/g, "\n").split("\n");
+      for (const raw of rawLines) {
+        if (raw.trim() === "") {
+          out.push("");
+          continue;
+        }
+        const words = raw.split(/\s+/);
+        let current = "";
+        for (const word of words) {
+          const test = current ? `${current} ${word}` : word;
+          if (ctx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            if (current) out.push(current);
+            // Break overly long unbroken tokens if needed
+            if (ctx.measureText(word).width > maxWidth) {
+              let chunk = "";
+              for (const ch of word) {
+                if (chunk && ctx.measureText(chunk + ch).width > maxWidth) {
+                  out.push(chunk);
+                  chunk = ch;
+                } else {
+                  chunk += ch;
+                }
+              }
+              current = chunk;
+            } else {
+              current = word;
+            }
+          }
+        }
+        if (current) out.push(current);
+      }
+      return out;
+    };
+
+    const padX = 96;
+    const padY = 104;
+    const maxW = W - padX * 2;
+    const maxH = H - padY * 2;
+
+    // Dynamically pick the largest handwritten font size that fits cleanly on ONE page
+    let fontSize = 62;
+    let lineHeight = fontSize * 1.24;
+    let wrapped = [];
+    while (fontSize >= 18) {
+      ctx.font = `400 ${fontSize}px "Reenie Beanie", cursive`;
+      lineHeight = fontSize * 1.24;
+      wrapped = wrapLines(noteText, maxW);
+      const totalH = wrapped.length * lineHeight;
+      if (totalH <= maxH) break;
+      fontSize -= 2;
+    }
+
+    ctx.fillStyle = "#2b1a0c";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `400 ${fontSize}px "Reenie Beanie", cursive`;
+
+    const totalH = wrapped.length * lineHeight;
+    // Vertically center short notes; keep tall notes anchored neatly near top margin
+    let y = totalH < maxH * 0.85 ? padY + (maxH - totalH) * 0.42 : padY;
+    for (const line of wrapped) {
+      if (line !== "") {
+        ctx.fillText(line, padX, y);
+      }
+      y += lineHeight;
+    }
+
+    return canvas;
+  }
+
   async function saveMemberBookletPdf(member) {
     if (!member || isSavingPdf) return false;
     isSavingPdf = true;
@@ -295,17 +404,21 @@ async function init() {
 
     try {
       let pages = currentPages && currentPagesMemberId === member.id ? currentPages : null;
-      if (!pages || pages.length === 0) {
-        if (document.fonts && document.fonts.ready) {
-          try {
-            await Promise.race([
+      if (document.fonts && typeof document.fonts.load === "function") {
+        try {
+          await Promise.race([
+            Promise.all([
+              document.fonts.load('400 62px "Reenie Beanie"'),
               document.fonts.ready,
-              new Promise((r) => window.setTimeout(r, 1500)),
-            ]);
-          } catch {
-            // Fallback safely
-          }
+            ]),
+            new Promise((r) => window.setTimeout(r, 1500)),
+          ]);
+        } catch {
+          // Fallback safely
         }
+      }
+
+      if (!pages || pages.length === 0) {
         pages = await buildPageCanvases(
           member,
           unlockedVault?.SERVER_STATS,
@@ -313,7 +426,13 @@ async function init() {
         );
       }
 
-      const pdfBlob = await buildPdfFromCanvases(pages, {
+      const exportPages = [...pages];
+      const noteText = formatPlainNote(member.personalNote);
+      if (noteText) {
+        exportPages.push(renderPersonalNotePageCanvas(noteText));
+      }
+
+      const pdfBlob = await buildPdfFromCanvases(exportPages, {
         pageW: 512,
         pageH: 690,
         quality: 0.92,
