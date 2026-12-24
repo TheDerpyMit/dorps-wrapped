@@ -1854,6 +1854,15 @@ export function createUnboxingExperience({
     };
   }
 
+  function clampRadioToDesk(x, z) {
+    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const maxX = Math.max(3.8, Math.min(5.75, 3.55 * aspect - 0.85));
+    return {
+      x: THREE.MathUtils.clamp(x, -maxX, maxX),
+      z: THREE.MathUtils.clamp(z, -2.75, 2.55),
+    };
+  }
+
   let radioZoomFactor = 1.0;
   const radioPanOffset = new THREE.Vector2(0, 0);
 
@@ -2349,11 +2358,13 @@ export function createUnboxingExperience({
     reparentToScene(radioGroup);
     radioState = "placing";
     const rest = getRadioDeskPlacement();
-    const targetPos = customEndPos ? customEndPos.clone() : rest.pos.clone();
-    // Clamp dropped X cleanly to the left side margin so it never lands on top of the book
-    targetPos.x = Math.min(rest.pos.x + 0.45, Math.max(rest.pos.x - 0.35, targetPos.x));
-    targetPos.z = Math.min(1.4, Math.max(-2.1, targetPos.z));
-    targetPos.y = 0;
+    let targetPos;
+    if (customEndPos) {
+      const clamped = clampRadioToDesk(customEndPos.x, customEndPos.z);
+      targetPos = new THREE.Vector3(clamped.x, 0, clamped.z);
+    } else {
+      targetPos = rest.pos.clone();
+    }
 
     radioArc = {
       t: 0,
