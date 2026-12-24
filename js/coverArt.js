@@ -1115,73 +1115,200 @@ const THEMES = {
   },
 
   mango: {
-    paper: "#fbf4e6",
-    ink: "#2f2419",
-    accent: "#d97d1c",
-    wash1: "#f5a623",
-    wash2: "#e85d38",
-    seal: "✦",
+    paper: "#faf3e6",
+    ink: "#2b2018",
+    accent: "#c95b38",
+    wash1: "#e89a38",
+    wash2: "#4b7aa8",
+    seal: "✎",
     drawArt(ctx, rng) {
-      // Soft sketchbook citrus watercolor wash
-      washBlob(ctx, W * 0.5, H * 0.52, 260, 220, "#f5d08a", 0.34, rng, -0.2);
+      // Expressive studio watercolor washes behind the palette
+      washBlob(ctx, W * 0.44, H * 0.46, 250, 190, "#f0c26e", 0.34, rng, -0.25);
+      washBlob(ctx, W * 0.62, H * 0.56, 220, 170, "#e06d53", 0.24, rng, 0.32);
+      washBlob(ctx, W * 0.38, H * 0.6, 175, 145, "#5b8ab8", 0.22, rng, 0.12);
 
-      // Hand-drawn watercolor mango centerpiece with green leaf sprig
+      // Sweeping expressive brushstroke arc around the centerpiece
+      ctx.save();
+      ctx.strokeStyle = hexToRgba("#c95b38", 0.28);
+      ctx.lineWidth = 22;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2 + 4, 242, -2.55, -0.65);
+      ctx.stroke();
+
+      ctx.strokeStyle = hexToRgba("#4b7aa8", 0.24);
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2 + 4, 252, 0.45, 2.2);
+      ctx.stroke();
+      ctx.restore();
+
+      // ---- Hand-inked Wooden Artist Palette ----
       ctx.save();
       ctx.translate(W / 2, H / 2 + 12);
-      ctx.rotate(-0.26);
+      ctx.rotate(-0.14);
 
-      // Lush ripe mango body in layered golden/coral washes
-      const mg = ctx.createRadialGradient(-42, -48, 22, 0, 12, 185);
-      mg.addColorStop(0, "#ffe066");
-      mg.addColorStop(0.58, "#f59e24");
-      mg.addColorStop(1, "#e05636");
-      ctx.fillStyle = mg;
+      const tracePalette = () => {
+        ctx.beginPath();
+        ctx.moveTo(-210, -28);
+        ctx.bezierCurveTo(-228, -162, -62, -206, 98, -162);
+        ctx.bezierCurveTo(222, -126, 254, -8, 212, 92);
+        ctx.bezierCurveTo(176, 178, 68, 198, -18, 152);
+        ctx.bezierCurveTo(-72, 122, -48, 56, -108, 44);
+        ctx.bezierCurveTo(-162, 34, -198, 56, -210, -28);
+        ctx.closePath();
+      };
+
+      // Warm cream-oak wood wash fill
+      tracePalette();
+      const woodGrad = ctx.createRadialGradient(-40, -50, 20, 10, 10, 245);
+      woodGrad.addColorStop(0, "#f2e1c2");
+      woodGrad.addColorStop(0.68, "#dfc194");
+      woodGrad.addColorStop(1, "#bd9362");
+      ctx.fillStyle = woodGrad;
+      ctx.fill();
+
+      // Subtle clipped wood-grain hatching
+      ctx.save();
+      tracePalette();
+      ctx.clip();
+      inkHatch(ctx, 18, 42, 380, 220, 16, 0.14, "#6e4c2a", 0.14, rng);
+      ctx.restore();
+
+      // Crisp double-pass dip-pen outline
+      tracePalette();
+      ctx.strokeStyle = "#2b2018";
+      ctx.lineWidth = 3.4;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      // Thumb hole (carved open back to paper color)
+      ctx.save();
+      ctx.translate(-128, -18);
+      ctx.rotate(-0.3);
+      ctx.fillStyle = "#faf3e6";
+      ctx.strokeStyle = "#2b2018";
+      ctx.lineWidth = 3.0;
       ctx.beginPath();
-      ctx.moveTo(-14, -154);
-      ctx.bezierCurveTo(132, -148, 178, -22, 134, 108);
-      ctx.bezierCurveTo(92, 188, -64, 188, -118, 92);
-      ctx.bezierCurveTo(-162, 6, -124, -142, -14, -154);
+      ctx.ellipse(0, 0, 28, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 6 lush watercolor paint dabs around the palette rim
+      const dabs = [
+        [-94, -124, "#e05a3a", 28],
+        [-4, -138, "#f0b429", 30],
+        [88, -110, "#4b7aa8", 27],
+        [152, -38, "#4c9160", 28],
+        [140, 56, "#8658a8", 26],
+        [68, 122, "#d97d1c", 27],
+      ];
+      dabs.forEach(([dx, dy, col, r]) => {
+        washBlob(ctx, dx, dy, r * 1.15, r * 0.9, col, 0.88, rng, rng() * 3);
+        ctx.save();
+        ctx.strokeStyle = hexToRgba("#2b2018", 0.65);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(dx, dy, r * 0.98, r * 0.78, rng() * 0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        // Tiny gouache specular highlight
+        ctx.fillStyle = "rgba(255,255,255,0.58)";
+        ctx.beginPath();
+        ctx.arc(dx - r * 0.28, dy - r * 0.26, r * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      // ---- Crossed Fine Artist Paintbrush (tilted diagonally across palette) ----
+      ctx.save();
+      ctx.translate(W / 2 - 22, H / 2 + 6);
+      ctx.rotate(-0.72);
+
+      // Tapered wooden handle
+      ctx.fillStyle = "#8a4f2d";
+      ctx.strokeStyle = "#2b2018";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-245, -7);
+      ctx.quadraticCurveTo(-80, -14, 92, -13);
+      ctx.lineTo(92, 13);
+      ctx.quadraticCurveTo(-80, 14, -245, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Brushed silver metal ferrule
+      ctx.fillStyle = "#c9ced6";
+      ctx.beginPath();
+      ctx.rect(92, -13, 56, 26);
+      ctx.fill();
+      ctx.stroke();
+      inkLine(ctx, 112, -12, 112, 12, "#2b2018", 1.4, 0.4, rng);
+      inkLine(ctx, 134, -12, 134, 12, "#2b2018", 1.4, 0.4, rng);
+
+      // Tapered sable bristles dipped in warm vermilion pigment
+      ctx.fillStyle = "#2b2018";
+      ctx.beginPath();
+      ctx.moveTo(148, -12);
+      ctx.quadraticCurveTo(188, -18, 224, 0);
+      ctx.quadraticCurveTo(188, 18, 148, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e05a3a";
+      ctx.beginPath();
+      ctx.moveTo(192, -9);
+      ctx.quadraticCurveTo(212, -6, 228, 0);
+      ctx.quadraticCurveTo(212, 6, 192, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // ---- Crossed Classic Dip Pen Nib (echoing ink illustration) ----
+      ctx.save();
+      ctx.translate(W / 2 + 24, H / 2 + 12);
+      ctx.rotate(0.68);
+
+      // Slender ebony pen holder
+      ctx.fillStyle = "#2b2018";
+      ctx.beginPath();
+      ctx.moveTo(-235, -5);
+      ctx.quadraticCurveTo(-75, -12, 92, -10);
+      ctx.lineTo(92, 10);
+      ctx.quadraticCurveTo(-75, 12, -235, 5);
       ctx.closePath();
       ctx.fill();
 
-      // Delicate pencil-ink outline & subtle cross-hatching
-      ctx.strokeStyle = "#2f2419";
-      ctx.lineWidth = 3.2;
-      ctx.stroke();
-      inkHatch(ctx, 76, 68, 86, 118, 9, -0.5, "#6b2b14", 0.22, rng);
-
-      // Stem + twin botanical leaves
-      ctx.strokeStyle = "#3d2a16";
-      ctx.lineWidth = 7;
-      ctx.lineCap = "round";
+      // Brass/gold nib silhouette
+      ctx.fillStyle = "#e6b85c";
+      ctx.strokeStyle = "#2b2018";
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(-8, -150);
-      ctx.quadraticCurveTo(6, -196, 26, -216);
+      ctx.moveTo(92, -11);
+      ctx.lineTo(136, -24);
+      ctx.quadraticCurveTo(176, -12, 214, 0);
+      ctx.quadraticCurveTo(176, 12, 136, 24);
+      ctx.lineTo(92, 11);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
 
-      [
-        [-8, -166, -0.82, 118],
-        [4, -172, 0.55, 96],
-      ].forEach(([lx, ly, ang, len]) => {
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(ang);
-        ctx.fillStyle = hexToRgba("#569648", 0.85);
-        ctx.strokeStyle = "#2f2419";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(len * 0.45, -42, len, 0);
-        ctx.quadraticCurveTo(len * 0.45, 42, 0, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        inkLine(ctx, 4, 0, len - 8, 0, "#2f2419", 1.5, 0.6, rng);
-        ctx.restore();
-      });
+      // Breather hole & split tine ink line
+      ctx.fillStyle = "#2b2018";
+      ctx.beginPath();
+      ctx.arc(146, 0, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      inkLine(ctx, 151, 0, 212, 0, "#2b2018", 2.0, 0.2, rng);
       ctx.restore();
 
-      paintSplatter(ctx, W / 2, H / 2 + 20, 290, 32, "#f09a22", 0.34, rng, 1.8, 5.0);
+      // Playful painter splatters around the tools
+      paintSplatter(ctx, W / 2 + 130, H / 2 - 140, 120, 18, "#e05a3a", 0.55, rng, 1.5, 4.5);
+      paintSplatter(ctx, W / 2 - 145, H / 2 + 135, 120, 18, "#4b7aa8", 0.5, rng, 1.5, 4.2);
+      paintSplatter(ctx, W / 2 + 140, H / 2 + 140, 100, 14, "#f0b429", 0.55, rng, 1.5, 4.0);
     },
   },
 };

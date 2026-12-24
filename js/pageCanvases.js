@@ -6,7 +6,7 @@
  */
 
 import { CONFIG } from "../data/members.js?v=58";
-import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=68";
+import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=70";
 
 let SERVER_STATS = { leaderboard: [] };
 let CUSTOM_EMOJI_URLS = {};
