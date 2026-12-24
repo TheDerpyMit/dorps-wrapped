@@ -1998,9 +1998,12 @@ export function createUnboxingExperience({
     });
   }
 
+  let radioVisited = false;
+
   // ---- Radio Camera Zoom Toggle ----
   function enterRadioZoom() {
     if (radioState !== "on-desk" || mode === "radio-zoom") return;
+    radioVisited = true;
     mode = "radio-zoom";
     stageEl.dataset.mode = "radio-zoom";
     radioZoomFactor = 1.0;
@@ -2137,11 +2140,12 @@ export function createUnboxingExperience({
       updatePointerNDC(e);
       const hitPt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(floorPlane, hitPt)) {
-        // Safe interior bounds on the green cutting mat (away from bare viewport edges & clear of the book)
-        const targetX = THREE.MathUtils.clamp(hitPt.x + deskRadioDrag.offsetX, -5.0, -3.05);
-        const targetZ = THREE.MathUtils.clamp(hitPt.z + deskRadioDrag.offsetZ, -2.0, 2.0);
-        radioGroup.position.x += (targetX - radioGroup.position.x) * 0.35;
-        radioGroup.position.z += (targetZ - radioGroup.position.z) * 0.35;
+        const clamped = clampRadioToDesk(
+          hitPt.x + deskRadioDrag.offsetX,
+          hitPt.z + deskRadioDrag.offsetZ
+        );
+        radioGroup.position.x += (clamped.x - radioGroup.position.x) * 0.4;
+        radioGroup.position.z += (clamped.z - radioGroup.position.z) * 0.4;
       }
     });
 
@@ -2877,9 +2881,8 @@ export function createUnboxingExperience({
     const pad = 4;
     const left = Math.max(4, minX - pad);
     const top = Math.max(4, minY - pad);
-    const maxSafeRight = Math.max(left + 120, window.innerWidth * 0.176);
-    const width = Math.max(64, Math.min(maxX + pad, maxSafeRight) - left);
-    const height = Math.max(64, maxY - minY + pad * 2);
+    const width = Math.max(64, Math.min(window.innerWidth - left - 4, maxX - minX + pad * 2));
+    const height = Math.max(64, Math.min(window.innerHeight - top - 4, maxY - minY + pad * 2));
     radioHitEl.style.left = `${left}px`;
     radioHitEl.style.top = `${top}px`;
     radioHitEl.style.width = `${width}px`;
@@ -2930,9 +2933,9 @@ export function createUnboxingExperience({
     renderer.setSize(w, h);
 
     if (radioState === "on-desk") {
-      const rest = getRadioDeskPlacement();
-      radioGroup.position.copy(rest.pos);
-      radioGroup.scale.setScalar(rest.scale);
+      const clampedR = clampRadioToDesk(radioGroup.position.x, radioGroup.position.z);
+      radioGroup.position.x = clampedR.x;
+      radioGroup.position.z = clampedR.z;
       if (mode === "radio-zoom") {
         const zc = getCameraForRadioZoom();
         camPosTarget.copy(zc.pos);
@@ -3094,7 +3097,11 @@ export function createUnboxingExperience({
         radioAudio.playDeskThump(true);
         syncRadioVisuals();
         if (mode === "unbox" && magState === "in-box") {
-          setHint("Click the 3D radio to zoom in & press Play, or grab your pen drive & magazine");
+          setHint(
+            radioVisited
+              ? "Drag the pen drive anywhere, or open your magazine"
+              : "Click the radio to check out the stations, or open your magazine when ready"
+          );
         }
         if (mode === "book" && radioHitEl) {
           radioHitEl.hidden = false;
@@ -3121,7 +3128,11 @@ export function createUnboxingExperience({
         usbState = "on-desk";
         radioAudio.playDeskThump(false);
         if (mode === "unbox" && magState === "in-box") {
-          setHint("Drag the pen drive anywhere · Click it later to save your booklet PDF");
+          setHint(
+            radioVisited
+              ? "Drag the pen drive anywhere · Click it after flipping to save PDF"
+              : "Click the radio to try the tunes, or open your magazine when ready"
+          );
         }
         if (mode === "book" && usbHitEl) {
           usbHitEl.hidden = false;
@@ -3154,7 +3165,11 @@ export function createUnboxingExperience({
         stageEl.dataset.mode = "book";
         camPosTarget.copy(DESK_CAM_POS);
         camLookTarget.copy(DESK_CAM_LOOK);
-        setHint(usbStatusText || "");
+        if (!radioVisited && !usbStatusText) {
+          showTempUsbHint("Click the radio anytime to check out the music — or drag it anywhere on the mat", 4800);
+        } else {
+          setHint(usbStatusText || "");
+        }
         if (radioHitEl && radioState === "on-desk") radioHitEl.hidden = false;
         if (usbHitEl && usbState === "on-desk") usbHitEl.hidden = false;
         if (onMagazineReady) onMagazineReady();
