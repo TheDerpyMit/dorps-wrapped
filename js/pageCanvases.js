@@ -892,7 +892,7 @@ function renderUnfilteredIntro(member) {
   ctx.font = `500 30px ${SANS}`;
   wrapText(
     ctx,
-    `Pulled straight from 467,953 messages in #general — six real, unedited, deeply questionable classics sent by ${member.nickname || member.name}.`,
+    `Pulled straight from 467,953 messages in #general — six real, unedited, questionable, or just random messages sent by ${member.nickname || member.name}.`,
     76,
     592,
     W - 152,
@@ -934,15 +934,14 @@ function renderFunnyMessagesPage(member) {
   drawPaperBase(ctx, "#f5f1e7", "right");
   drawPerforatedWatermark(ctx);
 
-  const nick = member.nickname || member.name;
   const msgs = Array.isArray(member.funnyMessages) ? member.funnyMessages.slice(0, 6) : [];
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#181a1f";
   ctx.font = `800 46px ${SANS}`;
-  ctx.fillText(`${nick}’s 6 Most`, 76, 126);
+  ctx.fillText("Your most", 76, 126);
   ctx.fillStyle = "#c93d35";
-  ctx.fillText("Unhinged Messages.", 76, 178);
+  ctx.fillText("unhinged messages", 76, 178);
 
   ctx.fillStyle = "#62656e";
   ctx.font = `600 16px ${MONO}`;
