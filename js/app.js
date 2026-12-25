@@ -10,7 +10,7 @@ import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=82";
 import { createCountdown } from "./countdown.js?v=58";
 import { buildPageCanvases } from "./pageCanvases.js?v=82";
 import { DorpsRadioAudio } from "./radioAudio.js?v=77";
-import { createUnboxingExperience } from "./unbox.js?v=82";
+import { createUnboxingExperience } from "./unbox.js?v=88";
 import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=63";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";
@@ -51,6 +51,10 @@ const els = {
   hiddenNoteBtn: document.getElementById("hidden-burnt-note"),
   burntMiniText: document.getElementById("burnt-mini-text"),
   bookLoader: document.getElementById("book-loader"),
+  mobilePrevBtn: document.getElementById("mobile-prev-btn"),
+  mobileNextBtn: document.getElementById("mobile-next-btn"),
+  mobilePageLabel: document.getElementById("mobile-page-label"),
+  mobileNoteBtn: document.getElementById("mobile-note-btn"),
 
   cdDays: document.getElementById("cd-days"),
   cdHours: document.getElementById("cd-hours"),
@@ -225,15 +229,31 @@ async function init() {
     hasFinishedBook = false;
     currentUnbox?.setUsbReady?.(false);
 
-    const lastPageIndex = pages.length - 1;
+    const totalPages = pages.length;
+    const lastPageIndex = totalPages - 1;
     function syncNoteLayer(visiblePages) {
-      if (!els.hiddenNoteBtn) return;
-      const visible = visiblePages || [];
+      const visible = visiblePages && visiblePages.length ? visiblePages : [0];
+      const maxVisible = Math.max(...visible);
       const onLastSpread = visible.some((p) => p >= lastPageIndex - 2);
       const onBackCover = visible.includes(lastPageIndex);
 
-      els.hiddenNoteBtn.hidden = !onLastSpread;
-      els.hiddenNoteBtn.classList.toggle("is-interactive", onBackCover);
+      if (els.hiddenNoteBtn) {
+        els.hiddenNoteBtn.hidden = !onLastSpread;
+        els.hiddenNoteBtn.classList.toggle("is-interactive", onBackCover);
+      }
+
+      if (els.mobilePageLabel) {
+        els.mobilePageLabel.textContent = `${Math.min(totalPages, maxVisible + 1)} / ${totalPages}`;
+      }
+      if (els.mobilePrevBtn) {
+        els.mobilePrevBtn.disabled = Math.min(...visible) <= 0;
+      }
+      if (els.mobileNextBtn) {
+        els.mobileNextBtn.disabled = onBackCover;
+      }
+      if (els.mobileNoteBtn) {
+        els.mobileNoteBtn.hidden = !onBackCover;
+      }
 
       if (onBackCover && !hasFinishedBook) {
         hasFinishedBook = true;
@@ -241,9 +261,10 @@ async function init() {
       }
     }
 
+    const isMobileViewport = window.innerWidth <= 820;
     const magazine = new LeafThrough(els.magazineContainer, {
       pages,
-      layout: "auto",
+      layout: isMobileViewport ? "single" : "auto",
       pageAspect: 1380 / 1024,
       bleed: true,
       startPage: 0,
@@ -259,14 +280,14 @@ async function init() {
       },
       lighting: {
         shadows: true,
-        shadowMapSize: 2048,
+        shadowMapSize: isMobileViewport ? 1024 : 2048,
         floorShadow: 0.24,
       },
       motion: {
         speed: 1.0,
         curl: 1.05,
-        dragDistance: 0.75,
-        commitThreshold: 0.2,
+        dragDistance: isMobileViewport ? 0.55 : 0.75,
+        commitThreshold: isMobileViewport ? 0.16 : 0.2,
       },
       onPageChange: (detail) => {
         syncNoteLayer(detail?.visiblePages);
@@ -278,6 +299,32 @@ async function init() {
     });
 
     currentMagazine = magazine;
+    syncNoteLayer([0]);
+
+    const flipBook = (dir) => {
+      if (!currentMagazine) return;
+      if (dir < 0) {
+        if (typeof currentMagazine.prev === "function") return currentMagazine.prev();
+        if (typeof currentMagazine.prevPage === "function") return currentMagazine.prevPage();
+        if (typeof currentMagazine.flipBackward === "function") return currentMagazine.flipBackward();
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+      } else {
+        if (typeof currentMagazine.next === "function") return currentMagazine.next();
+        if (typeof currentMagazine.nextPage === "function") return currentMagazine.nextPage();
+        if (typeof currentMagazine.flipForward === "function") return currentMagazine.flipForward();
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      }
+    };
+    if (els.mobilePrevBtn) els.mobilePrevBtn.onclick = () => flipBook(-1);
+    if (els.mobileNextBtn) els.mobileNextBtn.onclick = () => flipBook(1);
+    if (els.mobileNoteBtn) {
+      els.mobileNoteBtn.onclick = () => {
+        if (activeMember) {
+          radioAudio.playPaperUnfold();
+          openPersonalNote(activeMember);
+        }
+      };
+    }
 
     if (!stageClickBound) {
       stageClickBound = true;
@@ -291,7 +338,10 @@ async function init() {
           e.clientY >= rect.top &&
           e.clientY <= rect.bottom
         ) {
-          if (activeMember) openPersonalNote(activeMember);
+          if (activeMember) {
+            radioAudio.playPaperUnfold();
+            openPersonalNote(activeMember);
+          }
         }
       });
     }

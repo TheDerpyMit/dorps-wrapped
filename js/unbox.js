@@ -670,13 +670,33 @@ export function createUnboxingExperience({
   const scene = new THREE.Scene();
 
   // Grounded high-angle overhead desk camera (~10 deg parallax) so objects sit flat on the cutting mat
-  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 80);
   const DESK_CAM_POS = new THREE.Vector3(0, 10.6, 2.05);
   const DESK_CAM_LOOK = new THREE.Vector3(0, 0.25, 0.02);
   const OPEN_CAM_POS = new THREE.Vector3(0, 10.35, 2.35);
   const OPEN_CAM_LOOK = new THREE.Vector3(-0.15, 0.28, 0.02);
 
-  const camPosCurrent = new THREE.Vector3(0, 11.4, 2.4);
+  function refreshResponsiveCameras() {
+    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const halfFovTan = Math.tan(THREE.MathUtils.degToRad(36 / 2));
+    if (aspect < 0.95) {
+      // Portrait / narrow mobile: pull camera back so full cardboard box + open flaps fit horizontally
+      const deskY = THREE.MathUtils.clamp(3.15 / (halfFovTan * Math.max(aspect, 0.36)), 11.4, 21.5);
+      const openY = THREE.MathUtils.clamp(3.45 / (halfFovTan * Math.max(aspect, 0.36)), 11.2, 22.5);
+      DESK_CAM_POS.set(0, deskY, deskY * 0.19);
+      DESK_CAM_LOOK.set(0, 0.2, 0.02);
+      OPEN_CAM_POS.set(0, openY, openY * 0.2);
+      OPEN_CAM_LOOK.set(0, 0.22, -0.08);
+    } else {
+      DESK_CAM_POS.set(0, 10.6, 2.05);
+      DESK_CAM_LOOK.set(0, 0.25, 0.02);
+      OPEN_CAM_POS.set(0, 10.35, 2.35);
+      OPEN_CAM_LOOK.set(-0.15, 0.28, 0.02);
+    }
+  }
+  refreshResponsiveCameras();
+
+  const camPosCurrent = DESK_CAM_POS.clone().add(new THREE.Vector3(0, 0.8, 0.35));
   const camLookCurrent = DESK_CAM_LOOK.clone();
   const camPosTarget = DESK_CAM_POS.clone();
   const camLookTarget = DESK_CAM_LOOK.clone();
@@ -1827,8 +1847,25 @@ export function createUnboxingExperience({
   // Responsive Desk Coordinates & Camera Targets
   // ============================================================================
 
-  function getRadioDeskPlacement() {
+  function getVisibleMatHalfBounds() {
     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const halfFovTan = Math.tan(THREE.MathUtils.degToRad(36 / 2));
+    const camY = DESK_CAM_POS.y || 10.6;
+    const halfH = camY * halfFovTan;
+    const halfW = halfH * aspect;
+    return { aspect, halfW, halfH };
+  }
+
+  function getRadioDeskPlacement() {
+    const { aspect, halfW, halfH } = getVisibleMatHalfBounds();
+    if (aspect < 0.95) {
+      // Portrait mobile: sit cleanly in the top-left cutting-mat header above the single-page booklet
+      return {
+        pos: new THREE.Vector3(-Math.max(1.15, halfW * 0.45), 0, -Math.max(3.45, halfH * 0.69)),
+        rotY: 0.08,
+        scale: 0.72,
+      };
+    }
     // Sit flat and squarely on the left cutting-mat margin clear of the open LeafThrough book
     const z = -0.95;
     const estHalfW = 3.55 * aspect;
@@ -1841,7 +1878,15 @@ export function createUnboxingExperience({
   }
 
   function getUsbDeskPlacement() {
-    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const { aspect, halfW, halfH } = getVisibleMatHalfBounds();
+    if (aspect < 0.95) {
+      // Portrait mobile: sit cleanly in the top-right cutting-mat header beside the radio
+      return {
+        pos: new THREE.Vector3(Math.max(1.15, halfW * 0.48), 0, -Math.max(3.35, halfH * 0.67)),
+        rotY: -0.35,
+        scale: 1.02,
+      };
+    }
     // Default neat spot on the right side of the cutting mat (user can drag it anywhere!)
     const z = 1.05;
     const estHalfW = 3.55 * aspect;
@@ -1854,7 +1899,15 @@ export function createUnboxingExperience({
   }
 
   function clampUsbToDesk(x, z) {
-    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const { aspect, halfW, halfH } = getVisibleMatHalfBounds();
+    if (aspect < 0.95) {
+      const maxX = Math.max(1.6, halfW - 0.55);
+      const maxZ = Math.max(3.8, halfH - 0.75);
+      return {
+        x: THREE.MathUtils.clamp(x, -maxX, maxX),
+        z: THREE.MathUtils.clamp(z, -maxZ, maxZ),
+      };
+    }
     const maxX = Math.max(3.5, Math.min(5.6, 3.55 * aspect - 0.52));
     return {
       x: THREE.MathUtils.clamp(x, -maxX, maxX),
@@ -1863,7 +1916,15 @@ export function createUnboxingExperience({
   }
 
   function clampRadioToDesk(x, z) {
-    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const { aspect, halfW, halfH } = getVisibleMatHalfBounds();
+    if (aspect < 0.95) {
+      const maxX = Math.max(1.4, halfW - 0.85);
+      const maxZ = Math.max(3.6, halfH - 0.85);
+      return {
+        x: THREE.MathUtils.clamp(x, -maxX, maxX),
+        z: THREE.MathUtils.clamp(z, -maxZ, maxZ),
+      };
+    }
     const maxX = Math.max(3.8, Math.min(5.75, 3.55 * aspect - 0.85));
     return {
       x: THREE.MathUtils.clamp(x, -maxX, maxX),
@@ -1875,6 +1936,8 @@ export function createUnboxingExperience({
   const radioPanOffset = new THREE.Vector2(0, 0);
 
   function getCameraForRadioZoom(zoom = 1.0, pan = radioPanOffset) {
+    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const portraitPull = aspect < 1.0 ? THREE.MathUtils.clamp(1.06 / Math.max(aspect, 0.42), 1.0, 2.25) : 1.0;
     const rPos = radioGroup.position;
     const rRot = radioGroup.rotation.y;
     const rScale = radioGroup.scale.x || 0.86;
@@ -1882,7 +1945,7 @@ export function createUnboxingExperience({
     // Macro eye-level front close-up framing top keycaps AND every front dial, switch, FM & VU gauge
     const localBaseLook = new THREE.Vector3(0.0, 0.64 * rScale, 0.06 * rScale);
     const localBaseCam = new THREE.Vector3(0.0, 1.48 * rScale, 2.7 * rScale);
-    const localOffset = localBaseCam.clone().sub(localBaseLook).multiplyScalar(zoom);
+    const localOffset = localBaseCam.clone().sub(localBaseLook).multiplyScalar(zoom * portraitPull);
     const localPan = new THREE.Vector3(pan.x * rScale, pan.y * rScale, 0);
     const localLook = localBaseLook.clone().add(localPan).applyAxisAngle(yAxis, rRot);
     const localCam = localBaseLook.clone().add(localPan).add(localOffset).applyAxisAngle(yAxis, rRot);
@@ -2116,7 +2179,11 @@ export function createUnboxingExperience({
       radioZoomHudEl.hidden = false;
       syncRadioVisuals();
     }
-    setHint("Scroll to zoom · Right-drag to pan · Click dials & switches · Click outside to exit");
+    setHint(
+      window.innerWidth <= 820
+        ? "Tap buttons & drag dials · Tap outside to exit"
+        : "Scroll to zoom · Right-drag to pan · Click dials & switches · Click outside to exit"
+    );
     if (onCameraZoomChange) onCameraZoomChange(true);
   }
 
@@ -3069,6 +3136,15 @@ export function createUnboxingExperience({
     camera.aspect = w / Math.max(h, 1);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    refreshResponsiveCameras();
+
+    if (mode === "book") {
+      camPosTarget.copy(DESK_CAM_POS);
+      camLookTarget.copy(DESK_CAM_LOOK);
+    } else if (mode === "unbox") {
+      camPosTarget.copy(phase === "open" ? OPEN_CAM_POS : DESK_CAM_POS);
+      camLookTarget.copy(phase === "open" ? OPEN_CAM_LOOK : DESK_CAM_LOOK);
+    }
 
     if (radioState === "on-desk") {
       const clampedR = clampRadioToDesk(radioGroup.position.x, radioGroup.position.z);
