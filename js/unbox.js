@@ -16,7 +16,7 @@
  */
 
 import * as THREE from "three";
-import { CONFIG } from "../data/members.js?v=75";
+import { CONFIG } from "../data/members.js?v=82";
 import { RADIO_STATIONS } from "./radioAudio.js?v=77";
 import { drawMemberFrontCover } from "./coverArt.js?v=70";
 
