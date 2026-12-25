@@ -8,7 +8,7 @@
 
 import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=75";
 import { createCountdown } from "./countdown.js?v=58";
-import { buildPageCanvases } from "./pageCanvases.js?v=75";
+import { buildPageCanvases } from "./pageCanvases.js?v=76";
 import { DorpsRadioAudio } from "./radioAudio.js?v=58";
 import { createUnboxingExperience } from "./unbox.js?v=75";
 import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=63";

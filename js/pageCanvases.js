@@ -873,7 +873,9 @@ function renderTopMessagesPage(member, side) {
   if (!isLeft) {
     drawPerforatedWatermark(ctx);
   }
-  drawPageTag(ctx, "№ 05B", isLeft ? "TOP 6" : "04–06");
+  if (isLeft) {
+    drawPageTag(ctx, "№ 05B", "TOP 6");
+  }
 
   const allMsgs = Array.isArray(member.funnyMessages) ? member.funnyMessages.slice(0, 6) : [];
   const startIdx = isLeft ? 0 : 3;
@@ -891,10 +893,6 @@ function renderTopMessagesPage(member, side) {
     ctx.font = `600 16px ${MONO}`;
     ctx.fillText("FROM #GENERAL · 01–03", 76, 248);
   } else {
-    ctx.fillStyle = "#181a1f";
-    ctx.font = `800 42px ${SANS}`;
-    ctx.fillText("Your top 6 messages", 76, 178);
-
     ctx.fillStyle = "#62656e";
     ctx.font = `600 16px ${MONO}`;
     ctx.fillText("FROM #GENERAL · 04–06", 76, 248);
