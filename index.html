@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=League+Spartan:wght@400;500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=77" />
+  <link rel="stylesheet" href="./css/styles.css?v=78" />
   <script type="importmap">
     {
       "imports": {
@@ -230,6 +230,10 @@
             <canvas id="delivery-sig-canvas" width="440" height="130"></canvas>
             <span class="delivery-sig-placeholder" id="delivery-sig-placeholder">Draw your signature…</span>
           </div>
+          <div class="delivery-actions">
+            <button type="button" class="delivery-clear-btn" id="delivery-clear-btn">Clear</button>
+            <button type="button" class="delivery-done-btn" id="delivery-done-btn" disabled>I'm Done</button>
+          </div>
         </div>
 
         <div class="delivery-stamp" id="delivery-stamp" aria-hidden="true">
@@ -274,6 +278,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=77"></script>
+  <script type="module" src="./js/app.js?v=78"></script>
 </body>
 </html>

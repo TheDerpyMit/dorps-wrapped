@@ -41,6 +41,8 @@ const els = {
   deliveryRecipient: document.getElementById("delivery-recipient"),
   deliveryWeight: document.getElementById("delivery-weight"),
   deliveryQuickBtn: document.getElementById("delivery-quick-btn"),
+  deliveryClearBtn: document.getElementById("delivery-clear-btn"),
+  deliveryDoneBtn: document.getElementById("delivery-done-btn"),
   deliverySigCanvas: document.getElementById("delivery-sig-canvas"),
   deliveryStamp: document.getElementById("delivery-stamp"),
 
@@ -552,6 +554,11 @@ async function init() {
       canvas.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       if (els.deliveryQuickBtn) els.deliveryQuickBtn.onclick = null;
+      if (els.deliveryClearBtn) els.deliveryClearBtn.onclick = null;
+      if (els.deliveryDoneBtn) {
+        els.deliveryDoneBtn.onclick = null;
+        els.deliveryDoneBtn.disabled = true;
+      }
 
       try { radioAudio.playStampThump(); } catch {}
       if (els.deliveryStamp) els.deliveryStamp.classList.add("is-stamped");
@@ -564,6 +571,8 @@ async function init() {
         }, 420);
       }, 620);
     }
+
+    if (els.deliveryDoneBtn) els.deliveryDoneBtn.disabled = true;
 
     function onDown(e) {
       if (finished) return;
@@ -589,24 +598,42 @@ async function init() {
       ctx.stroke();
       lastX = pt.x;
       lastY = pt.y;
+      if (inkDist >= 10 && els.deliveryDoneBtn) {
+        els.deliveryDoneBtn.disabled = false;
+      }
     }
 
     function onUp() {
       if (!drawing || finished) return;
       drawing = false;
-      if (inkDist >= 26) {
-        completeSigning();
-      }
     }
 
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
 
+    if (els.deliveryClearBtn) {
+      els.deliveryClearBtn.onclick = () => {
+        if (finished) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        inkDist = 0;
+        if (sigWrap) sigWrap.classList.remove("has-ink");
+        if (els.deliveryDoneBtn) els.deliveryDoneBtn.disabled = true;
+      };
+    }
+
+    if (els.deliveryDoneBtn) {
+      els.deliveryDoneBtn.onclick = () => {
+        if (finished || inkDist < 10) return;
+        completeSigning();
+      };
+    }
+
     if (els.deliveryQuickBtn) {
       els.deliveryQuickBtn.onclick = () => {
         if (finished) return;
         if (sigWrap) sigWrap.classList.add("has-ink");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         // Auto-write a quick cursive signature if user clicks Quick Stamp
         ctx.save();
         ctx.font = '400 66px "Reenie Beanie", cursive';
