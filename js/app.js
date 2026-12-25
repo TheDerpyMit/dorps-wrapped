@@ -6,11 +6,11 @@
  * - Discards empty box and reveals LeafThrough 3D magazine + hidden burnt-edge note behind back cover
  */
 
-import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=74";
+import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=75";
 import { createCountdown } from "./countdown.js?v=58";
-import { buildPageCanvases } from "./pageCanvases.js?v=74";
+import { buildPageCanvases } from "./pageCanvases.js?v=75";
 import { DorpsRadioAudio } from "./radioAudio.js?v=58";
-import { createUnboxingExperience } from "./unbox.js?v=74";
+import { createUnboxingExperience } from "./unbox.js?v=75";
 import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=63";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";

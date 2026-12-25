@@ -5,7 +5,7 @@
  * passed directly into dmtrbrl/leafthrough's `pages` array.
  */
 
-import { CONFIG } from "../data/members.js?v=74";
+import { CONFIG } from "../data/members.js?v=75";
 import { drawMemberFrontCover, drawMemberBackCover } from "./coverArt.js?v=70";
 
 let SERVER_STATS = { leaderboard: [] };
@@ -863,135 +863,108 @@ function renderSpread05Right(member) {
 }
 
 // ============================================================================
-// Bonus Spread: Unfiltered #general Archive (6 Funniest Messages on One Page)
+// Bonus Spread: Your Top 6 Messages (3 per page across both pages)
 // ============================================================================
 
-function renderUnfilteredIntro(member) {
+function renderTopMessagesPage(member, side) {
+  const isLeft = side === "left";
   const { canvas, ctx } = makeCanvas();
-  drawPaperBase(ctx, "#14161c", "left");
-  drawPageTag(ctx, "№ 05B", "UNFILTERED", true);
+  drawPaperBase(ctx, "#f5f1e7", side);
+  if (!isLeft) {
+    drawPerforatedWatermark(ctx);
+  }
+  drawPageTag(ctx, "№ 05B", isLeft ? "TOP 6" : "04–06");
 
-  // Subtle archive ledger horizontal lines
-  ctx.strokeStyle = "rgba(255,255,255,0.06)";
-  ctx.lineWidth = 1.5;
-  for (let y = 180; y < H - 140; y += 64) {
-    ctx.beginPath();
-    ctx.moveTo(76, y);
-    ctx.lineTo(W - 76, y);
-    ctx.stroke();
+  const allMsgs = Array.isArray(member.funnyMessages) ? member.funnyMessages.slice(0, 6) : [];
+  const startIdx = isLeft ? 0 : 3;
+  const msgs = allMsgs.slice(startIdx, startIdx + 3);
+
+  ctx.textAlign = "left";
+  if (isLeft) {
+    ctx.fillStyle = "#181a1f";
+    ctx.font = `800 54px ${SANS}`;
+    ctx.fillText("Your top 6", 76, 154);
+    ctx.fillStyle = "#c93d35";
+    ctx.fillText("messages", 76, 210);
+
+    ctx.fillStyle = "#62656e";
+    ctx.font = `600 16px ${MONO}`;
+    ctx.fillText("FROM #GENERAL · 01–03", 76, 248);
+  } else {
+    ctx.fillStyle = "#181a1f";
+    ctx.font = `800 42px ${SANS}`;
+    ctx.fillText("Your top 6 messages", 76, 178);
+
+    ctx.fillStyle = "#62656e";
+    ctx.font = `600 16px ${MONO}`;
+    ctx.fillText("FROM #GENERAL · 04–06", 76, 248);
   }
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `800 84px ${SANS}`;
-  ctx.fillText("No filter.", 76, 405);
-  ctx.fillStyle = "#f25c54";
-  ctx.fillText("No context.", 76, 496);
-
-  ctx.fillStyle = "rgba(255,255,255,0.72)";
-  ctx.font = `500 30px ${SANS}`;
-  wrapText(
-    ctx,
-    `Pulled straight from 467,953 messages in #general — six real, unedited, questionable, or just random messages sent by ${member.nickname || member.name}.`,
-    76,
-    592,
-    W - 152,
-    44,
-    4
-  );
-
-  // Tilted red archive rubber stamp
-  ctx.save();
-  ctx.translate(W / 2 - 40, 920);
-  ctx.rotate(-0.11);
-  ctx.strokeStyle = "#f25c54";
-  ctx.lineWidth = 8;
-  roundRect(ctx, -230, -76, 460, 152, 12);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  roundRect(ctx, -214, -60, 428, 120, 8);
-  ctx.stroke();
-
-  ctx.fillStyle = "#f25c54";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `800 42px ${MONO}`;
-  ctx.fillText("EXHIBITS 01–06", 0, -14);
-  ctx.font = `600 20px ${MONO}`;
-  ctx.fillText("VERIFIED #GENERAL LOGS", 0, 32);
-  ctx.restore();
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255,255,255,0.52)";
-  ctx.font = `600 18px ${MONO}`;
-  ctx.fillText(`TOTAL SENT: ${fmt(member.messagesTotal)} MESSAGES`, 76, H - 118);
-
-  return canvas;
-}
-
-function renderFunnyMessagesPage(member) {
-  const { canvas, ctx } = makeCanvas();
-  drawPaperBase(ctx, "#f5f1e7", "right");
-  drawPerforatedWatermark(ctx);
-
-  const msgs = Array.isArray(member.funnyMessages) ? member.funnyMessages.slice(0, 6) : [];
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#181a1f";
-  ctx.font = `800 46px ${SANS}`;
-  ctx.fillText("Your most", 76, 126);
-  ctx.fillStyle = "#c93d35";
-  ctx.fillText("unhinged messages", 76, 178);
-
-  ctx.fillStyle = "#62656e";
-  ctx.font = `600 16px ${MONO}`;
-  ctx.fillText("STRAIGHT FROM #GENERAL · UNEDITED & UNFILTERED", 76, 214);
-
-  // Clean 6 stacked receipt cards fitting comfortably on one single page
-  const startY = 248;
-  const gap = 18;
-  const cardH = 160;
+  // 3 spacious, readable message cards aligned identically across both pages
+  const startY = 286;
+  const gap = 36;
+  const cardH = 290;
   const cardW = W - 152;
 
-  msgs.forEach((m, idx) => {
-    const y = startY + idx * (cardH + gap);
+  msgs.forEach((m, localIdx) => {
+    const idx = startIdx + localIdx;
+    const y = startY + localIdx * (cardH + gap);
     const num = String(idx + 1).padStart(2, "0");
+    const isAccent = idx % 2 === 0;
 
-    // Soft card shadow + crisp cream-white receipt card
+    // Soft card shadow + crisp white card
     ctx.save();
     ctx.shadowColor = "rgba(18, 22, 30, 0.08)";
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 4;
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
     ctx.fillStyle = "#ffffff";
-    roundRect(ctx, 76, y, cardW, cardH, 14);
+    roundRect(ctx, 76, y, cardW, cardH, 18);
     ctx.fill();
     ctx.restore();
 
     // Accent bar alternating crimson / slate-blue
-    ctx.fillStyle = idx % 2 === 0 ? "#c93d35" : "#222938";
-    roundRect(ctx, 76, y, 10, cardH, [14, 0, 0, 14]);
+    ctx.fillStyle = isAccent ? "#c93d35" : "#222938";
+    roundRect(ctx, 76, y, 12, cardH, [18, 0, 0, 18]);
     ctx.fill();
 
-    // Top-left exhibit badge & top-right date
+    // Top-left number badge & top-right date
     ctx.textAlign = "left";
-    ctx.fillStyle = idx % 2 === 0 ? "#c93d35" : "#384fd6";
-    ctx.font = `700 16px ${MONO}`;
-    ctx.fillText(`#${num}`, 108, y + 32);
+    ctx.fillStyle = isAccent ? "#c93d35" : "#384fd6";
+    ctx.font = `800 22px ${MONO}`;
+    ctx.fillText(`#${num}`, 114, y + 48);
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#7a7f8a";
-    ctx.font = `600 15px ${MONO}`;
-    ctx.fillText(m.date || "2026", 76 + cardW - 22, y + 32);
+    ctx.font = `600 18px ${MONO}`;
+    ctx.fillText(m.date || "2026", 76 + cardW - 28, y + 48);
 
-    // Actual verbatim message text (auto-sizes slightly for longer lines)
+    // Subtle divider line inside card
+    ctx.strokeStyle = "rgba(24, 26, 31, 0.08)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(114, y + 68);
+    ctx.lineTo(76 + cardW - 28, y + 68);
+    ctx.stroke();
+
+    // Verbatim message text sized generously for the taller 3-up cards
     const txt = `“${m.text || ""}”`;
-    const fontPx = txt.length > 95 ? 22 : txt.length > 68 ? 25 : 28;
-    const lineH = Math.round(fontPx * 1.28);
+    const fontPx = txt.length > 95 ? 28 : txt.length > 68 ? 32 : txt.length > 42 ? 36 : 42;
+    const lineH = Math.round(fontPx * 1.32);
     ctx.textAlign = "left";
     ctx.fillStyle = "#181a1f";
     ctx.font = `600 ${fontPx}px ${SANS}`;
-    wrapText(ctx, txt, 108, y + 72, cardW - 58, lineH, 3);
+    wrapText(ctx, txt, 114, y + 124, cardW - 72, lineH, 4);
   });
+
+  // Subtle spread counter footer
+  ctx.textAlign = isLeft ? "left" : "right";
+  ctx.fillStyle = "#7a7f8a";
+  ctx.font = `600 16px ${MONO}`;
+  ctx.fillText(
+    isLeft ? "01–03 OF 06" : "04–06 OF 06",
+    isLeft ? 76 : W - 76,
+    H - 76
+  );
 
   return canvas;
 }
@@ -1149,8 +1122,8 @@ export async function buildPageCanvases(member, serverStats, customEmojiUrls) {
     { src: renderSpread04Right(member), alt: `Le Dorps Server activity leaderboard` },
     { src: renderSpread05Left(member), alt: `Weekly rhythm and peak activity hours` },
     { src: renderSpread05Right(member), alt: `Quotes from Le Dorps friends` },
-    { src: renderUnfilteredIntro(member), alt: `Unfiltered #general archive cover for ${member.name}` },
-    { src: renderFunnyMessagesPage(member), alt: `6 funniest unfiltered messages from ${member.name}` },
+    { src: renderTopMessagesPage(member, "left"), alt: `Top 6 messages (1–3) for ${member.name}` },
+    { src: renderTopMessagesPage(member, "right"), alt: `Top 6 messages (4–6) for ${member.name}` },
     { src: renderSpread06Left(member), alt: `Year by the numbers recap` },
     { src: renderSpread06Right(member), alt: `Ready for 2027 and tucked-in note cue` },
     { src: renderBackCover(member), alt: `Dorps Wrapped 26 back cover for ${member.name}` },
