@@ -1899,70 +1899,8 @@ export function createUnboxingExperience({
   }
 
   // ============================================================================
-  // 5. 3D UTILITY BOX CUTTER, FOAM PACKING PEANUTS & IMPACT DUST PARTICLES
+  // 5. FOAM PACKING PEANUTS & IMPACT DUST PARTICLES
   // ============================================================================
-
-  // ---- 3D Yellow Utility Box Cutter (rests beside the sealed box) ----
-  const cutterGroup = new THREE.Group();
-  const CUTTER_REST_POS = new THREE.Vector3(3.15, 0.08, 0.55);
-  const CUTTER_REST_ROT_Y = -0.48;
-  cutterGroup.position.copy(CUTTER_REST_POS);
-  cutterGroup.rotation.set(0, CUTTER_REST_ROT_Y, 0);
-  cutterGroup.visible = false;
-
-  const cutterBodyMat = new THREE.MeshStandardMaterial({
-    color: 0xf4b41a,
-    roughness: 0.42,
-    metalness: 0.08,
-  });
-  const cutterGripMat = new THREE.MeshStandardMaterial({
-    color: 0x22262e,
-    roughness: 0.85,
-    metalness: 0.05,
-  });
-  const cutterBladeMat = new THREE.MeshStandardMaterial({
-    color: 0xdce3ec,
-    roughness: 0.22,
-    metalness: 0.88,
-  });
-
-  // Ergonomic handle body
-  const cutterHandle = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.24), cutterBodyMat);
-  cutterHandle.castShadow = true;
-  cutterHandle.userData.owner = "cutter";
-  cutterGroup.add(cutterHandle);
-
-  // Dark rubber thumb slider + side grip
-  const cutterGrip = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.155, 0.2), cutterGripMat);
-  cutterGrip.position.set(0.14, 0.005, 0);
-  cutterGrip.userData.owner = "cutter";
-  cutterGroup.add(cutterGrip);
-
-  const cutterSlider = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.12), cutterGripMat);
-  cutterSlider.position.set(-0.22, 0.09, 0);
-  cutterSlider.userData.owner = "cutter";
-  cutterGroup.add(cutterSlider);
-
-  // Steel blade tip protruding from the front (-X end)
-  const cutterBlade = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.12), cutterBladeMat);
-  cutterBlade.position.set(-0.68, 0.0, 0);
-  cutterBlade.castShadow = true;
-  cutterBlade.userData.owner = "cutter";
-  cutterGroup.add(cutterBlade);
-
-  // Generous invisible hit-box so grabbing the cutter feels effortless
-  const cutterHit = new THREE.Mesh(
-    new THREE.BoxGeometry(1.75, 0.5, 0.72),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-  );
-  cutterHit.position.set(-0.08, 0.1, 0);
-  cutterHit.userData.owner = "cutter";
-  cutterGroup.add(cutterHit);
-
-  const cutterContactShadow = makeContactShadow(1.65, 0.56, 0.36);
-  cutterContactShadow.position.set(-0.05, -0.075, 0);
-  cutterGroup.add(cutterContactShadow);
-  scene.add(cutterGroup);
 
   // ---- Impact Kraft-Dust Particle Pool (triggered when heavy parcel hits the mat) ----
   const dustParticles = [];
@@ -2053,7 +1991,6 @@ export function createUnboxingExperience({
   let boxState = "dropping"; // "dropping" | "settled" | "discarding" | "gone"
   let nightMode = false;
   let camShake = 0;
-  let cutterParked = true;
 
   let tapePeel = 0;
   let tapePeelTarget = 0;
@@ -2500,7 +2437,6 @@ export function createUnboxingExperience({
       tapeFlyVel.set(3.2, 2.4, -1.0);
       radioAudio.playCardboardOpen();
       phase = "open";
-      cutterParked = true;
       burstPeanuts(20);
       camPosTarget.copy(OPEN_CAM_POS);
       camLookTarget.copy(OPEN_CAM_LOOK);
@@ -2637,10 +2573,6 @@ export function createUnboxingExperience({
     if (mode !== "unbox") return null;
 
     if (phase === "sealed") {
-      if (cutterGroup.visible) {
-        const cutterHits = raycaster.intersectObjects(cutterGroup.children, true);
-        if (cutterHits.length > 0) return { type: "cutter" };
-      }
       const tapeHits = raycaster.intersectObjects([tapeMesh, tapeHitBox], false);
       if (tapeHits.length > 0) return { type: "tape" };
       return null;
@@ -2714,24 +2646,6 @@ export function createUnboxingExperience({
 
     const hit = findHoveredOwner();
     if (!hit) return;
-
-    if (hit.type === "cutter" && phase === "sealed") {
-      e.preventDefault();
-      cutterParked = false;
-      radioAudio.playBladeSlice(0.5);
-      const hitPt = new THREE.Vector3();
-      raycaster.ray.intersectPlane(tapePlane, hitPt);
-      activeDrag = {
-        type: "cutter",
-        startX: e.clientX,
-        startY: e.clientY,
-        lastSfxMs: 0,
-        lastPeel: tapePeelTarget,
-        moved: false,
-      };
-      renderer.domElement.style.cursor = "grabbing";
-      return;
-    }
 
     if (hit.type === "tape" && phase === "sealed") {
       e.preventDefault();
@@ -2871,41 +2785,6 @@ export function createUnboxingExperience({
         return;
       }
 
-      if (activeDrag.type === "cutter" && phase === "sealed") {
-        const hitPt = new THREE.Vector3();
-        if (raycaster.ray.intersectPlane(tapePlane, hitPt)) {
-          // Move 3D box cutter smoothly to cursor with blade angled down into the seam
-          cutterGroup.position.x += (hitPt.x + 0.55 - cutterGroup.position.x) * 0.42;
-          cutterGroup.position.z += (hitPt.z - cutterGroup.position.z) * 0.42;
-          cutterGroup.position.y += (BH + 0.24 - cutterGroup.position.y) * 0.35;
-          cutterGroup.rotation.z += (0.38 - cutterGroup.rotation.z) * 0.3;
-          cutterGroup.rotation.y += (0.04 - cutterGroup.rotation.y) * 0.3;
-
-          // If blade tip passes along the center seam (|z| < 0.72), slice the packing tape!
-          const bladeX = cutterGroup.position.x - 0.68;
-          if (Math.abs(hitPt.z - 0.04) < 0.78 && bladeX > -BW / 2 - 0.25 && bladeX < BW / 2 + 0.35) {
-            const sliceProgress = THREE.MathUtils.clamp((bladeX + BW / 2) / BW, 0, 1);
-            if (sliceProgress > tapePeelTarget) {
-              const delta = sliceProgress - activeDrag.lastPeel;
-              tapePeelTarget = sliceProgress;
-              const now = performance.now();
-              if (delta > 0.015 && now - activeDrag.lastSfxMs > 52) {
-                radioAudio.playBladeSlice(Math.min(1, 0.45 + delta * 12));
-                activeDrag.lastSfxMs = now;
-                activeDrag.lastPeel = sliceProgress;
-              }
-            }
-            if (tapePeelTarget >= 0.92) {
-              activeDrag = null;
-              cutterParked = true;
-              renderer.domElement.style.cursor = "default";
-              finishTapeAndOpenBox();
-            }
-          }
-        }
-        return;
-      }
-
       if (activeDrag.type === "tape" && phase === "sealed") {
         // True manual 1:1 physical peeling tracked directly to the user's cursor across the 3D seam
         const hitPt = new THREE.Vector3();
@@ -2995,7 +2874,6 @@ export function createUnboxingExperience({
       if (hit.type === "radio-dial") {
         renderer.domElement.style.cursor = "ew-resize";
       } else if (
-        hit.type === "cutter" ||
         hit.type === "tape" ||
         hit.type === "radio-box" ||
         hit.type === "usb-box" ||
@@ -3015,14 +2893,6 @@ export function createUnboxingExperience({
     const drag = activeDrag;
     activeDrag = null;
     renderer.domElement.style.cursor = "default";
-
-    if (drag.type === "cutter") {
-      cutterParked = true;
-      if (tapePeelTarget >= 0.9) {
-        finishTapeAndOpenBox();
-      }
-      return;
-    }
 
     if (drag.type === "dial-volume" || drag.type === "dial-tone" || drag.type === "dial-tune") {
       if (!drag.moved) {
@@ -3290,23 +3160,7 @@ export function createUnboxingExperience({
         boxDropY = 0;
         boxDropVel = 0;
         boxState = "settled";
-        cutterGroup.visible = true;
-        setHint("Drag the box cutter across the seam (or peel the tape by hand)");
-      }
-    }
-
-    // 2b. 3D Box Cutter idle rest / hover lift / discard slide
-    if (cutterGroup.visible) {
-      if (boxState === "discarding" || boxState === "gone" || mode === "book") {
-        cutterGroup.position.x += dt * 16;
-        if (cutterGroup.position.x > 11) cutterGroup.visible = false;
-      } else if (cutterParked) {
-        const hoverY = hoveredItem === "cutter" ? 0.16 : 0.08;
-        cutterGroup.position.x += (CUTTER_REST_POS.x - cutterGroup.position.x) * Math.min(1, dt * 10);
-        cutterGroup.position.y += (hoverY - cutterGroup.position.y) * Math.min(1, dt * 10);
-        cutterGroup.position.z += (CUTTER_REST_POS.z - cutterGroup.position.z) * Math.min(1, dt * 10);
-        cutterGroup.rotation.z += (0 - cutterGroup.rotation.z) * Math.min(1, dt * 10);
-        cutterGroup.rotation.y += (CUTTER_REST_ROT_Y - cutterGroup.rotation.y) * Math.min(1, dt * 10);
+        setHint("Drag across the packing tape to peel it off the box");
       }
     }
 
@@ -3800,7 +3654,6 @@ export function createUnboxingExperience({
       exitRadioZoom();
       boxState = "gone";
       boxGroup.visible = false;
-      cutterGroup.visible = false;
       clearPeanuts();
       tapeMesh.visible = false;
       magGroup.visible = false;
