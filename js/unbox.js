@@ -2795,6 +2795,16 @@ export function createUnboxingExperience({
 
     if (hit.type === "magazine" && magState === "in-box") {
       e.preventDefault();
+      if (!radioVisited) {
+        try { radioAudio.playKnobTick?.(); } catch {}
+        showTempUsbHint(
+          radioState === "on-desk"
+            ? "Click the 3D radio first before opening your magazine!"
+            : "Take out and click the 3D radio first!",
+          2600
+        );
+        return;
+      }
       reparentToScene(magGroup);
       magState = "dragging";
       const planeHit = new THREE.Vector3();
@@ -3451,7 +3461,7 @@ export function createUnboxingExperience({
           setHint(
             radioVisited
               ? "Drag the pen drive anywhere, or open your magazine"
-              : "Click the radio to check out the stations, or open your magazine when ready"
+              : "Click the 3D radio first to check it out!"
           );
         }
         if (mode === "book" && radioHitEl) {
@@ -3482,7 +3492,7 @@ export function createUnboxingExperience({
           setHint(
             radioVisited
               ? "Drag the pen drive anywhere · Click it after flipping to save PDF"
-              : "Click the radio to try the tunes, or open your magazine when ready"
+              : "Click the 3D radio first before opening your magazine"
           );
         }
         if (mode === "book" && usbHitEl) {
@@ -3607,6 +3617,7 @@ export function createUnboxingExperience({
         Boolean(deskRadioDrag) ||
         hoveredItem === "radio-box" ||
         hoveredItem === "radio-desk" ||
+        (hoveredItem === "magazine" && !radioVisited) ||
         (activeDrag && activeDrag.type === "radio"));
     radioHighlightLevel += ((wantsHighlight ? 1 : 0) - radioHighlightLevel) * Math.min(1, dt * 14);
     cabinetOutlineMat.opacity = radioHighlightLevel * 0.88;
