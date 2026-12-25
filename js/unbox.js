@@ -2504,7 +2504,7 @@ export function createUnboxingExperience({
       burstPeanuts(20);
       camPosTarget.copy(OPEN_CAM_POS);
       camLookTarget.copy(OPEN_CAM_LOOK);
-      setHint("Drag or click the 3D radio to place it on the left side of the table");
+      setHint("Place the 3D radio down on the table and click it first!");
     }, 240);
   }
 
@@ -3619,7 +3619,13 @@ export function createUnboxingExperience({
         hoveredItem === "radio-desk" ||
         (hoveredItem === "magazine" && !radioVisited) ||
         (activeDrag && activeDrag.type === "radio"));
-    radioHighlightLevel += ((wantsHighlight ? 1 : 0) - radioHighlightLevel) * Math.min(1, dt * 14);
+    const needsRadioFirst = phase === "open" && mode === "unbox" && !radioVisited;
+    const targetHighlight = wantsHighlight
+      ? 1
+      : needsRadioFirst
+        ? 0.42 + 0.45 * (0.5 + 0.5 * Math.sin(t * 4.2))
+        : 0;
+    radioHighlightLevel += (targetHighlight - radioHighlightLevel) * Math.min(1, dt * 14);
     cabinetOutlineMat.opacity = radioHighlightLevel * 0.88;
     if (woodMat.emissive) {
       woodMat.emissive.setHex(0xffe6a3);
