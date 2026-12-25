@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=League+Spartan:wght@400;500;600;700&family=Reenie+Beanie&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=78" />
+  <link rel="stylesheet" href="./css/styles.css?v=83" />
   <script type="importmap">
     {
       "imports": {
@@ -21,6 +21,25 @@
   </script>
 </head>
 <body>
+  <!-- Shown exclusively on phones / narrow touch screens -->
+  <div class="desktop-only-gate" role="alert" aria-live="polite">
+    <div class="desktop-only-card">
+      <div class="desktop-only-icon" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+      </div>
+      <div class="desktop-only-badge">DESKTOP ONLY</div>
+      <h1 class="desktop-only-title">Open this on a desktop</h1>
+      <p class="desktop-only-copy">
+        Dorps Wrapped 26' is built for desktop screens only — the 3D unboxing, pocket radio, and flippable booklet don't fit on a phone.
+      </p>
+      <div class="desktop-only-url">wrapped.itsmit.site</div>
+    </div>
+  </div>
+
   <!-- AI Studio–style Forest-Green Cutting Mat Grid Backdrop -->
   <div class="cutting-mat" aria-hidden="true">
     <div class="mat-grid"></div>
