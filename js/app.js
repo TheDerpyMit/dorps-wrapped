@@ -62,16 +62,6 @@ const els = {
   gateUnlockBtn: document.getElementById("gate-unlock-btn"),
   gateStatus: document.getElementById("gate-status"),
 
-  adminKeyBtn: document.getElementById("admin-key-btn"),
-  adminKeyModal: document.getElementById("admin-key-modal"),
-  adminKeyForm: document.getElementById("admin-key-form"),
-  adminKeyInput: document.getElementById("admin-key-input"),
-  adminKeySubmit: document.getElementById("admin-key-submit"),
-  adminKeyStatus: document.getElementById("admin-key-status"),
-  adminSwitcher: document.getElementById("admin-switcher"),
-  adminSelect: document.getElementById("admin-member-select"),
-  adminLogoutBtn: document.getElementById("admin-logout-btn"),
-
   noteModal: document.getElementById("note-modal"),
   noteContent: document.getElementById("note-content"),
 };
@@ -124,7 +114,6 @@ async function init() {
   let isLoggedIn = false;
   let isTimerDone = false;
   let unlockedVault = null;
-  let isAdminKeyUnlocked = false;
   let loginErrorMsg = "";
   let failedKeyAttempts = 0;
   let cooldownUntil = 0;
@@ -656,12 +645,6 @@ async function init() {
       oneko = null;
     }
 
-    if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
-    if (isAdminKeyUnlocked && unlockedVault && els.adminSwitcher) {
-      populateAdminSwitcher(unlockedVault.MEMBERS, member.id);
-      els.adminSwitcher.hidden = false;
-    }
-
     // Reuse the blurred spinning loader while Three.js compiles shaders & warms up
     showBookLoader();
 
@@ -716,12 +699,6 @@ async function init() {
   function updateGateUI() {
     els.gateStatus.classList.remove("is-error");
 
-    // Disable and hide the top-right code unlock icon once the countdown ends
-    if (isTimerDone) {
-      if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
-      if (els.adminKeyModal) els.adminKeyModal.hidden = true;
-    }
-
     if (!isDiscordConfigured()) {
       els.gateActionBtn.hidden = false;
       els.gateActionBtn.disabled = false;
@@ -731,19 +708,6 @@ async function init() {
       if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
       els.gateStatus.textContent = "Discord login is not configured yet.";
       els.gateStatus.hidden = false;
-      return;
-    }
-
-    // If unlocked via top-right code icon key, unlock "See your wrapped" directly on the gate!
-    if (isAdminKeyUnlocked && unlockedVault && activeMember) {
-      if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
-      els.gateActionBtn.hidden = false;
-      els.gateActionBtn.disabled = false;
-      els.gateActionBtn.textContent = "See your wrapped";
-      els.gateActionBtn.classList.remove("is-discord");
-      els.gateActionBtn.classList.add("is-ready");
-      els.gateStatus.textContent = "";
-      els.gateStatus.hidden = true;
       return;
     }
 
@@ -757,6 +721,9 @@ async function init() {
       if (loginErrorMsg) {
         els.gateStatus.textContent = loginErrorMsg;
         els.gateStatus.classList.add("is-error");
+        els.gateStatus.hidden = false;
+      } else if (isTimerDone) {
+        els.gateStatus.textContent = "Login with Discord and enter the decryption key to unlock.";
         els.gateStatus.hidden = false;
       } else {
         els.gateStatus.hidden = true;
@@ -784,7 +751,7 @@ async function init() {
           els.gatePasswordInput.focus();
         }
       }
-      els.gateStatus.textContent = `Logged in as @${discordUser.username}. Enter the password to unlock.`;
+      els.gateStatus.textContent = `Logged in as @${discordUser.username}. Enter the decryption key to unlock.`;
       els.gateStatus.hidden = false;
       return;
     }
@@ -950,119 +917,10 @@ async function init() {
     });
   }
 
-  function populateAdminSwitcher(membersMap, selectedId) {
-    if (!els.adminSelect || !membersMap) return;
-    const sorted = Object.values(membersMap).sort((a, b) => b.messagesTotal - a.messagesTotal);
-    els.adminSelect.innerHTML = sorted
-      .map(
-        (m) =>
-          `<option value="${m.id}" ${m.id === selectedId ? "selected" : ""}>${m.nickname || m.name} (@${m.name})</option>`
-      )
-      .join("");
-  }
-
-  function openAdminKeyModal() {
-    if (isTimerDone || !els.adminKeyModal) return;
-    if (Date.now() < cooldownUntil) {
-      els.adminKeyModal.hidden = false;
-      applyCooldownUI(els.adminKeyStatus, els.adminKeyInput, els.adminKeySubmit);
-      return;
-    }
-    if (els.adminKeyStatus) {
-      els.adminKeyStatus.hidden = true;
-      els.adminKeyStatus.classList.remove("is-error");
-    }
-    els.adminKeyModal.hidden = false;
-    if (els.adminKeyInput) {
-      els.adminKeyInput.disabled = false;
-      els.adminKeyInput.value = "";
-      els.adminKeyInput.focus();
-    }
-    if (els.adminKeySubmit) {
-      els.adminKeySubmit.disabled = false;
-      els.adminKeySubmit.textContent = "Unlock";
-    }
-  }
-
-  function closeAdminKeyModal() {
-    if (els.adminKeyModal) els.adminKeyModal.hidden = true;
-  }
-
-  if (els.adminKeyBtn) {
-    els.adminKeyBtn.addEventListener("click", openAdminKeyModal);
-  }
-  if (els.adminKeyModal) {
-    els.adminKeyModal.addEventListener("click", (e) => {
-      if (e.target === els.adminKeyModal) closeAdminKeyModal();
-    });
-  }
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && els.adminKeyModal && !els.adminKeyModal.hidden) {
-      closeAdminKeyModal();
-    }
-  });
-
-  if (els.adminKeyForm) {
-    els.adminKeyForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (isTimerDone) return;
-      const vault = await tryUnlockWithKey(
-        els.adminKeyInput?.value,
-        els.adminKeyStatus,
-        els.adminKeyInput,
-        els.adminKeySubmit
-      );
-      if (!vault) return;
-
-      unlockedVault = vault;
-      isAdminKeyUnlocked = true;
-      const sorted = Object.values(vault.MEMBERS).sort(
-        (a, b) => b.messagesTotal - a.messagesTotal
-      );
-      activeMember =
-        (discordUser && resolveMemberFromDiscordUser(discordUser, vault.MEMBERS)) ||
-        sorted[0];
-
-      if (els.adminKeyInput) els.adminKeyInput.value = "";
-      closeAdminKeyModal();
-      if (els.adminKeyBtn) els.adminKeyBtn.hidden = true;
-      updateGateUI();
-    });
-  }
-
-  if (els.adminSelect) {
-    els.adminSelect.addEventListener("change", (e) => {
-      if (!isAdminKeyUnlocked || !unlockedVault) return;
-      const next = unlockedVault.MEMBERS[e.target.value];
-      if (next) {
-        activeMember = next;
-        if (els.deliverySlipOverlay) els.deliverySlipOverlay.hidden = true;
-        if (currentUnbox) currentUnbox.skipToBook();
-        closePersonalNote();
-        els.magazineStage.hidden = false;
-        mountMemberBook(next);
-      }
-    });
-  }
-
-  if (els.adminLogoutBtn) {
-    els.adminLogoutBtn.addEventListener("click", () => {
-      unlockedVault = null;
-      isAdminKeyUnlocked = false;
-      activeMember = null;
-      window.location.href = window.location.pathname;
-    });
-  }
-
   els.gateActionBtn.addEventListener("click", () => {
     if (!isDiscordConfigured()) {
       els.gateStatus.textContent = "Add your Discord App Client ID in data/members.js to enable login.";
       els.gateStatus.hidden = false;
-      return;
-    }
-
-    if (isAdminKeyUnlocked && unlockedVault && activeMember) {
-      startUnboxingFlow(activeMember);
       return;
     }
 
