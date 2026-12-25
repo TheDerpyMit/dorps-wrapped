@@ -62,6 +62,10 @@ const els = {
   gateUnlockBtn: document.getElementById("gate-unlock-btn"),
   gateStatus: document.getElementById("gate-status"),
 
+  adminSwitcher: document.getElementById("admin-switcher"),
+  adminSelect: document.getElementById("admin-member-select"),
+  adminLogoutBtn: document.getElementById("admin-logout-btn"),
+
   noteModal: document.getElementById("note-modal"),
   noteContent: document.getElementById("note-content"),
 };
@@ -636,6 +640,20 @@ async function init() {
     }
   }
 
+  const ADMIN_DISCORD_ID = "667692667395637250"; // @itsmit
+  const isAdminUser = () => Boolean(discordUser && String(discordUser.id) === ADMIN_DISCORD_ID);
+
+  function populateAdminSwitcher(membersMap, selectedId) {
+    if (!els.adminSelect || !membersMap) return;
+    const sorted = Object.values(membersMap).sort((a, b) => b.messagesTotal - a.messagesTotal);
+    els.adminSelect.innerHTML = sorted
+      .map(
+        (m) =>
+          `<option value="${m.id}" ${m.id === selectedId ? "selected" : ""}>${m.nickname || m.name} (@${m.name})</option>`
+      )
+      .join("");
+  }
+
   function startUnboxingFlow(member) {
     els.magazineStage.hidden = true;
 
@@ -643,6 +661,11 @@ async function init() {
     if (oneko) {
       oneko.destroy();
       oneko = null;
+    }
+
+    if (isAdminUser() && unlockedVault && els.adminSwitcher) {
+      populateAdminSwitcher(unlockedVault.MEMBERS, member.id);
+      els.adminSwitcher.hidden = false;
     }
 
     // Reuse the blurred spinning loader while Three.js compiles shaders & warms up
@@ -914,6 +937,29 @@ async function init() {
       activeMember = resolveMemberFromDiscordUser(discordUser, vault.MEMBERS);
       if (els.gatePasswordInput) els.gatePasswordInput.value = "";
       updateGateUI();
+    });
+  }
+
+  if (els.adminSelect) {
+    els.adminSelect.addEventListener("change", (e) => {
+      if (!isAdminUser() || !unlockedVault) return;
+      const next = unlockedVault.MEMBERS[e.target.value];
+      if (next) {
+        activeMember = next;
+        if (els.deliverySlipOverlay) els.deliverySlipOverlay.hidden = true;
+        if (currentUnbox) currentUnbox.skipToBook();
+        closePersonalNote();
+        els.magazineStage.hidden = false;
+        mountMemberBook(next);
+      }
+    });
+  }
+
+  if (els.adminLogoutBtn) {
+    els.adminLogoutBtn.addEventListener("click", () => {
+      unlockedVault = null;
+      activeMember = null;
+      window.location.href = window.location.pathname;
     });
   }
 
