@@ -17,7 +17,7 @@
 
 import * as THREE from "three";
 import { CONFIG } from "../data/members.js?v=75";
-import { RADIO_STATIONS } from "./radioAudio.js?v=58";
+import { RADIO_STATIONS } from "./radioAudio.js?v=77";
 import { drawMemberFrontCover } from "./coverArt.js?v=70";
 
 // ============================================================================
@@ -684,7 +684,8 @@ export function createUnboxingExperience({
   camera.lookAt(camLookCurrent);
 
   // ---- Studio Desk Lighting + Grounded Contact Shadows ----
-  scene.add(new THREE.HemisphereLight(0xfff7ea, 0x162d1f, 1.25));
+  const hemiLight = new THREE.HemisphereLight(0xfff7ea, 0x162d1f, 1.25);
+  scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xffeed6, 2.3);
   sunLight.position.set(-4.6, 11.8, 4.4);
@@ -703,6 +704,13 @@ export function createUnboxingExperience({
   const rimLight = new THREE.DirectionalLight(0xbbe0ff, 0.6);
   rimLight.position.set(5.5, 5.0, -4.5);
   scene.add(rimLight);
+
+  // Warm overhead desk-lamp spotlight (fades in smoothly when Night Mode is toggled)
+  const lampLight = new THREE.SpotLight(0xffbe73, 0, 26, Math.PI / 3.4, 0.62, 1.1);
+  lampLight.position.set(1.2, 9.6, 1.4);
+  lampLight.target.position.set(0, 0, 0);
+  scene.add(lampLight);
+  scene.add(lampLight.target);
 
   // Transparent shadow-catching table floor at y = 0 (sits right on the cutting mat)
   const tableFloor = new THREE.Mesh(
@@ -1891,6 +1899,149 @@ export function createUnboxingExperience({
   }
 
   // ============================================================================
+  // 5. 3D UTILITY BOX CUTTER, FOAM PACKING PEANUTS & IMPACT DUST PARTICLES
+  // ============================================================================
+
+  // ---- 3D Yellow Utility Box Cutter (rests beside the sealed box) ----
+  const cutterGroup = new THREE.Group();
+  const CUTTER_REST_POS = new THREE.Vector3(3.15, 0.08, 0.55);
+  const CUTTER_REST_ROT_Y = -0.48;
+  cutterGroup.position.copy(CUTTER_REST_POS);
+  cutterGroup.rotation.set(0, CUTTER_REST_ROT_Y, 0);
+  cutterGroup.visible = false;
+
+  const cutterBodyMat = new THREE.MeshStandardMaterial({
+    color: 0xf4b41a,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+  const cutterGripMat = new THREE.MeshStandardMaterial({
+    color: 0x22262e,
+    roughness: 0.85,
+    metalness: 0.05,
+  });
+  const cutterBladeMat = new THREE.MeshStandardMaterial({
+    color: 0xdce3ec,
+    roughness: 0.22,
+    metalness: 0.88,
+  });
+
+  // Ergonomic handle body
+  const cutterHandle = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.24), cutterBodyMat);
+  cutterHandle.castShadow = true;
+  cutterHandle.userData.owner = "cutter";
+  cutterGroup.add(cutterHandle);
+
+  // Dark rubber thumb slider + side grip
+  const cutterGrip = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.155, 0.2), cutterGripMat);
+  cutterGrip.position.set(0.14, 0.005, 0);
+  cutterGrip.userData.owner = "cutter";
+  cutterGroup.add(cutterGrip);
+
+  const cutterSlider = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.12), cutterGripMat);
+  cutterSlider.position.set(-0.22, 0.09, 0);
+  cutterSlider.userData.owner = "cutter";
+  cutterGroup.add(cutterSlider);
+
+  // Steel blade tip protruding from the front (-X end)
+  const cutterBlade = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.12), cutterBladeMat);
+  cutterBlade.position.set(-0.68, 0.0, 0);
+  cutterBlade.castShadow = true;
+  cutterBlade.userData.owner = "cutter";
+  cutterGroup.add(cutterBlade);
+
+  // Generous invisible hit-box so grabbing the cutter feels effortless
+  const cutterHit = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 0.5, 0.72),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  cutterHit.position.set(-0.08, 0.1, 0);
+  cutterHit.userData.owner = "cutter";
+  cutterGroup.add(cutterHit);
+
+  const cutterContactShadow = makeContactShadow(1.65, 0.56, 0.36);
+  cutterContactShadow.position.set(-0.05, -0.075, 0);
+  cutterGroup.add(cutterContactShadow);
+  scene.add(cutterGroup);
+
+  // ---- Impact Kraft-Dust Particle Pool (triggered when heavy parcel hits the mat) ----
+  const dustParticles = [];
+  const dustGeo = new THREE.SphereGeometry(0.055, 6, 6);
+  function spawnDustBurst(cx, cy, cz, count = 22) {
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? 0xe6d3b3 : 0xc8a97e,
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(dustGeo, mat);
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+      const dist = 1.45 + Math.random() * 0.95;
+      mesh.position.set(
+        cx + Math.cos(angle) * dist,
+        cy + 0.04 + Math.random() * 0.18,
+        cz + Math.sin(angle) * dist * 0.75
+      );
+      const speed = 1.1 + Math.random() * 1.9;
+      scene.add(mesh);
+      dustParticles.push({
+        mesh,
+        mat,
+        vx: Math.cos(angle) * speed,
+        vy: 0.45 + Math.random() * 0.9,
+        vz: Math.sin(angle) * speed * 0.8,
+        age: 0,
+        life: 0.55 + Math.random() * 0.45,
+        scale: 0.7 + Math.random() * 1.35,
+      });
+    }
+  }
+
+  // ---- 3D Foam Packing Peanuts (burst out of box when flaps pop open) ----
+  const peanuts = [];
+  const peanutGeo = new THREE.CapsuleGeometry(0.072, 0.16, 4, 8);
+  const peanutMat = new THREE.MeshStandardMaterial({
+    color: 0xf7f2e3,
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+
+  function burstPeanuts(count = 20) {
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(peanutGeo, peanutMat);
+      mesh.castShadow = true;
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
+      const r = 0.25 + Math.random() * 1.1;
+      mesh.position.set(
+        Math.cos(angle) * r,
+        1.15 + Math.random() * 0.55,
+        Math.sin(angle) * r * 0.7
+      );
+      mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      const spd = 1.8 + Math.random() * 2.8;
+      scene.add(mesh);
+      peanuts.push({
+        mesh,
+        vx: Math.cos(angle) * spd,
+        vy: 2.1 + Math.random() * 2.4,
+        vz: Math.sin(angle) * spd * 0.85,
+        rx: (Math.random() - 0.5) * 9,
+        ry: (Math.random() - 0.5) * 9,
+        rz: (Math.random() - 0.5) * 9,
+        settled: false,
+      });
+    }
+  }
+
+  function clearPeanuts() {
+    while (peanuts.length > 0) {
+      const p = peanuts.pop();
+      scene.remove(p.mesh);
+    }
+  }
+
+  // ============================================================================
   // Interactive State Machine
   // ============================================================================
 
@@ -1900,6 +2051,9 @@ export function createUnboxingExperience({
   let usbState = "in-box";   // "in-box" | "dragging" | "placing" | "on-desk"
   let magState = "in-box";   // "in-box" | "dragging" | "placing" | "handed-off"
   let boxState = "dropping"; // "dropping" | "settled" | "discarding" | "gone"
+  let nightMode = false;
+  let camShake = 0;
+  let cutterParked = true;
 
   let tapePeel = 0;
   let tapePeelTarget = 0;
@@ -2346,6 +2500,8 @@ export function createUnboxingExperience({
       tapeFlyVel.set(3.2, 2.4, -1.0);
       radioAudio.playCardboardOpen();
       phase = "open";
+      cutterParked = true;
+      burstPeanuts(20);
       camPosTarget.copy(OPEN_CAM_POS);
       camLookTarget.copy(OPEN_CAM_LOOK);
       setHint("Drag or click the 3D radio to place it on the left side of the table");
@@ -2481,6 +2637,10 @@ export function createUnboxingExperience({
     if (mode !== "unbox") return null;
 
     if (phase === "sealed") {
+      if (cutterGroup.visible) {
+        const cutterHits = raycaster.intersectObjects(cutterGroup.children, true);
+        if (cutterHits.length > 0) return { type: "cutter" };
+      }
       const tapeHits = raycaster.intersectObjects([tapeMesh, tapeHitBox], false);
       if (tapeHits.length > 0) return { type: "tape" };
       return null;
@@ -2554,6 +2714,24 @@ export function createUnboxingExperience({
 
     const hit = findHoveredOwner();
     if (!hit) return;
+
+    if (hit.type === "cutter" && phase === "sealed") {
+      e.preventDefault();
+      cutterParked = false;
+      radioAudio.playBladeSlice(0.5);
+      const hitPt = new THREE.Vector3();
+      raycaster.ray.intersectPlane(tapePlane, hitPt);
+      activeDrag = {
+        type: "cutter",
+        startX: e.clientX,
+        startY: e.clientY,
+        lastSfxMs: 0,
+        lastPeel: tapePeelTarget,
+        moved: false,
+      };
+      renderer.domElement.style.cursor = "grabbing";
+      return;
+    }
 
     if (hit.type === "tape" && phase === "sealed") {
       e.preventDefault();
@@ -2683,6 +2861,41 @@ export function createUnboxingExperience({
         return;
       }
 
+      if (activeDrag.type === "cutter" && phase === "sealed") {
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(tapePlane, hitPt)) {
+          // Move 3D box cutter smoothly to cursor with blade angled down into the seam
+          cutterGroup.position.x += (hitPt.x + 0.55 - cutterGroup.position.x) * 0.42;
+          cutterGroup.position.z += (hitPt.z - cutterGroup.position.z) * 0.42;
+          cutterGroup.position.y += (BH + 0.24 - cutterGroup.position.y) * 0.35;
+          cutterGroup.rotation.z += (0.38 - cutterGroup.rotation.z) * 0.3;
+          cutterGroup.rotation.y += (0.04 - cutterGroup.rotation.y) * 0.3;
+
+          // If blade tip passes along the center seam (|z| < 0.72), slice the packing tape!
+          const bladeX = cutterGroup.position.x - 0.68;
+          if (Math.abs(hitPt.z - 0.04) < 0.78 && bladeX > -BW / 2 - 0.25 && bladeX < BW / 2 + 0.35) {
+            const sliceProgress = THREE.MathUtils.clamp((bladeX + BW / 2) / BW, 0, 1);
+            if (sliceProgress > tapePeelTarget) {
+              const delta = sliceProgress - activeDrag.lastPeel;
+              tapePeelTarget = sliceProgress;
+              const now = performance.now();
+              if (delta > 0.015 && now - activeDrag.lastSfxMs > 52) {
+                radioAudio.playBladeSlice(Math.min(1, 0.45 + delta * 12));
+                activeDrag.lastSfxMs = now;
+                activeDrag.lastPeel = sliceProgress;
+              }
+            }
+            if (tapePeelTarget >= 0.92) {
+              activeDrag = null;
+              cutterParked = true;
+              renderer.domElement.style.cursor = "default";
+              finishTapeAndOpenBox();
+            }
+          }
+        }
+        return;
+      }
+
       if (activeDrag.type === "tape" && phase === "sealed") {
         // True manual 1:1 physical peeling tracked directly to the user's cursor across the 3D seam
         const hitPt = new THREE.Vector3();
@@ -2748,10 +2961,36 @@ export function createUnboxingExperience({
     hoveredKey = hit && (hit.type === "radio-button" || hit.type === "radio-dial") ? hit.action : null;
     hoveredItem = hit ? hit.type : null;
 
+    // Gently nudge settled packing peanuts when moving the cursor over the mat
+    if (mode === "unbox" && peanuts.length > 0) {
+      const floorHit = new THREE.Vector3();
+      const matPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      if (raycaster.ray.intersectPlane(matPlane, floorHit)) {
+        for (const p of peanuts) {
+          const dx = p.mesh.position.x - floorHit.x;
+          const dz = p.mesh.position.z - floorHit.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 0.32 && d2 > 0.0001) {
+            const inv = 1 / Math.sqrt(d2);
+            p.vx += dx * inv * 1.4;
+            p.vz += dz * inv * 1.4;
+            p.vy = Math.max(p.vy, 0.35);
+            p.settled = false;
+          }
+        }
+      }
+    }
+
     if (hit) {
       if (hit.type === "radio-dial") {
         renderer.domElement.style.cursor = "ew-resize";
-      } else if (hit.type === "tape" || hit.type === "radio-box" || hit.type === "usb-box" || hit.type === "magazine") {
+      } else if (
+        hit.type === "cutter" ||
+        hit.type === "tape" ||
+        hit.type === "radio-box" ||
+        hit.type === "usb-box" ||
+        hit.type === "magazine"
+      ) {
         renderer.domElement.style.cursor = "grab";
       } else {
         renderer.domElement.style.cursor = "pointer";
@@ -2766,6 +3005,14 @@ export function createUnboxingExperience({
     const drag = activeDrag;
     activeDrag = null;
     renderer.domElement.style.cursor = "default";
+
+    if (drag.type === "cutter") {
+      cutterParked = true;
+      if (tapePeelTarget >= 0.9) {
+        finishTapeAndOpenBox();
+      }
+      return;
+    }
 
     if (drag.type === "dial-volume" || drag.type === "dial-tone" || drag.type === "dial-tune") {
       if (!drag.moved) {
@@ -2973,12 +3220,26 @@ export function createUnboxingExperience({
     const t = clock.getElapsedTime();
     const nowMs = performance.now();
 
-    // 1. Smooth damped 3D camera motion & zoom
+    // 1. Smooth damped 3D camera motion, zoom & impact shake
     const camLerp = 1 - Math.exp(-6.2 * dt);
     camPosCurrent.lerp(camPosTarget, camLerp);
     camLookCurrent.lerp(camLookTarget, camLerp);
     camera.position.copy(camPosCurrent);
+    if (camShake > 0.001) {
+      camera.position.x += (Math.random() - 0.5) * camShake * 0.9;
+      camera.position.y += (Math.random() - 0.5) * camShake * 0.65;
+      camera.position.z += (Math.random() - 0.5) * camShake * 0.9;
+      camShake *= Math.exp(-11.5 * dt);
+    }
     camera.lookAt(camLookCurrent);
+
+    // 1b. Smooth Daylight Studio <-> Warm Night Desk Lamp lighting transition
+    const lightLerp = Math.min(1, dt * 4.5);
+    hemiLight.intensity += ((nightMode ? 0.34 : 1.25) - hemiLight.intensity) * lightLerp;
+    sunLight.intensity += ((nightMode ? 0.42 : 2.3) - sunLight.intensity) * lightLerp;
+    rimLight.intensity += ((nightMode ? 0.16 : 0.6) - rimLight.intensity) * lightLerp;
+    lampLight.intensity += ((nightMode ? 52.0 : 0.0) - lampLight.intensity) * lightLerp;
+    tableFloor.material.opacity += ((nightMode ? 0.68 : 0.42) - tableFloor.material.opacity) * lightLerp;
 
     // 2. Box thrown onto the table from off-screen upper-right with tactile settle
     if (boxState === "dropping") {
@@ -3000,7 +3261,9 @@ export function createUnboxingExperience({
       } else {
         if (!boxThrowThudPlayed) {
           boxThrowThudPlayed = true;
-          try { radioAudio.playDeskThud?.(0.55); } catch {}
+          camShake = 0.24;
+          spawnDustBurst(0, 0.05, endZ, 24);
+          try { radioAudio.playDeskThud?.(0.85); } catch {}
         }
         const b = (boxThrowT - 0.72) / 0.28;
         boxDropY = Math.sin(b * Math.PI) * 0.28 * (1 - b * 0.5);
@@ -3017,6 +3280,83 @@ export function createUnboxingExperience({
         boxDropY = 0;
         boxDropVel = 0;
         boxState = "settled";
+        cutterGroup.visible = true;
+        setHint("Drag the box cutter across the seam (or peel the tape by hand)");
+      }
+    }
+
+    // 2b. 3D Box Cutter idle rest / hover lift / discard slide
+    if (cutterGroup.visible) {
+      if (boxState === "discarding" || boxState === "gone" || mode === "book") {
+        cutterGroup.position.x += dt * 16;
+        if (cutterGroup.position.x > 11) cutterGroup.visible = false;
+      } else if (cutterParked) {
+        const hoverY = hoveredItem === "cutter" ? 0.16 : 0.08;
+        cutterGroup.position.x += (CUTTER_REST_POS.x - cutterGroup.position.x) * Math.min(1, dt * 10);
+        cutterGroup.position.y += (hoverY - cutterGroup.position.y) * Math.min(1, dt * 10);
+        cutterGroup.position.z += (CUTTER_REST_POS.z - cutterGroup.position.z) * Math.min(1, dt * 10);
+        cutterGroup.rotation.z += (0 - cutterGroup.rotation.z) * Math.min(1, dt * 10);
+        cutterGroup.rotation.y += (CUTTER_REST_ROT_Y - cutterGroup.rotation.y) * Math.min(1, dt * 10);
+      }
+    }
+
+    // 2c. Impact kraft-dust particles
+    for (let i = dustParticles.length - 1; i >= 0; i--) {
+      const p = dustParticles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        scene.remove(p.mesh);
+        p.mat.dispose();
+        dustParticles.splice(i, 1);
+        continue;
+      }
+      const k = p.age / p.life;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.vx *= Math.exp(-3.4 * dt);
+      p.vz *= Math.exp(-3.4 * dt);
+      p.vy *= Math.exp(-2.8 * dt);
+      p.mesh.scale.setScalar(p.scale * (1 + k * 1.4));
+      p.mat.opacity = 0.52 * (1 - k);
+    }
+
+    // 2d. 3D Foam Packing Peanuts physics (sweep off smoothly when entering book mode)
+    for (let i = peanuts.length - 1; i >= 0; i--) {
+      const p = peanuts[i];
+      if (boxState === "discarding" || boxState === "gone" || mode === "book") {
+        p.mesh.position.x += dt * 14;
+        p.mesh.rotation.z -= dt * 6;
+        if (p.mesh.position.x > 11.5) {
+          scene.remove(p.mesh);
+          peanuts.splice(i, 1);
+        }
+        continue;
+      }
+      if (!p.settled) {
+        p.vy -= 11.5 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += p.rx * dt;
+        p.mesh.rotation.y += p.ry * dt;
+        p.mesh.rotation.z += p.rz * dt;
+        if (p.mesh.position.y <= 0.085) {
+          p.mesh.position.y = 0.085;
+          if (Math.abs(p.vy) > 0.45) {
+            p.vy = -p.vy * 0.36;
+          } else {
+            p.vy = 0;
+          }
+          p.vx *= 0.78;
+          p.vz *= 0.78;
+          p.rx *= 0.7;
+          p.ry *= 0.7;
+          p.rz *= 0.7;
+          if (Math.hypot(p.vx, p.vz) < 0.06 && p.vy === 0) {
+            p.settled = true;
+          }
+        }
       }
     }
 
@@ -3247,13 +3587,15 @@ export function createUnboxingExperience({
       const beat = Math.abs(Math.sin(t * (Math.PI / (st.bpmMs / 1000))));
       speakerCone.position.z = 0.44 + beat * 0.005;
       dustCap.position.z = 0.445 + beat * 0.005;
-      dialMat.emissiveIntensity += (0.68 + beat * 0.1 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
+      const nightBoost = nightMode ? 0.44 : 0;
+      dialMat.emissiveIntensity += (0.68 + nightBoost + beat * 0.1 - dialMat.emissiveIntensity) * Math.min(1, dt * 10);
       ledMat.emissive.setHex(0x4ade80);
-      ledMat.emissiveIntensity += (1.85 - ledMat.emissiveIntensity) * Math.min(1, dt * 10);
+      ledMat.emissiveIntensity += ((nightMode ? 2.45 : 1.85) - ledMat.emissiveIntensity) * Math.min(1, dt * 10);
     } else {
       speakerCone.position.z += (0.44 - speakerCone.position.z) * Math.min(1, dt * 10);
       dustCap.position.z += (0.445 - dustCap.position.z) * Math.min(1, dt * 10);
-      dialMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.3 : 0.12) - dialMat.emissiveIntensity) * Math.min(1, dt * 8);
+      const nightIdleBoost = nightMode ? 0.34 : 0;
+      dialMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.3 : 0.12) + nightIdleBoost - dialMat.emissiveIntensity) * Math.min(1, dt * 8);
       ledMat.emissive.setHex(radioAudio.isPlaying ? 0xf59e0b : 0x4ade80);
       ledMat.emissiveIntensity += ((radioAudio.isPlaying ? 0.85 : 0.06) - ledMat.emissiveIntensity) * Math.min(1, dt * 8);
     }
@@ -3441,6 +3783,8 @@ export function createUnboxingExperience({
       exitRadioZoom();
       boxState = "gone";
       boxGroup.visible = false;
+      cutterGroup.visible = false;
+      clearPeanuts();
       tapeMesh.visible = false;
       magGroup.visible = false;
       magState = "handed-off";
@@ -3493,6 +3837,33 @@ export function createUnboxingExperience({
       usbSaving = Boolean(saving);
       if (usbHitEl) usbHitEl.classList.toggle("is-saving", usbSaving);
       showTempUsbHint(message, clearAfterMs);
+    },
+
+    setNightMode(enabled) {
+      nightMode = Boolean(enabled);
+    },
+
+    applySignatureStamp(sigCanvas) {
+      if (!sigCanvas || !backFlapTopMat?.map?.image) return;
+      const flapCanvas = backFlapTopMat.map.image;
+      const fctx = flapCanvas.getContext("2d");
+      if (!fctx) return;
+      fctx.save();
+      // Stamp the member's drawn signature cleanly onto the lower-right of the shipping label
+      fctx.globalAlpha = 0.88;
+      fctx.drawImage(sigCanvas, flapCanvas.width * 0.56, flapCanvas.height * 0.62, flapCanvas.width * 0.34, flapCanvas.height * 0.24);
+      fctx.strokeStyle = "#b9322c";
+      fctx.lineWidth = 4;
+      fctx.translate(flapCanvas.width * 0.78, flapCanvas.height * 0.36);
+      fctx.rotate(-0.14);
+      fctx.strokeRect(-72, -22, 144, 44);
+      fctx.fillStyle = "#b9322c";
+      fctx.font = '800 20px "JetBrains Mono", monospace';
+      fctx.textAlign = "center";
+      fctx.textBaseline = "middle";
+      fctx.fillText("SIGNED", 0, 1);
+      fctx.restore();
+      backFlapTopMat.map.needsUpdate = true;
     },
 
     exitZoom() {

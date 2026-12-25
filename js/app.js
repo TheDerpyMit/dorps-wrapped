@@ -9,8 +9,8 @@
 import { CONFIG, ENCRYPTED_DATA } from "../data/members.js?v=75";
 import { createCountdown } from "./countdown.js?v=58";
 import { buildPageCanvases } from "./pageCanvases.js?v=76";
-import { DorpsRadioAudio } from "./radioAudio.js?v=58";
-import { createUnboxingExperience } from "./unbox.js?v=75";
+import { DorpsRadioAudio } from "./radioAudio.js?v=77";
+import { createUnboxingExperience } from "./unbox.js?v=77";
 import { buildPdfFromCanvases, downloadBlob } from "./pdfBuilder.js?v=63";
 import { decryptVault } from "./cryptoVault.js?v=58";
 import { initOneko } from "./oneko.js?v=58";
@@ -34,6 +34,15 @@ const els = {
   usbHitZone: document.getElementById("usb-hit-zone"),
   radioZoomHud: document.getElementById("radio-zoom-hud"),
   muteBtn: document.getElementById("mute-btn"),
+  lampToggleBtn: document.getElementById("lamp-toggle-btn"),
+
+  deliverySlipOverlay: document.getElementById("delivery-slip-overlay"),
+  deliveryTracking: document.getElementById("delivery-tracking"),
+  deliveryRecipient: document.getElementById("delivery-recipient"),
+  deliveryWeight: document.getElementById("delivery-weight"),
+  deliveryQuickBtn: document.getElementById("delivery-quick-btn"),
+  deliverySigCanvas: document.getElementById("delivery-sig-canvas"),
+  deliveryStamp: document.getElementById("delivery-stamp"),
 
   magazineStage: document.getElementById("magazine-stage"),
   magazineContainer: document.getElementById("magazine-container"),
@@ -134,10 +143,24 @@ async function init() {
     if (e.key === "Escape" && !els.noteModal.hidden) closePersonalNote();
   });
 
+  let isNightLamp = false;
+  if (els.lampToggleBtn) {
+    els.lampToggleBtn.addEventListener("click", () => {
+      isNightLamp = !isNightLamp;
+      document.body.classList.toggle("night-mode", isNightLamp);
+      els.lampToggleBtn.dataset.night = isNightLamp ? "true" : "false";
+      radioAudio.playLampSwitch(isNightLamp);
+      currentUnbox?.setNightMode?.(isNightLamp);
+    });
+  }
+
   if (els.hiddenNoteBtn) {
     els.hiddenNoteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (activeMember) openPersonalNote(activeMember);
+      if (activeMember) {
+        radioAudio.playPaperUnfold();
+        openPersonalNote(activeMember);
+      }
     });
   }
 
@@ -476,6 +499,127 @@ async function init() {
     }
   }
 
+  function showDeliverySlip(member, onSigned) {
+    const overlay = els.deliverySlipOverlay;
+    const canvas = els.deliverySigCanvas;
+    if (!overlay || !canvas) {
+      onSigned(null);
+      return;
+    }
+
+    const nick = String(member.nickname || member.name || "MEMBER").toUpperCase();
+    const initials = String(member.initials || nick.slice(0, 2)).toUpperCase();
+    const totalMsgs = Number(member.messagesTotal || 0).toLocaleString("en-US");
+
+    if (els.deliveryTracking) els.deliveryTracking.textContent = `DRP-2026-${initials}`;
+    if (els.deliveryRecipient) els.deliveryRecipient.textContent = nick;
+    if (els.deliveryWeight) els.deliveryWeight.textContent = `${totalMsgs} MSGS`;
+
+    const sigWrap = canvas.parentElement;
+    if (sigWrap) sigWrap.classList.remove("has-ink");
+    if (els.deliveryStamp) els.deliveryStamp.classList.remove("is-stamped");
+    overlay.classList.remove("is-leaving");
+    overlay.hidden = false;
+
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = "#19264a";
+
+    // Ring the courier doorbell + knocks!
+    try { radioAudio.playDoorbell(); } catch {}
+
+    let drawing = false;
+    let inkDist = 0;
+    let finished = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function toCanvasPt(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+        y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height,
+      };
+    }
+
+    function completeSigning() {
+      if (finished) return;
+      finished = true;
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (els.deliveryQuickBtn) els.deliveryQuickBtn.onclick = null;
+
+      try { radioAudio.playStampThump(); } catch {}
+      if (els.deliveryStamp) els.deliveryStamp.classList.add("is-stamped");
+
+      window.setTimeout(() => {
+        overlay.classList.add("is-leaving");
+        window.setTimeout(() => {
+          overlay.hidden = true;
+          onSigned(canvas);
+        }, 420);
+      }, 620);
+    }
+
+    function onDown(e) {
+      if (finished) return;
+      e.preventDefault();
+      drawing = true;
+      const pt = toCanvasPt(e);
+      lastX = pt.x;
+      lastY = pt.y;
+      if (sigWrap) sigWrap.classList.add("has-ink");
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      canvas.setPointerCapture?.(e.pointerId);
+    }
+
+    function onMove(e) {
+      if (!drawing || finished) return;
+      e.preventDefault();
+      const pt = toCanvasPt(e);
+      const d = Math.hypot(pt.x - lastX, pt.y - lastY);
+      if (d < 0.5) return;
+      inkDist += d;
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+      lastX = pt.x;
+      lastY = pt.y;
+    }
+
+    function onUp() {
+      if (!drawing || finished) return;
+      drawing = false;
+      if (inkDist >= 26) {
+        completeSigning();
+      }
+    }
+
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+
+    if (els.deliveryQuickBtn) {
+      els.deliveryQuickBtn.onclick = () => {
+        if (finished) return;
+        if (sigWrap) sigWrap.classList.add("has-ink");
+        // Auto-write a quick cursive signature if user clicks Quick Stamp
+        ctx.save();
+        ctx.font = '400 66px "Reenie Beanie", cursive';
+        ctx.fillStyle = "#19264a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(member.nickname || member.name || "Signed", canvas.width * 0.48, canvas.height * 0.54);
+        ctx.restore();
+        completeSigning();
+      };
+    }
+  }
+
   function startUnboxingFlow(member) {
     els.magazineStage.hidden = true;
 
@@ -510,17 +654,25 @@ async function init() {
           els.magazineStage.classList.toggle("is-usb-exporting", Boolean(active));
         },
         onSceneReady: () => {
-          // Reveal the green cutting-mat grid, fade out the loader, then throw the box in!
+          // Reveal the green cutting-mat grid, fade out the loader, show Desk Lamp toggle & Delivery Slip!
           els.gateScreen.classList.add("is-leaving");
           window.setTimeout(() => {
             els.gateScreen.hidden = true;
           }, 660);
           hideBookLoader();
+          if (els.lampToggleBtn) {
+            els.lampToggleBtn.hidden = false;
+            els.lampToggleBtn.dataset.night = isNightLamp ? "true" : "false";
+          }
+          currentUnbox?.setNightMode?.(isNightLamp);
           window.setTimeout(() => {
-            if (currentUnbox && typeof currentUnbox.startThrow === "function") {
-              currentUnbox.startThrow();
-            }
-          }, 160);
+            showDeliverySlip(member, (sigCanvas) => {
+              if (sigCanvas) currentUnbox?.applySignatureStamp?.(sigCanvas);
+              if (currentUnbox && typeof currentUnbox.startThrow === "function") {
+                currentUnbox.startThrow();
+              }
+            });
+          }, 220);
         },
         onCameraZoomChange: (zoomed) => {
           document.body.classList.toggle("is-radio-zoomed", zoomed);
@@ -857,6 +1009,7 @@ async function init() {
       const next = unlockedVault.MEMBERS[e.target.value];
       if (next) {
         activeMember = next;
+        if (els.deliverySlipOverlay) els.deliverySlipOverlay.hidden = true;
         if (currentUnbox) currentUnbox.skipToBook();
         closePersonalNote();
         els.magazineStage.hidden = false;

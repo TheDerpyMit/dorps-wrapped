@@ -570,4 +570,190 @@ export class DorpsRadioAudio {
       attack: 0.001,
     });
   }
+
+  /** Heavy parcel crash thud onto cutting mat (used by box throw landing) */
+  playDeskThud(strength = 0.7) {
+    if (this.isMuted || !this._ensureContext()) return;
+    const s = Math.max(0.25, Math.min(1.2, strength));
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    // Sub-bass punch
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(118, t);
+    osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.45 * s, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.21);
+
+    // Corrugated cardboard body thump
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.14,
+      filterType: "lowpass",
+      freq: 220,
+      freqEnd: 78,
+      q: 0.85,
+      gain: 0.52 * s,
+      attack: 0.002,
+    });
+  }
+
+  /** Warm two-tone doorbell chime + two muted wooden courier knocks */
+  playDoorbell() {
+    if (this.isMuted || !this._ensureContext()) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const notes = [
+      { f: 659.25, start: 0.02, dur: 0.42 }, // E5
+      { f: 523.25, start: 0.28, dur: 0.68 }, // C5
+    ];
+    for (const n of notes) {
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      harm.type = "triangle";
+      osc.frequency.setValueAtTime(n.f, t + n.start);
+      harm.frequency.setValueAtTime(n.f * 2, t + n.start);
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.16, t + n.start);
+      g.gain.setValueAtTime(0.0001, t + n.start);
+      g.gain.linearRampToValueAtTime(0.2, t + n.start + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + n.start + n.dur);
+      osc.connect(g);
+      harm.connect(hg);
+      hg.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t + n.start);
+      harm.start(t + n.start);
+      osc.stop(t + n.start + n.dur + 0.02);
+      harm.stop(t + n.start + n.dur + 0.02);
+    }
+    // Two soft wooden knocks after chime
+    for (const knockDelay of [0.78, 0.96]) {
+      this._triggerFilteredNoise({
+        delay: knockDelay,
+        duration: 0.045,
+        filterType: "bandpass",
+        freq: 380,
+        freqEnd: 220,
+        q: 2.2,
+        gain: 0.34,
+        attack: 0.002,
+      });
+    }
+  }
+
+  /** Punchy rubber ink-stamp slam ("DELIVERED") */
+  playStampThump() {
+    if (this.isMuted || !this._ensureContext()) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(165, t);
+    osc.frequency.exponentialRampToValueAtTime(52, t + 0.085);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.42, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.13);
+
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.055,
+      filterType: "bandpass",
+      freq: 920,
+      freqEnd: 420,
+      q: 1.0,
+      gain: 0.35,
+      attack: 0.002,
+    });
+  }
+
+  /** Retractable utility knife click + crisp BOPP tape blade slice */
+  playBladeSlice(intensity = 0.75) {
+    if (this.isMuted || !this._ensureContext()) return;
+    const s = Math.max(0.25, Math.min(1, intensity));
+    // Metallic blade hiss
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.06,
+      filterType: "highpass",
+      freq: 4200,
+      freqEnd: 6800,
+      q: 1.2,
+      gain: 0.22 * s,
+      attack: 0.003,
+    });
+    // Crisp tape split
+    this._triggerFilteredNoise({
+      delay: 0.008,
+      duration: 0.05,
+      filterType: "bandpass",
+      freq: 2600,
+      freqEnd: 3900,
+      q: 1.8,
+      gain: 0.18 * s,
+      attack: 0.003,
+    });
+  }
+
+  /** Mechanical brass desk-lamp toggle click */
+  playLampSwitch(isNight = true) {
+    if (this.isMuted || !this._ensureContext()) return;
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.018,
+      filterType: "bandpass",
+      freq: isNight ? 2400 : 3100,
+      q: 3.2,
+      gain: 0.34,
+      attack: 0.001,
+    });
+    this._triggerFilteredNoise({
+      delay: 0.022,
+      duration: 0.014,
+      filterType: "bandpass",
+      freq: isNight ? 1600 : 2100,
+      q: 2.6,
+      gain: 0.22,
+      attack: 0.001,
+    });
+  }
+
+  /** Soft aged-paper unfold & crinkle sweep when pulling out the hidden personal note */
+  playPaperUnfold() {
+    if (this.isMuted || !this._ensureContext()) return;
+    this._triggerFilteredNoise({
+      delay: 0,
+      duration: 0.22,
+      filterType: "bandpass",
+      freq: 1400,
+      freqEnd: 2900,
+      q: 0.9,
+      gain: 0.2,
+      attack: 0.025,
+    });
+    this._triggerFilteredNoise({
+      delay: 0.12,
+      duration: 0.16,
+      filterType: "highpass",
+      freq: 2600,
+      freqEnd: 1800,
+      q: 0.7,
+      gain: 0.14,
+      attack: 0.015,
+    });
+  }
 }
