@@ -2173,6 +2173,10 @@ export function createUnboxingExperience({
     radioPanOffset.set(0, 0);
     applyRadioZoomCameraTarget();
 
+    // Hide the cardboard box & loose peanuts during macro radio close-up so they never block the lens
+    boxGroup.visible = false;
+    for (const p of peanuts) p.mesh.visible = false;
+
     if (radioHitEl) radioHitEl.hidden = true;
     if (usbHitEl) usbHitEl.hidden = true;
     if (radioZoomHudEl) {
@@ -2193,6 +2197,10 @@ export function createUnboxingExperience({
     stageEl.dataset.mode = mode;
     radioZoomFactor = 1.0;
     radioPanOffset.set(0, 0);
+
+    // Restore cardboard box & peanuts if unboxing is still in progress
+    boxGroup.visible = boxState !== "gone";
+    for (const p of peanuts) p.mesh.visible = true;
 
     if (mode === "book") {
       camPosTarget.copy(DESK_CAM_POS);
@@ -2392,9 +2400,11 @@ export function createUnboxingExperience({
 
   if (radioZoomHudEl) {
     const backBtn = radioZoomHudEl.querySelector("#radio-zoom-back-btn");
-    if (backBtn && !backBtn.dataset.wired) {
-      backBtn.dataset.wired = "true";
-      backBtn.addEventListener("click", () => exitRadioZoom());
+    if (backBtn) {
+      backBtn.onclick = (e) => {
+        e.stopPropagation();
+        exitRadioZoom();
+      };
     }
   }
 
