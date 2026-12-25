@@ -696,20 +696,8 @@ async function init() {
     });
   }
 
-  // Temporary post-countdown hold until explicitly removed by the owner
-  const HOLD_FOR_DATA_GATHERING = true;
-
   function updateGateUI() {
     els.gateStatus.classList.remove("is-error");
-
-    if (isTimerDone && HOLD_FOR_DATA_GATHERING) {
-      els.gateActionBtn.hidden = true;
-      els.gateActionBtn.disabled = true;
-      if (els.gatePasswordForm) els.gatePasswordForm.hidden = true;
-      els.gateStatus.textContent = "Just a moment! Gathering all of your yearly data takes time.";
-      els.gateStatus.hidden = false;
-      return;
-    }
 
     if (!isDiscordConfigured()) {
       els.gateActionBtn.hidden = false;
@@ -930,8 +918,6 @@ async function init() {
   }
 
   els.gateActionBtn.addEventListener("click", () => {
-    if (isTimerDone && HOLD_FOR_DATA_GATHERING) return;
-
     if (!isDiscordConfigured()) {
       els.gateStatus.textContent = "Add your Discord App Client ID in data/members.js to enable login.";
       els.gateStatus.hidden = false;
